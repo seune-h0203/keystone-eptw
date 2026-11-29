@@ -15,11 +15,11 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="./site.css">
-  <link rel="stylesheet" href="./glass-landing.css">
+  <link rel="stylesheet" href="./glass-landing.css?v=ir1">
   <link rel="stylesheet" href="./glass-motion.css">
   <link rel="stylesheet" href="./glass-interactions.css?v=2">
   <script src="./interactions.js?v=2" defer></script>
-  <script src="./site.js?v=ptw2" defer></script>
+  <script src="./site.js?v=ir1" defer></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <script type="module" src="./hero-twin.js"></script>
 </head>
@@ -310,24 +310,25 @@
     <!-- ═══ e-맵 — CAD 도면 기반 전자 지도 ═══ -->
     <section class="emap-section" id="emap" aria-labelledby="emap-title">
       <div class="wrap emap-header">
-        <p class="eyebrow">e-MAP — 전자 지도 · CAD 도면 연동</p>
-        <h2 id="emap-title">CDU 공정 CAD 도면을 기반으로<br>허가 구역과 센서 위치를 지도 위에 올립니다.</h2>
+        <p class="eyebrow">e-MAP · 열화상 IR</p>
+        <h2 id="emap-title">CAD 도면 위에서 설비 표면 온도를<br>실시간으로 읽습니다.</h2>
+        <p class="emap-desc">공정 CAD 모델의 모든 부재에 열원 확산 모델을 입혀 LWIR 열화상으로 렌더링합니다. 디바이더를 끌어 가시광과 비교하고, 마우스를 올리면 그 지점의 표면 온도를 측정합니다.</p>
       </div>
       <div class="emap-tabs-wrap">
         <div class="emap-tabs" role="tablist">
-          <button class="emap-tab selected" data-emap="cad3d" aria-selected="true" aria-pressed="true">3D CAD 도면</button>
+          <button class="emap-tab selected" data-emap="thermal" aria-selected="true" aria-pressed="true">열화상 IR</button>
+          <button class="emap-tab" data-emap="cad3d" aria-selected="false" aria-pressed="false">3D CAD 도면</button>
           <button class="emap-tab" data-emap="plan2d" aria-selected="false" aria-pressed="false">2D 플로어플랜</button>
           <button class="emap-tab" data-emap="aerial" aria-selected="false" aria-pressed="false">항공 e-맵</button>
         </div>
       </div>
+      <div class="emap-stage">
       <div class="emap-viewer">
-        <div class="emap-panel emap-cad3d active">
+        <div class="emap-panel emap-thermal active">
+          <iframe id="irFrame" src="./processunit/index.html?embed=1&amp;mode=split" title="공정 CAD 열화상 IR — 가시광 분할 비교"></iframe>
+        </div>
+        <div class="emap-panel emap-cad3d">
           <iframe src="./processunit/index.html?embed=1" title="CDU 공정 3D CAD — KEYSTONE e-MAP" loading="lazy"></iframe>
-          <div class="emap-overlay" aria-hidden="true">
-            <div class="emap-chip" style="left:40%;top:35%"><i class="ec-crit"></i>V-203 — PTW 불일치</div>
-            <div class="emap-chip" style="left:65%;top:50%"><i class="ec-ok"></i>V-202 — 정상</div>
-            <div class="emap-chip" style="left:25%;top:60%"><i class="ec-warn"></i>펌프 P-201 — 주의</div>
-          </div>
         </div>
         <div class="emap-panel emap-plan2d">
           <img src="./plant-wide.webp" alt="여수 가상 플랜트 2D 도면" loading="lazy">
@@ -348,6 +349,29 @@
           <span><i class="ec-warn"></i>주의</span>
           <span><i class="ec-ok"></i>정상</span>
         </div>
+      </div>
+      <aside class="ir-panel" aria-label="열화상 실시간 판독" aria-live="polite">
+        <header class="ir-panel-head">
+          <span class="ir-live"><i></i>IR 실시간 판독</span>
+          <small id="irpCount">측정점 연결 중</small>
+        </header>
+        <div class="ir-panel-max">
+          <small>최고 표면 온도</small>
+          <b id="irpMax">--.-<em>°C</em></b>
+          <span id="irpMaxId">—</span>
+        </div>
+        <div class="ir-panel-alarm" id="irpAlarm" hidden>
+          <div class="ir-panel-alarm-top"><i></i><b id="irpAlarmT"></b></div>
+          <p id="irpAlarmD"></p>
+          <div class="ir-panel-rec">
+            <span>시스템 권고</span>
+            <strong>인접 화기작업 PTW-2026-0001 일시 중지</strong>
+            <em>권고안 초안 생성 · 안전관리자 승인 대기</em>
+          </div>
+        </div>
+        <ul class="ir-panel-list" id="irpList"></ul>
+        <p class="ir-panel-note">작업 재개와 허가 승인은 책임자가 직접 실행합니다. 시스템은 판독과 권고만 제공합니다.</p>
+      </aside>
       </div>
     </section>
 

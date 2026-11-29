@@ -18,6 +18,57 @@
   });
 })();
 
+/* ═══ IR panel — live readings posted by the thermal CAD iframe ═══ */
+(function () {
+  var frame = document.getElementById('irFrame');
+  var list = document.getElementById('irpList');
+  if (!frame || !list) return;
+  var rows = {};
+  var $ = function (id) { return document.getElementById(id); };
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      frame.contentWindow.postMessage({ source: 'keystone-host', mode: 'split' }, location.origin);
+    }, { threshold: 0.45 });
+    io.observe(frame);
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+    var d = e.data;
+    if (!d || d.source !== 'keystone-thermal' || !Array.isArray(d.spots)) return;
+    var spots = d.spots.slice().sort(function (a, b) {
+      return (b.anomaly - a.anomaly) || (b.temp - a.temp);
+    });
+    spots.forEach(function (s) {
+      var li = rows[s.id];
+      if (!li) {
+        li = document.createElement('li');
+        li.innerHTML = '<span class="irp-id"></span><span class="irp-name"></span><span class="irp-bar"><i></i></span><b class="irp-t"></b>';
+        li.querySelector('.irp-id').textContent = s.id;
+        li.querySelector('.irp-name').textContent = s.name;
+        rows[s.id] = li;
+      }
+      li.className = 'lv-' + s.level + (s.anomaly ? ' is-anomaly' : '');
+      li.querySelector('.irp-bar i').style.width = Math.min(100, (s.temp - 20) / 280 * 100) + '%';
+      li.querySelector('.irp-t').textContent = s.temp.toFixed(1) + '°';
+      list.appendChild(li);
+    });
+    $('irpCount').textContent = spots.length + '개 측정점 · 0.9초 갱신';
+    $('irpMax').innerHTML = d.max.temp.toFixed(1) + '<em>°C</em>';
+    $('irpMaxId').textContent = d.max.id + ' ' + d.max.name;
+    var crit = spots.filter(function (s) { return s.anomaly && s.level === 'crit'; })[0];
+    var box = $('irpAlarm');
+    if (crit) {
+      box.hidden = false;
+      $('irpAlarmT').textContent = crit.id + ' ' + crit.name + ' 과열 ' + crit.temp.toFixed(1) + '°C';
+      $('irpAlarmD').textContent = '임계 150°C 초과. 같은 구역 화기작업과 열원 거리가 가까워 점화 위험이 커집니다.';
+    } else {
+      box.hidden = true;
+    }
+  });
+})();
+
 /* ═══ Overview bar live dot ════════════════════════════ */
 (function () {
   var live = document.querySelector('.overview-live i');
