@@ -217,7 +217,7 @@
           <div class="command-map">
             <div class="map-toolbar"><span>YEOSU DEMO REFINERY / CDU-2</span><div><button type="button" class="map-chip selected" data-map-mode="3d" aria-pressed="true">3D</button><button type="button" class="map-chip" data-map-mode="2d" aria-pressed="false">2D</button><button type="button" class="map-chip" data-map-mode="aerial" aria-pressed="false">항공</button></div></div>
             <div class="plant-aerial" aria-hidden="true"><img src="./refinery-aerial.webp" alt="가상 정유 플랜트 항공 전경" loading="lazy"><div class="aerial-overlay"><span class="aerial-tag">AERIAL · YEOSU DEMO REFINERY</span><div class="aerial-pins"><b class="aerial-pin pin-cdu2" style="left:52%;top:46%"><i></i><em>CDU-2 · V-203</em></b><b class="aerial-pin pin-dock" style="left:14%;top:64%"><i></i><em>Dock 01</em></b></div></div></div>
-            <iframe class="command-3d" src="./processunit/index.html?embed=1" title="정유 설비 3D CAD 모델" loading="lazy"></iframe>
+            <iframe class="command-3d" src="./processunit/index.html?v=ir2&amp;embed=1" title="정유 설비 3D CAD 모델" loading="lazy"></iframe>
             <div class="plant-map plant-map-img" role="img" aria-label="가상 플랜트 2D 도면 뷰">
               <img src="./plant-wide.webp" alt="가상 정유 플랜트 2D 도면" style="width:100%;height:100%;object-fit:cover;object-position:center;">
               <div class="aerial-overlay" style="background:linear-gradient(to bottom, rgba(7,17,27,0.3), rgba(7,17,27,0.6));">
@@ -287,17 +287,12 @@
             <span><i></i>Coastal Terminal v2 · 3D 디지털 트윈</span>
             <span>저장탱크 24기 · 공정 트레인 2기 · 부두 접안 설비</span>
           </div>
-          <iframe src="./plant3d/index.html" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
-          <div class="twin-data-overlay" aria-hidden="true">
-            <div class="tdo-chip tdo-crit" style="left:52%;top:38%"><i></i>V-203 · H2S 17 ppm</div>
-            <div class="tdo-chip tdo-ok" style="left:28%;top:55%"><i></i>Dock 01 · 정상</div>
-            <div class="tdo-chip tdo-warn" style="left:72%;top:62%"><i></i>T-401 · 압력 주의</div>
-          </div>
+          <iframe src="./plant3d/index.html?v=ir2" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
         </div>
         <ul class="twin-facts">
           <li><b>Three.js</b><span>WebGL 기반 실시간 3D 렌더링, 드래그 회전·줌</span></li>
           <li><b>CAD 연동</b><span>설비·배관·플랫폼 모델 — 내부 구현 CAD 도면 기반</span></li>
-          <li><b>허가 오버레이</b><span>활성 PTW 구역·작업자 위치·센서값 실시간 표시</span></li>
+          <li><b>열화상 IR</b><span>가시광·열화상·분할 비교 전환, 커서 지점 표면 온도 측정</span></li>
           <li><b>선택 조회</b><span>설비 클릭 → 허가서·측정값·작업자 명단 즉시 표시</span></li>
         </ul>
         <div class="twin-cta-row">
@@ -325,10 +320,10 @@
       <div class="emap-stage">
       <div class="emap-viewer">
         <div class="emap-panel emap-thermal active">
-          <iframe id="irFrame" src="./processunit/index.html?embed=1&amp;mode=split" title="공정 CAD 열화상 IR — 가시광 분할 비교"></iframe>
+          <iframe id="irFrame" src="./processunit/index.html?v=ir2&amp;embed=1&amp;mode=split" title="공정 CAD 열화상 IR — 가시광 분할 비교"></iframe>
         </div>
         <div class="emap-panel emap-cad3d">
-          <iframe src="./processunit/index.html?embed=1" title="CDU 공정 3D CAD — KEYSTONE e-MAP" loading="lazy"></iframe>
+          <iframe src="./processunit/index.html?v=ir2&amp;embed=1" title="CDU 공정 3D CAD — KEYSTONE e-MAP" loading="lazy"></iframe>
         </div>
         <div class="emap-panel emap-plan2d">
           <img src="./plant-wide.webp" alt="여수 가상 플랜트 2D 도면" loading="lazy">

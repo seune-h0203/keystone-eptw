@@ -1,12 +1,13 @@
-/* KEYSTONE — LWIR thermal imaging mode for the process-unit CAD model.
-   Swaps every CAD mesh to a radiometric shader (jet palette) driven by
-   equipment heat sources placed at the model's real coordinates. */
+/* KEYSTONE — LWIR thermal imaging engine shared by the CAD models.
+   Swaps every mesh to a radiometric shader (jet palette) driven by heat
+   sources at the model's real equipment coordinates. Each model supplies
+   window.IR_CONFIG = { root, orbitMode, base(M), minBase, spots, alarmDesc }. */
 (function () {
   "use strict";
 
   function boot() {
-    var P = window.__PU;
-    if (!P || boot.done) return;
+    var P = window.__PU, cfg = window.IR_CONFIG;
+    if (!P || !cfg || boot.done) return;
     boot.done = true;
 
     var THREE = P.THREE, scene = P.scene, camera = P.camera, renderer = P.renderer;
@@ -16,26 +17,8 @@
     var mode = params.get("mode") || "visible";
     var T_MIN = 20, T_SPAN = 280, WARN = 110, CRIT = 150;
 
-    /* ── emissivity-weighted resting heat per CAD material ───────── */
-    var BASE = new Map([
-      [M.accent, 0.80], [M.pipe2, 0.62], [M.pipe, 0.44], [M.steel, 0.30],
-      [M.light, 0.34], [M.dark, 0.26], [M.frame, 0.20], [M.floor, 0.16],
-      [M.concrete, 0.02], [M.glass, 0.22]
-    ]);
-    if (P.flame) BASE.set(P.flame.material, 1.05);
-
-    /* ── heat sources at real equipment coordinates ───────────────── */
-    var SPOTS = [
-      { id: "F-201", name: "가열로", p: [10, 22, 5], r: 20, h: 0.62 },
-      { id: "R-201", name: "반응기", p: [54, 34, 2], r: 16, h: 0.30 },
-      { id: "C-104", name: "증류탑 리보일러", p: [-8, 10, 5], r: 10, h: 0.26 },
-      { id: "R-301", name: "반응기", p: [3, 24, 77], r: 14, h: 0.28 },
-      { id: "R-401", name: "반응기", p: [-6, 24, 136], r: 14, h: 0.24 },
-      { id: "UTILITY-BOILER", name: "보일러", p: [92, 30, 198], r: 24, h: 0.44 },
-      { id: "FLARE-501", name: "플레어 스택", p: [188, 130, 175], r: 14, h: 0.62 },
-      { id: "P-407", name: "원심 펌프 베어링", p: [29, 5.2, -7], r: 6, h: 0.1, anomaly: "pump", base: 0.26 },
-      { id: "V-303", name: "분리 용기 플랜지", p: [47, 4.5, -18], r: 4.5, h: 0.1, anomaly: "flange", base: 0.30 }
-    ];
+    var BASE = new Map(cfg.base(M, P));
+    var SPOTS = cfg.spots;
     SPOTS.forEach(function (s) { s.v = new THREE.Vector3(s.p[0], s.p[1], s.p[2]); s.screen = new THREE.Vector3(); });
     var N = SPOTS.length;
 
@@ -123,7 +106,8 @@
     function level(t) { return t >= CRIT ? "crit" : t >= WARN ? "warn" : "ok"; }
 
     /* ── overlay DOM ─────────────────────────────────────────────── */
-    var viewer = document.querySelector(".viewer");
+    var viewer = document.querySelector(cfg.root);
+    viewer.classList.add("ir-root");
     var ui = document.createElement("div");
     ui.className = "ir-ui";
     ui.innerHTML =
@@ -257,7 +241,7 @@
         else shared.uHeat.value[i] = s.h * (1 + 0.04 * Math.sin(t * 0.8 + i));
       });
 
-      if (!reduce && state.mode === "iso" && !state.drag && now - lastInput > 3500) {
+      if (!reduce && state.mode === cfg.orbitMode && !state.drag && now - lastInput > 3500) {
         state.yaw += 0.00009 * dt;
         P.updateCamera();
       }
@@ -300,13 +284,13 @@
         });
         $("irMax").textContent = max.temp.toFixed(1) + "°C";
         $("irMaxId").textContent = max.id;
-        $("irMin").textContent = toC(0.02).toFixed(1) + "°C";
+        $("irMin").textContent = toC(cfg.minBase).toFixed(1) + "°C";
         $("irAlarmN").textContent = alarms.length;
         var a = alarms[0], al = $("irAlarm");
         if (a && irVisible) {
           al.hidden = false;
           $("irAlarmT").textContent = a.id + " " + a.name + " 과열 · " + a.temp.toFixed(1) + "°C";
-          $("irAlarmD").textContent = "인접 화기작업 PTW-2026-0001 일시 중지 권고 — 최종 판단은 안전관리자";
+          $("irAlarmD").textContent = cfg.alarmDesc;
           if (alarmShown !== a.id) { al.classList.remove("pop"); void al.offsetWidth; al.classList.add("pop"); alarmShown = a.id; }
         } else { al.hidden = true; alarmShown = ""; }
 

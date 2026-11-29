@@ -130,7 +130,7 @@ document.querySelector('#referenceButton').onclick=()=>document.querySelector('#
 
 function updateLabels(){for(const l of labels){l.root.getWorldPosition(l.p);l.p.y+=18;l.p.project(camera);const visible=l.root.visible&&l.root.parent?.visible!==false&&l.p.z<1&&Math.abs(l.p.x)<1.1&&Math.abs(l.p.y)<1.1;l.el.style.display=visible?'block':'none';if(visible){l.el.style.left=`${(l.p.x*.5+.5)*viewport.clientWidth}px`;l.el.style.top=`${(-l.p.y*.5+.5)*viewport.clientHeight}px`}}}
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-function animate(){requestAnimationFrame(animate);updateLabels();renderer.render(scene,camera)}
-resize();addEventListener('resize',resize);resetCamera();document.querySelector('#sceneCount').textContent=`${equipment.length}개 주요 설비 · ${pickables.length}개 형상`;animate();clearTimeout(loadingFailSafe);setTimeout(()=>loadingOverlay.classList.add('hidden'),550);
+function animate(){requestAnimationFrame(animate);if(window.__puFrame)window.__puFrame();updateLabels();if(window.__puRender)window.__puRender();else renderer.render(scene,camera)}
+window.__PU={THREE,scene,camera,renderer,M:MAT,zones,equipment,labels,pickables,state,updateCamera};window.dispatchEvent(new Event('pu-ready'));resize();addEventListener('resize',resize);resetCamera();document.querySelector('#sceneCount').textContent=`${equipment.length}개 주요 설비 · ${pickables.length}개 형상`;animate();clearTimeout(loadingFailSafe);setTimeout(()=>loadingOverlay.classList.add('hidden'),550);
 
 })();

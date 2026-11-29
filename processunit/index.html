@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Process Unit 3D Model</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./thermal.css?v=3"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Process Unit 3D Model</title><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="../thermal-ir.css?v=4"></head>
 <body>
 <script>if(location.search.includes('embed'))document.body.classList.add('embed')</script>
 <main class="viewer">
@@ -13,6 +13,28 @@
   <article class="info" id="info"><button id="closeInfo">×</button><small id="infoType"></small><h2 id="infoName"></h2><p id="infoText"></p></article>
   <div class="loading" id="loading"><i></i><b>공정 모델 구성 중</b></div>
 </main>
+<script>
+window.IR_CONFIG = {
+  root: ".viewer", orbitMode: "iso", minBase: 0.02,
+  alarmDesc: "인접 화기작업 PTW-2026-0001 일시 중지 권고 — 최종 판단은 안전관리자",
+  base: function (M, P) {
+    var b = [[M.accent, .80], [M.pipe2, .62], [M.pipe, .44], [M.steel, .30], [M.light, .34], [M.dark, .26], [M.frame, .20], [M.floor, .16], [M.concrete, .02], [M.glass, .22]];
+    if (P.flame) b.push([P.flame.material, 1.05]);
+    return b;
+  },
+  spots: [
+    { id: "F-201", name: "가열로", p: [10, 22, 5], r: 20, h: .62 },
+    { id: "R-201", name: "반응기", p: [54, 34, 2], r: 16, h: .30 },
+    { id: "C-104", name: "증류탑 리보일러", p: [-8, 10, 5], r: 10, h: .26 },
+    { id: "R-301", name: "반응기", p: [3, 24, 77], r: 14, h: .28 },
+    { id: "R-401", name: "반응기", p: [-6, 24, 136], r: 14, h: .24 },
+    { id: "UTILITY-BOILER", name: "보일러", p: [92, 30, 198], r: 24, h: .44 },
+    { id: "FLARE-501", name: "플레어 스택", p: [188, 130, 175], r: 14, h: .62 },
+    { id: "P-407", name: "원심 펌프 베어링", p: [29, 5.2, -7], r: 6, h: .1, anomaly: "pump", base: .26 },
+    { id: "V-303", name: "분리 용기 플랜지", p: [47, 4.5, -18], r: 4.5, h: .1, anomaly: "flange", base: .30 }
+  ]
+};
+</script>
 <script defer src="./app.bundle.js?v=ir1"></script>
-<script defer src="./thermal.js?v=3"></script>
+<script defer src="../thermal-ir.js?v=4"></script>
 </body></html>

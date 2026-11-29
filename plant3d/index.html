@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coastal Terminal Digital Twin</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=ir2" />
+  <link rel="stylesheet" href="../thermal-ir.css?v=4" />
 </head>
 <body>
   <main class="app-shell app-shell-embed">
@@ -15,8 +16,6 @@
         <label for="zoneSelect">구역</label>
         <select id="zoneSelect"><option value="all">전체 현장</option><option value="tank">탱크팜</option><option value="process">공정 구역</option><option value="utility">유틸리티</option><option value="jetty">부두·선박</option></select>
         <button data-view="orbit" class="active">3D</button><button data-view="top">2D 도면</button><button data-view="walk">1인칭</button>
-        <span class="toolbar-sep" aria-hidden="true"></span>
-        <button id="thermalToggle" type="button" class="thermal-btn" aria-pressed="false">열화상</button>
       </nav>
       <div class="viewport" id="viewport">
         <canvas id="scene"></canvas>
@@ -28,37 +27,32 @@
         <article class="equipment-card" id="equipmentCard"><button id="closeCard">×</button><small id="eqZone">TANK FARM</small><h2 id="eqName">TK-101</h2><div id="eqInfo"></div></article>
         <div class="reference-modal" id="referenceModal"><div><button id="closeReference">×</button><p>모델링 기준 원본</p><img src="./reference-plant.png" alt="모델링 기준 해안 플랜트 항공사진"></div></div>
         <div class="loading" id="loading"><span></span><b>고해상도 플랜트 모델 구성 중</b></div>
-
-        <!-- 열화상 카메라 오버레이 (IR thermal) -->
-        <div class="thermal-layer" id="thermalLayer" aria-hidden="true">
-          <div class="thermal-tint"></div>
-          <div class="thermal-scan"></div>
-          <div class="thermal-hud">
-            <span class="thermal-hud-dot"></span>
-            <b>THERMAL IR</b>
-            <span class="thermal-hud-sep">·</span>
-            <span id="thermalClock" class="thermal-hud-time">--:--:--</span>
-            <span class="thermal-hud-sep">·</span>
-            <span>FLIR-A203</span>
-          </div>
-          <div class="thermal-scale">
-            <span>120°C</span>
-            <i class="thermal-scale-bar"></i>
-            <span>20°C</span>
-          </div>
-          <div class="thermal-spots" id="thermalSpots"></div>
-          <div class="thermal-alert" id="thermalAlert" hidden>
-            <span class="thermal-alert-dot"></span>
-            <div>
-              <b id="thermalAlertTitle">고온 감지</b>
-              <small id="thermalAlertDesc">V-203 배관 표면 온도 상승</small>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
   </main>
-  <script defer src="./app.bundle.js?v=dark1"></script>
-  <script defer src="./thermal.js?v=2"></script>
+  <script>
+  window.IR_CONFIG = {
+    root: "#viewport", orbitMode: "orbit", minBase: 0,
+    alarmDesc: "V-203 구역 화기작업 PTW-2026-0001 일시 중지 권고 — 최종 판단은 안전관리자",
+    base: function (M) {
+      return [[M.concrete, .10], [M.road, .15], [M.tank, .22], [M.tankTop, .27], [M.steel, .30], [M.darkSteel, .25],
+        [M.pipe, .42], [M.pipeBlue, .34], [M.pipeOrange, .68], [M.building, .20], [M.roof, .26], [M.red, .52],
+        [M.green, .12], [M.water, 0], [M.ship, .12], [M.deck, .16]];
+    },
+    spots: [
+      { id: "STACK-01", name: "배출 굴뚝", p: [125, 72, 56], r: 14, h: .55 },
+      { id: "STACK-02", name: "배출 굴뚝", p: [118, 58, -65], r: 12, h: .48 },
+      { id: "V-206", name: "수직 공정 용기", p: [72, 16, 3], r: 9, h: .26 },
+      { id: "V-211", name: "수직 공정 용기", p: [114, 16, -34], r: 8, h: .22 },
+      { id: "SUBSTATION", name: "변전 설비", p: [102, 9, -80], r: 12, h: .30 },
+      { id: "TK-102", name: "가열 원유 탱크", p: [-73, 18, -20], r: 20, h: .16, base: .22 },
+      { id: "LNG CARRIER", name: "LNG 화물창 (극저온)", p: [-224, 14, -12], r: 34, h: -.26, base: .27 },
+      { id: "V-203", name: "용기 하부 플랜지", p: [84, 8, 41], r: 7, h: .1, anomaly: "pump", base: .30 },
+      { id: "P-306", name: "펌프 스키드", p: [57, 5, -35], r: 6, h: .1, anomaly: "flange", base: .20 }
+    ]
+  };
+  </script>
+  <script defer src="./app.bundle.js?v=ir1"></script>
+  <script defer src="../thermal-ir.js?v=4"></script>
 </body>
 </html>
