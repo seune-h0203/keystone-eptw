@@ -54,7 +54,7 @@
       ".fz-tag{pointer-events:auto;cursor:pointer;padding:5px 10px;border-radius:6px;border:1px solid #38d9b0;background:rgba(4,18,22,.9);color:#fff;font:700 12px/1.35 Pretendard,sans-serif;white-space:nowrap;text-align:center}" +
       ".fz-tag small{display:block;font-weight:500;font-size:11px;color:#bfe8dc}" +
       ".fz.work .fz-tag{border-color:#4fb3ff}" +
-      ".fz.alarm .fz-tag{border-color:#ff4d55;background:rgba(110,6,14,.94);animation:fzBlink .9s ease-in-out infinite}" +
+      ".fz.alarm .fz-tag{border-color:#ff4d55;background:rgba(110,6,14,.94);box-shadow:0 0 0 3px rgba(255,77,85,.3)}" +
       ".fz.alarm .fz-tag small{color:#ffd6d6}" +
       ".fz-person{position:absolute;left:0;top:0;padding:3px 10px;border-radius:11px;background:rgba(8,20,30,.9);border:1px solid #8aa3b6;color:#fff;font:700 12px/1.4 Pretendard,sans-serif;white-space:nowrap}" +
       ".fz-person.on{border-color:#4fb3ff;background:rgba(10,54,100,.94)}" +

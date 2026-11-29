@@ -4,6 +4,50 @@
   var F = window.KSField, C = window.KSCad;
   var db = F.load();
   if (F.seedRoster(db)) { try { F.save(db); } catch (e) {} }
+  /* three separate screens over the same saved data */
+  var ROLES = {
+    site: { name: "현장 업무", steps: ["workers", "process", "tbm", "change", "monitor", "record", "camera"] },
+    manager: { name: "현장 관리자", steps: ["alerts", "change", "judge", "deliver", "docs", "trail", "monitor"] },
+    client: { name: "원청", steps: ["deliver", "client"] }
+  };
+  var STEP_NAMES = {
+    site: { change: "변경 요청 현황" },
+    manager: { change: "변경 요청 승인", deliver: "원청 전달" },
+    client: { deliver: "허가서 검토·승인" }
+  };
+  var HEADINGS = {
+    site: { change: ["변경 요청 현황", "TBM에서 범위를 벗어난 작업은 변경 요청이 관리자에게 자동으로 전달됩니다. 승인과 작업 재개는 관리자 화면에서 처리합니다."] },
+    manager: {
+      change: ["변경 요청 승인", "현장에서 올라온 변경 요청입니다. 승인해야 작업범위가 바뀌고, 작업 재개는 현장을 확인한 책임자가 따로 기록합니다."],
+      deliver: ["원청 전달", "책임자가 검토한 허가서만 원청에 전달합니다. 승인 결과가 여기에 돌아오며, 작업 재개는 현장을 확인한 책임자가 실행합니다."]
+    },
+    client: { deliver: ["허가서 검토·승인", "현장에서 전달한 허가서를 확인하고 승인하거나 반려합니다. 같은 브라우저 안의 시연 화면이며 실제로 전송되지는 않습니다."] }
+  };
+  function roleOwning(step) { return ["site", "manager", "client"].filter(function (r) { return ROLES[r].steps.indexOf(step) >= 0; })[0]; }
+  var asked = new URLSearchParams(location.search).get("role");
+  var role = ROLES[asked] ? asked : roleOwning(location.hash.slice(1)) || "site";
+  function applyRole() {
+    var nav = $(".steps"), tools = $(".data-tools", nav);
+    $$(":scope > [data-step]", nav).forEach(function (b) { b.hidden = true; });
+    ROLES[role].steps.forEach(function (step, i) {
+      var b = $(':scope > [data-step="' + step + '"]', nav), label = $("span", b);
+      if (!label.dataset.name) label.dataset.name = label.textContent;
+      label.textContent = (STEP_NAMES[role] || {})[step] || label.dataset.name;
+      $("i", b).textContent = i + 1;
+      b.hidden = false; nav.insertBefore(b, tools);
+    });
+    document.body.dataset.role = role;
+    $("#roleName").textContent = ROLES[role].name;
+    document.title = "KEYSTONE " + ROLES[role].name;
+    $$(".roles [data-role-link]").forEach(function (a) { var on = a.dataset.roleLink === role; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }
+  function setRole(next, step) {
+    role = next; applyRole();
+    history.replaceState(null, "", "?role=" + role + location.hash);
+    go(step || ROLES[role].steps[0]);
+  }
+  function managerLink(step, text) { return '<a class="screen-link" href="./field.html?role=manager#' + step + '" target="ks-manager">' + text + "</a>"; }
+
   var current = "workers", camZone = null, camWorker = null, editingPermit = null, stream = null, recordSource = "직접 입력", autoReading = false;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -77,7 +121,7 @@
     var sel = selected || $$("input:checked", box).map(function (i) { return i.value; });
     box.innerHTML = db.workers.length ? db.workers.map(function (w) {
       return '<label><input type="checkbox" value="' + esc(w.id) + '"' + (sel.indexOf(w.id) >= 0 ? " checked" : "") + ">" + esc(w.name) + " · " + esc(w.trade || "직종 미입력") + "</label>";
-    }).join("") : empty("먼저 1단계에서 작업자를 등록하세요.");
+    }).join("") : empty("먼저 작업자 등록에서 작업자를 등록하세요.");
   }
   function checked(box) { return $$("input:checked", box).map(function (i) { return i.value; }); }
 
@@ -166,7 +210,7 @@
     var models = zoneModels();
     $("#zoneBoard").innerHTML = models.length ? models.map(function (z) {
       return '<button class="zone-card ' + z.state + '" data-act="pick-zone" data-zone="' + esc(z.zone) + '"><b>' + esc(z.title) + "</b><small>" + esc(z.sub) + "</small><small>현재 태그 인원: " + esc(z.workers.join(", ") || "없음") + "</small></button>";
-    }).join("") : empty("2단계에서 공정을 등록하면 구역이 여기와 CAD에 표시됩니다.");
+    }).join("") : empty("공정을 등록하면 구역이 여기와 CAD에 표시됩니다.");
     $("#virtualTags").innerHTML = db.workers.map(function (w) { return '<button type="button" data-act="vtag" data-card="' + esc(w.card) + '">' + esc(w.name) + " 사원증</button>"; }).join("") +
       '<button type="button" data-act="vtag" data-card="UNKNOWN-0000">미등록 카드</button>';
     var latest = F.latestReadings(db).sort(function (a, b) { return b.at - a.at; });
@@ -308,14 +352,7 @@
         return '<label class="' + (f[3] === "area" ? "wide" : "") + '">' + f[1] + control + "<small>" + (f[2] === "담당자 직접 입력" ? f[2] : "자동 작성 출처: " + f[2]) + "</small></label>";
       }).join("") + '</div><p class="errors" aria-live="polite"></p>' +
       (locked ? "" : '<div class="actions"><button class="primary">검토 내용 저장 · 원청 전달 단계로</button></div>') + "</form>";
-    if (animate) {
-      $$("[data-field]", box).forEach(function (el, i) {
-        if (!el.value) return;
-        var v = el.value; el.value = "";
-        setTimeout(function () { el.value = v; el.classList.add("filled"); }, 120 + i * 110);
-      });
-      box.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (animate) box.scrollIntoView({ behavior: "smooth", block: "start" });
     var p = proc(k.processId);
     if (k.kind === "rework" && !locked && p) {
       example($('[data-field="start"]', box), p.start);
@@ -349,6 +386,8 @@
     var out = db.permits.slice().reverse();
     var inb = out.filter(function (k) { return k.sentAt; });
     $("#outbox").innerHTML = out.length ? out.map(function (k) { return permitCard(k, "out"); }).join("") : empty("작성된 허가서가 없습니다.");
+    $("#outbox").closest(".card").hidden = role !== "manager";
+    $("#inbox").closest(".card").hidden = role !== "client";
     $("#inbox").innerHTML = inb.length ? inb.map(function (k) { return permitCard(k, "in"); }).join("") : empty("전달받은 허가서가 없습니다.");
     var handover = db.history.filter(function (h) { return !h.scope; }).reverse();
     $("#historyList").innerHTML = handover.length ? table(["시각", "허가번호", "처리", "처리자", "비고"], handover.map(function (h) {
@@ -425,14 +464,13 @@
 
   /* fresh = keys that were not on screen before; they are written in one after another */
   function docHtml(d, shots, meta, fresh) {
-    var order = 0;
-    function cls(key) { return fresh && fresh[key] ? ' class="writing" style="animation-delay:' + (order++ * 140) + 'ms"' : ""; }
+    function cls(key) { return fresh && fresh[key] ? ' class="writing"' : ""; }
     var html = "<h2>작업기록서</h2><p class=\"doc-no\">" + esc(meta.no) + "</p><table><tbody>" + docRows(d).map(function (r) {
       return "<tr" + cls("f:" + r[0] + "=" + r[1]) + "><th>" + r[0] + "</th><td>" + (r[1] ? esc(r[1]) : '<span style="color:#9AABB7">기록 대기</span>') + "</td></tr>";
     }).join("") + "</tbody></table><h4>작업 경과 " + d.lines.length + "건 · 이상 감지 " + d.alarms + "건</h4>" +
       (d.lines.length ? d.lines.map(function (l) {
         var c = fresh && fresh["l:" + l.key];
-        return '<div class="doc-line' + (l.alarm ? " alarm" : "") + (c ? " writing" : "") + '"' + (c ? ' style="animation-delay:' + (order++ * 140) + 'ms"' : "") + "><time>" + hm(l.at) + "</time><span>" + esc(l.text) + "<small>" + esc(l.source) + "</small></span></div>";
+        return '<div class="doc-line' + (l.alarm ? " alarm" : "") + (c ? " writing" : "") + '"' + "><time>" + hm(l.at) + "</time><span>" + esc(l.text) + "<small>" + esc(l.source) + "</small></span></div>";
       }).join("") : '<p style="color:#71838F">사원증 태그, 작업 내역, 측정값이 입력되면 여기에 시간순으로 작성됩니다.</p>') +
       "<h4>카메라 화면</h4>" + (shots.length ? '<div class="doc-shots">' + shots.map(function (s) {
         return "<figure" + cls("s:" + s.id) + '><img alt="CAD 가상 카메라 화면" src="' + safeImage(s.img) + '"><figcaption>' + esc(s.caption) + "</figcaption></figure>";
@@ -494,9 +532,29 @@
     }, 1100);
   }
 
+  function autoRecord(workerId) {
+    var data = F.workDoc(db, workerId, Date.now()); if (!data) return null;
+    var d = new Date(), no = "WR-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + workerId + "-" + (db.docs.filter(function (x) { return x.data.workerId === workerId; }).length + 1);
+    db.docs.push({ id: F.uid(db, "D"), no: no, by: "", at: Date.now(), auto: true, data: data, shots: db.shots.filter(function (s) { return s.workerId === workerId; }).slice(-4) });
+    while (db.docs.length > 10) db.docs.shift();
+    trail(data.info.permit || no, "작업 기록서 자동 작성", "시스템", no + " · " + data.info.name);
+    return no;
+  }
+  function renderDocs() {
+    var typed = {};
+    $$("#docList [data-who]").forEach(function (i) { typed[i.dataset.who] = i.value; });
+    $("#docList").innerHTML = db.docs.length ? db.docs.slice().reverse().map(function (x) {
+      return '<article class="card"><header class="permit-meta"><h2>' + esc(x.no) + " · " + esc(x.data.info.name) + '</h2><span class="pill ' + (x.by ? "ok" : "warn") + '">' + (x.by ? "확인 " + esc(x.by) : "확인 대기") + "</span></header>" +
+        '<p class="sub">' + when(x.at) + (x.auto ? " · 작업 종료 시 자동 작성" : " · 현장에서 저장") + "</p>" +
+        '<details><summary>기록서 내용 보기</summary><div class="live-doc doc-static"><div class="doc-body">' + docHtml(x.data, x.shots || [], { no: x.no, by: x.by, at: x.checkedAt || x.at }) + "</div></div></details>" +
+        (x.by ? "" : '<div class="grid"><label>확인하는 책임자 이름 *<input data-who="doc-' + x.id + '"></label></div><div class="actions"><button type="button" class="primary" data-act="doc-check" data-id="' + x.id + '">내용 확인</button></div>') + "</article>";
+    }).join("") : empty("작업 기록서가 없습니다. 작업 종료 태그가 기록되면 자동으로 작성됩니다.");
+    $$("#docList [data-who]").forEach(function (i) { if (typed[i.dataset.who]) i.value = typed[i.dataset.who]; });
+  }
+
   function renderSaved() {
     $("#savedDocs").innerHTML = db.docs.length ? table(["문서번호", "작업자", "저장 시각", "확인자", ""], db.docs.slice().reverse().map(function (x) {
-      return "<tr><td>" + esc(x.no) + "</td><td>" + esc(x.data.info.name) + "</td><td>" + when(x.at) + "</td><td>" + esc(x.by) + '</td><td><div class="row"><button data-act="doc-open" data-id="' + esc(x.id) + '">보기</button></div></td></tr>';
+      return "<tr><td>" + esc(x.no) + "</td><td>" + esc(x.data.info.name) + "</td><td>" + when(x.at) + "</td><td>" + esc(x.by || "확인 대기") + '</td><td><div class="row"><button data-act="doc-open" data-id="' + esc(x.id) + '">보기</button></div></td></tr>';
     })) : empty("저장한 작업 기록서가 없습니다.");
   }
 
@@ -535,6 +593,35 @@
     tbmSampleFor = null;
   }
 
+  function addChange(p, t, by, why, auto) {
+    var count = db.changes.filter(function (c) { return c.processId === p.id; }).length + 1;
+    var c = Object.assign({ id: F.uid(db, "C"), no: ref(p) + "-C" + count, processId: p.id, tbmId: t.id, status: "요청", by: by, reason: why, auto: auto, at: Date.now() }, F.proposeChange(db, p, t));
+    db.changes.push(c);
+    trail(c.no, auto ? "작업범위 변경 요청 (자동 전달)" : "작업범위 변경 요청", by, why + " / " + F.diffText(F.scopeDiff(db, p, Object.assign({}, p, c.after))));
+    return c;
+  }
+  function changeable(p, t) { return F.scopeDiff(db, p, Object.assign({}, p, F.proposeChange(db, p, t).after)).length > 0; }
+
+  /* compares what is in the TBM inputs right now; nothing is recorded until it is submitted */
+  function previewTbm() {
+    var f = $("#tbmForm"), box = $("#tbmPreview"), d = read0(f), p = d.processId && proc(d.processId);
+    d.workerIds = checked($("#tbmWorkers"));
+    var ready = p && d.workerIds.length && ["date", "start", "end", "zone", "workType", "items"].every(function (k) { return d[k]; }) && d.end > d.start;
+    if (!ready) { box.className = "result"; box.textContent = "오늘 작업을 입력하면 작업범위와 자동으로 대조합니다."; return; }
+    var cmp = F.compareScope(db, p, d), n = cmp.deviations.length;
+    box.className = "result" + (n ? " bad" : "");
+    box.textContent = n
+      ? "자동 대조(제출 전): 범위 이탈 " + n + "건 — " + cmp.deviations.map(function (x) { return x.label; }).join(", ") + ". 제출하면 관리자에게 알림" + (!pendingChange(p.id) && changeable(p, d) ? "과 변경 요청" : "") + "이 자동으로 전달됩니다."
+      : "자동 대조(제출 전): 대조한 항목은 모두 범위 안입니다.";
+  }
+  function tbmNext(p, t) {
+    var c = pendingChange(p.id);
+    if (c) return '<div class="result">변경 요청 <b>' + esc(c.no) + "</b> 이(가) 관리자에게 " + (c.auto ? "자동으로 " : "") + "전달되었습니다. 승인 전까지 작업범위는 그대로입니다." +
+      (c.tbmId !== t.id ? " 이번 TBM보다 먼저 보낸 요청이므로, 처리된 뒤 남은 이탈은 다시 요청해야 합니다." : "") + " " + managerLink("change", "관리자 화면 열기") + "</div>";
+    if (!changeable(p, t)) return '<div class="result bad">작업범위를 바꿔 해결할 수 있는 이탈이 아닙니다. 작업자와 TBM 내용을 확인하세요.</div>';
+    return '<div class="actions"><button type="button" data-go="change">변경 요청 다시 작성</button></div>';
+  }
+
   function renderTbm() {
     var list = activeProcesses(), sel = $("#tbmForm [name=processId]");
     var before = sel.value;
@@ -542,7 +629,7 @@
     sel.value = before; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
     if (!sel.value && list.length) sel.value = list[0].id;
     var p = sel.value ? proc(sel.value) : null;
-    $("#tbmScope").innerHTML = p ? scopeSummary(p) : empty(list.length ? "대조할 작업범위를 선택하세요." : "2단계에서 공정과 작업범위를 먼저 등록하세요.");
+    $("#tbmScope").innerHTML = p ? scopeSummary(p) : empty(list.length ? "대조할 작업범위를 선택하세요." : "공정·작업범위 등록에서 먼저 등록하세요.");
     workerChecks($("#tbmWorkers"));
     dropTbmExample(p);
     var t = p && F.latestTbm(db, p.id);
@@ -552,7 +639,7 @@
       $("#tbmResult").innerHTML = '<article class="card verdict ' + (n ? "required" : "none") + '"><header><h2>' + (n ? "범위 이탈 " + n + "건 · 해당 작업 착수 보류 권고" : "대조한 항목은 모두 범위 안입니다") +
         '</h2><span class="pill ' + (n ? "bad" : "ok") + '">' + esc(t.date + " TBM") + "</span></header>" +
         '<p class="sub">' + esc(t.by) + " 입력 · " + when(t.at) + (cmp.skipped.length ? " · 작업범위에 등록하지 않아 대조하지 않은 항목 " + cmp.skipped.length + "개" : "") + " · 착수 여부는 책임자가 결정합니다.</p>" +
-        compareHtml(cmp) + (n ? '<div class="actions"><button type="button" class="primary" data-go="change">변경 요청 작성</button><button type="button" data-go="alerts">관리감독자 알림 확인</button></div>' : "") + "</article>";
+        compareHtml(cmp) + (n ? tbmNext(p, t) : "") + "</article>";
     }
     $("#tbmList").innerHTML = db.tbms.length ? table(["입력 시각", "작업범위", "작업 일시", "구역", "작업 항목", "입력자", "제출 당시 결과"], db.tbms.slice().reverse().map(function (x) {
       return "<tr><td>" + when(x.at) + "</td><td>" + esc(ref(proc(x.processId))) + "</td><td>" + esc(x.date + " " + x.start + "~" + x.end) + "</td><td>" + esc(x.zone) + "</td><td>" + esc(x.items) + "</td><td>" + esc(x.by) +
@@ -569,7 +656,7 @@
 
   var CHANGE_PILL = { "요청": "info", "승인": "ok", "반려": "bad" };
   function renderChange() {
-    var drafts = activeProcesses().map(function (p) {
+    var drafts = role !== "site" ? [] : activeProcesses().map(function (p) {
       var t = F.latestTbm(db, p.id);
       return t && !pendingChange(p.id) && F.compareScope(db, p, t).deviations.length ? { p: p, t: t } : null;
     }).filter(Boolean);
@@ -589,12 +676,14 @@
       var html = '<article class="change-item"><header><b>' + esc(c.no) + "</b> " + esc(p ? p.name : "(삭제된 공정)") + ' <span class="pill ' + CHANGE_PILL[c.status] + '">' + c.status + (c.resumedAt ? " · 작업 재개" : "") + "</span></header>" +
         dl([["요청", c.by + " · " + when(c.at)], ["사유", c.reason]].concat(c.decidedBy ? [["처리", c.decidedBy + " · " + when(c.decidedAt) + (c.rejectReason ? " · " + c.rejectReason : "")]] : [], c.resumedBy ? [["작업 재개", c.resumedBy + " · " + when(c.resumedAt)]] : [])) +
         diffTable(base, next);
-      if (c.status === "요청") {
+      if (c.status === "요청" && role !== "manager") {
+        html += '<div class="result">관리자 확인을 기다리고 있습니다. ' + managerLink("change", "관리자 화면 열기") + "</div>";
+      } else if (c.status === "요청") {
         var blocker = F.changeBlocker(db, c);
         html += (blocker ? '<div class="result bad">지금은 승인할 수 없습니다. ' + esc(blocker) + "</div>" : "") +
           '<div class="grid req"><label>승인·반려하는 책임자 이름 *<input data-key="decider-' + c.id + '"></label><label>반려 사유<input data-key="reject-' + c.id + '"></label></div>' +
           '<div class="actions"><button type="button" class="primary" data-act="change-approve" data-id="' + c.id + '"' + (blocker ? " disabled" : "") + '>변경 승인</button><button type="button" class="danger" data-act="change-reject" data-id="' + c.id + '">반려</button></div>';
-      } else if (c.status === "승인" && !c.resumedAt && p && !p.closed) {
+      } else if (c.status === "승인" && !c.resumedAt && p && !p.closed && role === "manager") {
         html += '<div class="result">작업범위에 반영했습니다. 전자작업허가서는 기존 절차로 갱신하세요. 작업 재개는 아래에서 따로 기록합니다.</div>' +
           '<div class="grid req"><label>현장을 확인한 책임자 이름 *<input data-key="resume-' + c.id + '"></label></div><div class="actions"><button type="button" class="primary" data-act="change-resume" data-id="' + c.id + '">현장 확인 후 작업 재개</button></div>';
       }
@@ -662,14 +751,16 @@
       trail(ref(e.processId && proc(e.processId)), "알림 확인", by, e.zone + " · " + e.text);
       commit("알림 확인을 기록했습니다.");
     },
+    "doc-check": function (id) {
+      var x = F.byId(db.docs, id), n = who("doc-" + id); if (!x || !n) return;
+      x.by = n; x.checkedAt = Date.now();
+      trail(x.data.info.permit || x.no, "작업 기록서 확인", n, x.no); commit("작업 기록서를 확인했습니다.");
+    },
     "change-send": function (pid) {
       var p = proc(pid), t = F.latestTbm(db, pid);
       var by = entry("who-" + pid, "요청자 이름을 입력하세요."); if (!by) return;
       var why = entry("why-" + pid, "변경 사유를 입력하세요."); if (!why) return;
-      var count = db.changes.filter(function (c) { return c.processId === pid; }).length + 1;
-      var c = Object.assign({ id: F.uid(db, "C"), no: ref(p) + "-C" + count, processId: pid, tbmId: t.id, status: "요청", by: by, reason: why, at: Date.now() }, F.proposeChange(db, p, t));
-      db.changes.push(c);
-      trail(c.no, "작업범위 변경 요청", by, why + " / " + F.diffText(F.scopeDiff(db, p, Object.assign({}, p, c.after))));
+      addChange(p, t, by, why, false);
       commit("변경 요청을 보냈습니다. 승인 전까지 작업범위는 그대로입니다.");
     },
     "change-approve": function (id) {
@@ -706,7 +797,8 @@
     }
   };
 
-  $("#tbmForm [name=processId]").addEventListener("change", function () { renderTbm(); fillExamples(); });
+  $("#tbmForm [name=processId]").addEventListener("change", function () { renderTbm(); fillExamples(); previewTbm(); });
+  ["input", "change"].forEach(function (type) { $("#tbmForm").addEventListener(type, previewTbm); });
   $("#tbmForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target, r = read(f), d = r.data, errs = [];
@@ -726,7 +818,9 @@
     ["items", "content"].forEach(function (k) { f.elements[k].value = ""; });
     $$("#tbmWorkers input").forEach(function (i) { i.checked = false; });
     ["date", "start", "end", "zone", "workType"].forEach(function (k) { f.elements[k].value = ""; });
-    commit("TBM을 대조했습니다.");
+    var sent = d.outCount && !pendingChange(p.id) && changeable(p, d)
+      ? addChange(p, d, d.by, "TBM 자동 대조에서 범위 이탈 " + d.outCount + "건: " + cmp.deviations.map(function (x) { return x.label; }).join(", "), true) : null;
+    commit(sent ? "TBM을 제출했고 변경 요청 " + sent.no + " 를 관리자에게 자동으로 보냈습니다." : "TBM을 대조했습니다.");
     $("#tbmResult").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("#alertWho").addEventListener("change", renderAlerts);
@@ -734,7 +828,7 @@
   $("#notifyBtn").addEventListener("click", function () {
     if (window.Notification) Notification.requestPermission().then(renderNotifyButton);
   });
-  $("#alertWindow").addEventListener("click", function () { window.open("./field.html#alerts", "ks-alerts", "width=460,height=820"); });
+  $("#alertWindow").addEventListener("click", function () { window.open("./field.html?role=manager#alerts", "ks-alerts", "width=460,height=820"); });
 
   /* ── counts, banner, CAD ───────────────────────────────── */
   function renderChrome() {
@@ -743,9 +837,15 @@
       workers: db.workers.length, processes: db.processes.length, requirements: db.requirements.length, alarms: alarms.length, logs: db.logs.length,
       needs: db.processes.filter(function (p) { return F.needsReview(db, p); }).length, changes: db.changes.filter(function (c) { return c.status === "요청"; }).length, unread: F.pendingAlerts(db).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
     };
+    counts.unchecked = db.docs.filter(function (x) { return !x.by; }).length;
     $$("[data-count]").forEach(function (e) { e.textContent = counts[e.dataset.count] || ""; });
+    var waiting = { manager: counts.unread + counts.changes + counts.needs + counts.unchecked, client: counts.pending };
+    $$("[data-role-count]").forEach(function (e) { e.textContent = waiting[e.dataset.roleCount] || ""; });
     var b = $("#banner"), last = alarms[alarms.length - 1];
-    b.hidden = !last || current === "monitor" || current === "alerts" || current === "tbm";
+    b.hidden = !last || role === "client" || current === "monitor" || current === "alerts" || current === "tbm";
+    var jump = $("button", b);
+    jump.dataset.go = role === "manager" ? "alerts" : "monitor";
+    jump.textContent = role === "manager" ? "알림 확인" : "구역 확인";
     if (last) { $("b", b).textContent = last.zone + " 이상 감지" + (alarms.length > 1 ? " 외 " + (alarms.length - 1) + "건" : ""); $("span", b).textContent = last.text; }
     C.update(zoneModels());
     C.setPeople(people(current !== "camera"));
@@ -758,10 +858,10 @@
     monitor: renderMonitor,
     record: renderRecordSide,
     judge: function () { renderJudge(); },
-    deliver: renderDeliver,
+    deliver: renderDeliver, docs: renderDocs,
     camera: function () { renderCamera(false); }
   };
-  function refresh() { RENDER[current](); fillExamples(); renderChrome(); }
+  function refresh() { RENDER[current](); fillExamples(); if (current === "tbm") previewTbm(); renderChrome(); }
 
   function runScan(announce) {
     var r = F.scan(db, Date.now());
@@ -773,7 +873,10 @@
   function commit(message) { var r = runScan(); save(); refresh(); if (message && !r.fresh.length) toast(message); }
 
   function go(step) {
+    if (ROLES[role].steps.indexOf(step) < 0) step = ROLES[role].steps[0];
     current = step;
+    var head = (HEADINGS[role] || {})[step];
+    if (head) { $('[data-view="' + step + '"] h1').textContent = head[0]; $('[data-view="' + step + '"] .lead').textContent = head[1]; }
     $$(".steps [data-step]").forEach(function (b) { var on = b.dataset.step === step; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
     $$("[data-view]").forEach(function (s) { s.hidden = s.dataset.view !== step; });
     var stage = step === "monitor" || step === "camera";
@@ -830,6 +933,7 @@
     ["재작업", "lel", "", "10", "가연성가스 10 % 초과 시 책임자 검토"]
   ];
   var EXAMPLES = {
+    docs: function () { exampleEach("#docList [data-who]", "예시 관리감독자"); },
     workers: function () {
       var f = $("#workerForm"), n = 1, card = 900001;
       if (f.elements.id.value) return;
@@ -993,7 +1097,7 @@
       trail(ref(d), "작업범위 등록", "현장 화면 입력", [d.zone, d.workType, d.includes && "허용: " + d.includes, d.excludes && "제외: " + d.excludes].filter(Boolean).join(" / "));
     }
     resetForm(f); $$("#processWorkers input").forEach(function (i) { i.checked = false; });
-    commit("공정을 저장했습니다. 작업허가서는 7단계에서 검토 후 전달합니다.");
+    commit("공정을 저장했습니다. 작업허가서는 관리자 화면에서 검토 후 원청에 전달합니다.");
   });
   $("#processForm").addEventListener("input", renderHints);
   $("#processForm").addEventListener("reset", function () {
@@ -1029,7 +1133,10 @@
     ok(f);
     var tag = { id: F.uid(db, "T"), card: c, workerId: w ? w.id : null, zone: action === "out" ? mine.zone : zone, action: action, at: Date.now(), source: source };
     db.tags.push(tag);
-    var fresh = runScan(false).fresh; save();
+    var fresh = runScan(false).fresh;
+    var filed = action === "out" && w ? autoRecord(w.id) : null;
+    save();
+    if (filed) toast("작업 기록서 " + filed + " 를 자동으로 작성했습니다.");
     f.elements.card.value = "";
     refresh();
     $("#tagResult").innerHTML = '<div class="result' + (fresh.length ? " bad" : "") + '"><b>' + esc(w ? w.name + (w.company ? " · " + w.company : "") : "미등록 사원증 " + c) + "</b><br>" + esc(tag.zone) + " · " + (action === "in" ? "작업 시작" : "작업 종료") + " · " + when(tag.at) +
@@ -1175,7 +1282,7 @@
       /* a document with an end time describes finished or planned work, not someone still on site */
       if (d.end) db.tags.push({ id: F.uid(db, "T"), card: w.card, workerId: id, zone: d.zone, action: "out", at: F.ms(d.date + "T" + d.end), source: tag.source });
     });
-    runScan(false); save(); resetForm(f); $("#ocrText").value = ""; $("#docPreview").hidden = true; $("#ocrProgress").hidden = true; recordSource = "직접 입력";
+    runScan(false); if (d.end) ids.forEach(autoRecord); save(); resetForm(f); $("#ocrText").value = ""; $("#docPreview").hidden = true; $("#ocrProgress").hidden = true; recordSource = "직접 입력";
     workerChecks($("#recordWorkers"), []);
     $("#parseSummary").textContent = "";
     refresh();
@@ -1211,7 +1318,8 @@
       var w = worker(id), at = F.workerZone(db, id); if (!w || !at) return;
       db.tags.push({ id: F.uid(db, "T"), card: w.card, workerId: id, zone: at.zone, action: at.onSite ? "out" : "in", at: Date.now(), source: "화면 태그(시연)" });
       viewingDoc = null;
-      commit(w.name + (at.onSite ? " 작업 종료" : " 작업 시작") + "을 기록했습니다.");
+      var filed = at.onSite ? (runScan(false), autoRecord(id)) : null;
+      commit(w.name + (at.onSite ? " 작업 종료" : " 작업 시작") + "을 기록했습니다." + (filed ? " 작업 기록서를 자동으로 작성했습니다." : ""));
     },
     "doc-live": function () { viewingDoc = null; renderDoc(); },
     "doc-open": function (id) { viewingDoc = id; docKey = null; renderDoc(); $("#liveDoc").scrollIntoView({ block: "nearest" }); },
@@ -1287,6 +1395,8 @@
     }
   };
   document.addEventListener("click", function (e) {
+    var screen = e.target.closest("[data-role-link]");
+    if (screen && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); return setRole(screen.dataset.roleLink); }
     var step = e.target.closest("[data-step]"); if (step) return go(step.dataset.step);
     var jump = e.target.closest("[data-go]"); if (jump) return go(jump.dataset.go);
     var a = e.target.closest("[data-act]"); if (a) (ACT[a.dataset.act] || SCOPE_ACT[a.dataset.act])(a.dataset.id, a);
@@ -1356,7 +1466,7 @@
   });
   $("#resetBtn").addEventListener("click", function () {
     if (!confirm("이 브라우저에 저장된 작업자·공정·허가서 데이터를 모두 삭제할까요? 되돌릴 수 없습니다.")) return;
-    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go("workers"); toast("모두 삭제했습니다.");
+    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go(ROLES[role].steps[0]); toast("모두 삭제했습니다.");
   });
 
   window.addEventListener("storage", function (e) {
@@ -1371,8 +1481,8 @@
   reqValueMode();
   C.init($("#cad"), pickZone);
   runScan(false);
-  var start = location.hash.slice(1);
-  go(RENDER[start] ? start : "workers");
+  applyRole();
+  go(location.hash.slice(1));
   /* time-based conditions (permit overrun) need a periodic check; only redraw read-only views */
   setInterval(function () {
     var r = runScan(true);
