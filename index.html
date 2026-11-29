@@ -15,11 +15,11 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="./site.css">
-  <link rel="stylesheet" href="./glass-landing.css?v=ir1">
+  <link rel="stylesheet" href="./glass-landing.css?v=ir5">
   <link rel="stylesheet" href="./glass-motion.css">
   <link rel="stylesheet" href="./glass-interactions.css?v=2">
   <script src="./interactions.js?v=2" defer></script>
-  <script src="./site.js?v=ir1" defer></script>
+  <script src="./site.js?v=ir3" defer></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <script type="module" src="./hero-twin.js"></script>
 </head>
@@ -31,7 +31,7 @@
       <span class="splash-sub">e-PTW 통합관제</span>
     </div>
   </div>
-  <script>setTimeout(function(){var s=document.getElementById('splash');if(s){s.classList.add('out');s.addEventListener('animationend',function(){s.remove()})}},2200)</script>
+  <script>setTimeout(function(){var s=document.getElementById('splash');if(s){s.classList.add('out');s.addEventListener('animationend',function(){s.remove()});setTimeout(function(){s.remove()},1200)}},2200)</script>
   <script>
     // Magic UI — Magic Card cursor-follow spotlight on field cards
     document.addEventListener('pointermove', function(e) {
@@ -215,20 +215,8 @@
             <div class="rail-shift"><span>2교대</span><b>14:00–22:00</b></div>
           </aside>
           <div class="command-map">
-            <div class="map-toolbar"><span>YEOSU DEMO REFINERY / CDU-2</span><div><button type="button" class="map-chip selected" data-map-mode="3d" aria-pressed="true">3D</button><button type="button" class="map-chip" data-map-mode="2d" aria-pressed="false">2D</button><button type="button" class="map-chip" data-map-mode="aerial" aria-pressed="false">항공</button></div></div>
-            <div class="plant-aerial" aria-hidden="true"><img src="./refinery-aerial.webp" alt="가상 정유 플랜트 항공 전경" loading="lazy"><div class="aerial-overlay"><span class="aerial-tag">AERIAL · YEOSU DEMO REFINERY</span><div class="aerial-pins"><b class="aerial-pin pin-cdu2" style="left:52%;top:46%"><i></i><em>CDU-2 · V-203</em></b><b class="aerial-pin pin-dock" style="left:14%;top:64%"><i></i><em>Dock 01</em></b></div></div></div>
-            <iframe class="command-3d" src="./processunit/index.html?v=ir2&amp;embed=1" title="정유 설비 3D CAD 모델" loading="lazy"></iframe>
-            <div class="plant-map plant-map-img" role="img" aria-label="가상 플랜트 2D 도면 뷰">
-              <img src="./plant-wide.webp" alt="가상 정유 플랜트 2D 도면" style="width:100%;height:100%;object-fit:cover;object-position:center;">
-              <div class="aerial-overlay" style="background:linear-gradient(to bottom, rgba(7,17,27,0.3), rgba(7,17,27,0.6));">
-                <span class="aerial-tag">2D PLAN · YEOSU DEMO REFINERY</span>
-                <div class="aerial-pins">
-                  <b class="aerial-pin pin-cdu2" style="left:48%;top:40%"><i></i><em>CDU-2 · V-203</em></b>
-                  <b class="aerial-pin pin-dock" style="left:18%;top:60%"><i></i><em>RFCC 공정</em></b>
-                </div>
-              </div>
-            </div>
-            <div class="scan-line" aria-hidden="true"></div>
+            <div class="map-toolbar"><span>COASTAL TERMINAL / V-203 구역</span><div><button type="button" class="map-chip selected" data-map-mode="visible" aria-pressed="true">3D</button><button type="button" class="map-chip" data-map-mode="plan" aria-pressed="false">2D 도면</button><button type="button" class="map-chip" data-map-mode="aerial" aria-pressed="false">항공</button><button type="button" class="map-chip" data-map-mode="thermal" aria-pressed="false">열화상</button></div></div>
+            <iframe class="command-3d" id="opsFrame" src="./plant3d/index.html?v=ir4&amp;embed=1&amp;ui=0" title="해안 플랜트 CAD — 3D·평면도·항공·열화상"></iframe>
             <div class="map-legend"><span><i class="legend-worker"></i>작업자</span><span><i class="legend-permit"></i>허가 작업</span><span><i class="legend-alert"></i>이탈 감지</span></div>
           </div>
           <aside class="incident-panel" aria-label="복합 불일치 이벤트">
@@ -287,7 +275,7 @@
             <span><i></i>Coastal Terminal v2 · 3D 디지털 트윈</span>
             <span>저장탱크 24기 · 공정 트레인 2기 · 부두 접안 설비</span>
           </div>
-          <iframe src="./plant3d/index.html?v=ir2" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
+          <iframe src="./plant3d/index.html?v=ir4" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
         </div>
         <ul class="twin-facts">
           <li><b>Three.js</b><span>WebGL 기반 실시간 3D 렌더링, 드래그 회전·줌</span></li>
@@ -305,44 +293,27 @@
     <!-- ═══ e-맵 — CAD 도면 기반 전자 지도 ═══ -->
     <section class="emap-section" id="emap" aria-labelledby="emap-title">
       <div class="wrap emap-header">
-        <p class="eyebrow">e-MAP · 열화상 IR</p>
-        <h2 id="emap-title">CAD 도면 위에서 설비 표면 온도를<br>실시간으로 읽습니다.</h2>
-        <p class="emap-desc">공정 CAD 모델의 모든 부재에 열원 확산 모델을 입혀 LWIR 열화상으로 렌더링합니다. 디바이더를 끌어 가시광과 비교하고, 마우스를 올리면 그 지점의 표면 온도를 측정합니다.</p>
+        <p class="eyebrow">e-MAP · CAD 연동</p>
+        <h2 id="emap-title">하나의 CAD 모델에서<br>3D·도면·항공·열화상을 전환합니다.</h2>
+        <p class="emap-desc">평면도와 항공뷰도 사진이 아니라 같은 CAD 모델에서 렌더링하므로 설비 위치가 정확히 일치합니다. 허가 구역과 작업자 위치는 모든 화면에서 같은 좌표에 표시됩니다.</p>
       </div>
       <div class="emap-tabs-wrap">
-        <div class="emap-tabs" role="tablist">
-          <button class="emap-tab selected" data-emap="thermal" aria-selected="true" aria-pressed="true">열화상 IR</button>
-          <button class="emap-tab" data-emap="cad3d" aria-selected="false" aria-pressed="false">3D CAD 도면</button>
-          <button class="emap-tab" data-emap="plan2d" aria-selected="false" aria-pressed="false">2D 플로어플랜</button>
+        <div class="emap-tabs" role="tablist" aria-label="e-MAP 화면">
+          <button class="emap-tab selected" data-emap="split" aria-selected="true" aria-pressed="true">열화상 IR</button>
+          <button class="emap-tab" data-emap="visible" aria-selected="false" aria-pressed="false">3D CAD</button>
+          <button class="emap-tab" data-emap="plan" aria-selected="false" aria-pressed="false">2D 평면도</button>
           <button class="emap-tab" data-emap="aerial" aria-selected="false" aria-pressed="false">항공 e-맵</button>
         </div>
       </div>
       <div class="emap-stage">
-      <div class="emap-viewer">
-        <div class="emap-panel emap-thermal active">
-          <iframe id="irFrame" src="./processunit/index.html?v=ir2&amp;embed=1&amp;mode=split" title="공정 CAD 열화상 IR — 가시광 분할 비교"></iframe>
-        </div>
-        <div class="emap-panel emap-cad3d">
-          <iframe src="./processunit/index.html?v=ir2&amp;embed=1" title="CDU 공정 3D CAD — KEYSTONE e-MAP" loading="lazy"></iframe>
-        </div>
-        <div class="emap-panel emap-plan2d">
-          <img src="./plant-wide.webp" alt="여수 가상 플랜트 2D 도면" loading="lazy">
-          <div class="emap-overlay" aria-hidden="true">
-            <div class="emap-chip" style="left:48%;top:40%"><i class="ec-crit"></i>CDU-2 V-203</div>
-            <div class="emap-chip" style="left:18%;top:60%"><i class="ec-ok"></i>RFCC 공정</div>
-          </div>
-        </div>
-        <div class="emap-panel emap-aerial">
-          <img src="./refinery-aerial.webp" alt="여수 가상 플랜트 항공 뷰" loading="lazy">
-          <div class="emap-overlay" aria-hidden="true">
-            <div class="emap-chip" style="left:52%;top:46%"><i class="ec-crit"></i>CDU-2 — PTW 이탈</div>
-            <div class="emap-chip" style="left:14%;top:64%"><i class="ec-ok"></i>Dock 01 — 정상</div>
-          </div>
+      <div class="emap-viewer" data-view="split">
+        <div class="emap-panel active">
+          <iframe id="irFrame" src="./processunit/index.html?v=ir4&amp;embed=1&amp;ui=0&amp;mode=split" title="공정 CAD — 3D·평면도·항공·열화상"></iframe>
         </div>
         <div class="emap-legend" aria-label="범례">
-          <span><i class="ec-crit"></i>PTW 불일치</span>
-          <span><i class="ec-warn"></i>주의</span>
-          <span><i class="ec-ok"></i>정상</span>
+          <span><i class="lg-zone"></i>허가 구역</span>
+          <span><i class="lg-worker"></i>작업자</span>
+          <span><i class="lg-out"></i>구역 이탈</span>
         </div>
       </div>
       <aside class="ir-panel" aria-label="열화상 실시간 판독" aria-live="polite">

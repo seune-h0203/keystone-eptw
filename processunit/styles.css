@@ -3,3 +3,8 @@
 /* embed mode — hide standalone panels for iframe use */
 body.embed .topbar,body.embed .left-panel,body.embed .controls,body.embed .hint{display:none!important}
 body.embed .zoom{bottom:20px}
+body.embed .zoom{top:50%;bottom:auto;right:14px;transform:translateY(-50%)}
+body:not(.embed) .ir-modes{top:96px}
+body:not(.embed) .ir-scale{top:280px}
+body:not(.embed) .ir-hud,body:not(.embed) .cad-aerial-tag{top:300px}
+body:not(.embed) .cad-north{top:280px;right:250px}

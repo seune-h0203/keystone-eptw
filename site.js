@@ -1,8 +1,9 @@
 /* ═══ e-MAP tabs ═══════════════════════════════════════ */
 (function () {
   var tabs = document.querySelectorAll('.emap-tab');
-  var panels = document.querySelectorAll('.emap-panel');
-  if (!tabs.length) return;
+  var frame = document.getElementById('irFrame');
+  var viewer = document.querySelector('.emap-viewer');
+  if (!tabs.length || !frame) return;
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () {
       var key = tab.dataset.emap;
@@ -11,9 +12,8 @@
         t.setAttribute('aria-selected', t === tab);
         t.setAttribute('aria-pressed', t === tab);
       });
-      panels.forEach(function (p) {
-        p.classList.toggle('active', p.classList.contains('emap-' + key));
-      });
+      viewer.dataset.view = key;
+      frame.contentWindow.postMessage({ source: 'keystone-host', mode: key }, location.origin);
     });
   });
 })();
@@ -29,7 +29,8 @@
     var io = new IntersectionObserver(function (entries) {
       if (!entries[0].isIntersecting) return;
       io.disconnect();
-      frame.contentWindow.postMessage({ source: 'keystone-host', mode: 'split' }, location.origin);
+      var view = document.querySelector('.emap-viewer');
+      frame.contentWindow.postMessage({ source: 'keystone-host', mode: (view && view.dataset.view) || 'split' }, location.origin);
     }, { threshold: 0.45 });
     io.observe(frame);
   }
@@ -93,19 +94,41 @@ const tickClock = () => {
 tickClock();
 setInterval(tickClock, 1000);
 
+const opsFrame = document.getElementById('opsFrame');
+const mapChips = [...document.querySelectorAll('[data-map-mode]')];
 const commandMap = document.querySelector('.command-map');
-document.querySelectorAll('[data-map-mode]').forEach(button => {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('[data-map-mode]').forEach(item => {
-      const active = item === button;
-      item.classList.toggle('selected', active);
-      item.setAttribute('aria-pressed', String(active));
-    });
-    const mode = button.dataset.mapMode;
-    commandMap?.classList.toggle('plan-mode', mode === '2d');
-    commandMap?.classList.toggle('aerial-mode', mode === 'aerial');
+const selectMapMode = button => {
+  mapChips.forEach(item => {
+    const active = item === button;
+    item.classList.toggle('selected', active);
+    item.setAttribute('aria-pressed', String(active));
   });
-});
+  opsFrame?.contentWindow?.postMessage({ source: 'keystone-host', mode: button.dataset.mapMode }, location.origin);
+};
+let tourTimer = null;
+const stopTour = () => { clearInterval(tourTimer); tourTimer = null; commandMap?.classList.remove('touring'); };
+mapChips.forEach(button => button.addEventListener('click', () => { stopTour(); selectMapMode(button); }));
+
+/* demo tour: cycle the CAD views while the map is on screen, until the user takes over */
+if (commandMap && opsFrame && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let toured = false;
+  new IntersectionObserver(entries => {
+    const visible = entries[0].isIntersecting;
+    if (visible && !toured) {
+      toured = true;
+      commandMap.classList.add('touring');
+      let i = 0;
+      tourTimer = setInterval(() => {
+        i += 1;
+        if (i >= mapChips.length) { stopTour(); selectMapMode(mapChips[0]); return; }
+        selectMapMode(mapChips[i]);
+      }, 6000);
+    } else if (!visible && tourTimer) {
+      stopTour();
+    }
+  }, { threshold: 0.55 }).observe(commandMap);
+  commandMap.addEventListener('pointerdown', stopTour);
+}
 
 const steps = {
   compare: {

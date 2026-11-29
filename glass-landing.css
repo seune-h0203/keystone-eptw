@@ -1479,10 +1479,6 @@ img.mark, .brand img, .rail-brand img, .splash-logo {
   position: absolute; inset: 44px 0 44px 0; display: none;
   overflow: hidden;
 }
-.command-map:has(.map-chip[data-map-mode="aerial"][aria-pressed="true"]) .plant-aerial { display: block; }
-.command-map:has(.map-chip[data-map-mode="aerial"][aria-pressed="true"]) .command-3d,
-.command-map:has(.map-chip[data-map-mode="aerial"][aria-pressed="true"]) .plant-map,
-.command-map:has(.map-chip[data-map-mode="aerial"][aria-pressed="true"]) .scan-line { display: none; }
 .plant-aerial img {
   width: 100%; height: 100%; object-fit: cover; object-position: center;
   filter: brightness(0.75) saturate(0.85) contrast(1.05);
@@ -1924,3 +1920,64 @@ img.mark, .brand img, .rail-brand img, .splash-logo {
 }
 .emap-header { max-width: 980px; }
 .emap-header h2 { font-size: clamp(30px, 3.6vw, 52px); line-height: 1.18; letter-spacing: -.03em; }
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE CAD VIEWS — aspect ratios per breakpoint
+   ═══════════════════════════════════════════════════════ */
+.operations .command-shell { width: min(1480px, calc(100% - 48px)); margin: 0 auto; }
+.operations .command-body { min-height: clamp(520px, 46vw, 760px); }
+.operations .map-chip { min-width: 44px; height: 30px; padding: 0 10px; font-weight: 700; transition: background .2s, color .2s, border-color .2s; }
+.map-legend .legend-worker { background: #2EE6A6 !important; }
+.map-legend .legend-permit { background: #FFB020 !important; }
+.map-legend .legend-alert { background: #FF3B3B !important; }
+
+.emap-stage .emap-viewer { min-height: 0; aspect-ratio: 16 / 10; }
+.emap-stage .emap-panel, .emap-stage .emap-panel.active { position: relative; flex: 1; display: flex; min-height: 0; }
+.emap-stage .emap-panel iframe { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
+.emap-viewer[data-view="split"] .emap-legend { display: none; }
+.emap-legend .lg-zone, .emap-legend .lg-worker, .emap-legend .lg-out { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.emap-legend .lg-zone { border: 2px dashed #FFB020; background: rgba(255,176,32,.15); }
+.emap-legend .lg-worker { background: #2EE6A6; }
+.emap-legend .lg-out { background: #FF3B3B; box-shadow: 0 0 8px rgba(255,59,59,.7); }
+
+.twin-section .twin-preview-v2 iframe { height: auto; min-height: 0; aspect-ratio: 16 / 10; }
+
+@media (max-width: 1100px) {
+  .emap-stage { padding: 0 16px; }
+  .emap-stage .emap-viewer { aspect-ratio: 4 / 3; }
+  .ir-panel { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .ir-panel-head, .ir-panel-list, .ir-panel-note { grid-column: 1 / -1; }
+  .ir-panel-list { grid-template-columns: 1fr 1fr; column-gap: 12px; }
+}
+@media (max-width: 780px) {
+  .operations .command-shell { width: calc(100% - 24px); }
+  .operations .command-body { min-height: 0; }
+  .operations .command-map { min-height: 0; aspect-ratio: 4 / 3; }
+  .map-toolbar { height: auto; min-height: 51px; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+  .twin-section .twin-preview-v2 iframe { aspect-ratio: 4 / 3; }
+  .twin-section, .emap-section { padding: 64px 0; }
+  .ir-panel { grid-template-columns: 1fr; }
+  .ir-panel-list { grid-template-columns: 1fr; }
+  .ir-panel-max b { font-size: 36px; }
+}
+@media (max-width: 560px) {
+  .map-toolbar > span { display: none; }
+  .map-toolbar > div { width: 100%; justify-content: space-between; }
+  .operations .map-chip { flex: 1; min-width: 0; padding: 0 4px; }
+  .operations .command-map { aspect-ratio: 1 / 1; }
+  .emap-stage { padding: 0 10px; }
+  .twin-section .twin-preview-v2 iframe { aspect-ratio: 3 / 4; }
+  .emap-stage .emap-viewer { aspect-ratio: 4 / 5; }
+  .emap-tabs { width: calc(100% - 20px); display: grid; grid-template-columns: repeat(2, 1fr); }
+  .emap-tab { padding: 9px 6px; }
+}
+
+/* ops map demo tour — progress fills under the active view chip */
+.operations .map-chip { position: relative; overflow: hidden; }
+.command-map.touring .map-chip.selected::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #0A1824; transform-origin: left; animation: tourFill 6s linear forwards; }
+@keyframes tourFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.operations .command-3d { background: #071a2e; }
+@media (prefers-reduced-motion: reduce) { .command-map.touring .map-chip.selected::after { animation: none; } }
+.ab-contact-item { min-width: 0; }
+.ab-contact-item strong { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .ab-contact-grid { grid-template-columns: 1fr; } .ab-contact-item { padding: 22px 20px; } }

@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coastal Terminal Digital Twin</title>
-  <link rel="stylesheet" href="./styles.css?v=ir2" />
-  <link rel="stylesheet" href="../thermal-ir.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=ir4" />
+  <link rel="stylesheet" href="../thermal-ir.css?v=5" />
 </head>
 <body>
+  <script>if (/[?&]embed=1/.test(location.search)) document.body.classList.add("embed");</script>
   <main class="app-shell app-shell-embed">
     <button class="reference-button" id="referenceButton" hidden aria-hidden="true" tabindex="-1">원본 사진과 비교</button>
     <section class="viewer-card">
@@ -32,8 +33,13 @@
   </main>
   <script>
   window.IR_CONFIG = {
-    root: "#viewport", orbitMode: "orbit", minBase: 0,
+    root: "#viewport", orbitMode: "orbit", topMode: "top", minBase: 0, groundY: 3, unitM: 0.8,
     alarmDesc: "V-203 구역 화기작업 PTW-2026-0001 일시 중지 권고 — 최종 판단은 안전관리자",
+    plan: { cx: -40, cz: 12, sx: 432, sz: 224, maxH: 80 },
+    drawing: { title: "해안 플랜트 배치 평면도", no: "KS-CP-A101", scale: "1:1000", site: "COASTAL TERMINAL" },
+    planKinds: function (M) { return [[M.concrete, 1], [M.road, 1], [M.water, 2]]; },
+    permits: [{ id: "PTW-2026-0001", kind: "화기작업 · V-203", p: [84, 41], r: 15 }],
+    workers: [{ id: "W-02", p: [80, 45] }, { id: "W-04", p: [88, 37] }, { id: "W-07", p: [56, 47], out: true, zone: 0 }],
     base: function (M) {
       return [[M.concrete, .10], [M.road, .15], [M.tank, .22], [M.tankTop, .27], [M.steel, .30], [M.darkSteel, .25],
         [M.pipe, .42], [M.pipeBlue, .34], [M.pipeOrange, .68], [M.building, .20], [M.roof, .26], [M.red, .52],
@@ -53,6 +59,6 @@
   };
   </script>
   <script defer src="./app.bundle.js?v=ir1"></script>
-  <script defer src="../thermal-ir.js?v=4"></script>
+  <script defer src="../thermal-ir.js?v=5"></script>
 </body>
 </html>

@@ -114,3 +114,68 @@ body.embed .zoom { z-index: 6; }
 @media (prefers-reduced-motion: reduce) {
   .ir-grain, .ir-sweep, .ir-rec, .ir-spot.crit .ir-box, .ir-alarm-dot { animation: none; }
 }
+
+/* ═══ CAD views: plan drawing / aerial / site overlays ═══ */
+.ir-modes button[data-ir="plan"].on { color: #04121F; background: #E8F4FF; box-shadow: 0 0 16px rgba(200,230,255,.45); }
+.ir-modes button[data-ir="aerial"].on { color: #04121F; background: #7FE0C8; box-shadow: 0 0 16px rgba(127,224,200,.45); }
+
+.cad-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cad-nodes { position: absolute; inset: 0; }
+.cad-zone-poly { fill: rgba(255, 176, 32, .12); stroke: #FFB020; stroke-width: 2; stroke-dasharray: 8 6; animation: cadDash 1.2s linear infinite; filter: drop-shadow(0 0 6px rgba(255,176,32,.55)); }
+@keyframes cadDash { to { stroke-dashoffset: -28; } }
+.cad-zone-lbl { position: absolute; left: 0; top: 0; display: flex; gap: 6px; align-items: baseline; padding: 4px 9px; margin: -34px 0 0 -40px; background: #FFB020; color: #1B1000; font: 800 11px/1.2 Pretendard, Inter, sans-serif; white-space: nowrap; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.4); will-change: transform; }
+.cad-zone-lbl em { font-style: normal; font-weight: 600; opacity: .8; }
+.cad-link { stroke: #FF4D4D; stroke-width: 1.6; stroke-dasharray: 5 5; animation: cadDash 0.9s linear infinite; }
+.cad-worker { position: absolute; left: 0; top: 0; will-change: transform; }
+.cad-worker i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #2EE6A6; border: 2px solid #fff; box-shadow: 0 0 0 4px rgba(46,230,166,.25); }
+.cad-worker span { position: absolute; left: 11px; top: -9px; padding: 2px 6px; font: 700 10px/1.4 "JetBrains Mono", monospace; color: #DFFBEF; background: rgba(4, 20, 16, .75); border-radius: 3px; white-space: nowrap; }
+.cad-worker.out i { background: #FF3B3B; box-shadow: 0 0 0 0 rgba(255,59,59,.6); animation: cadPing 1.4s ease-out infinite; }
+.cad-worker.out span { color: #fff; background: #C4001A; }
+@keyframes cadPing { 0% { box-shadow: 0 0 0 0 rgba(255,59,59,.6); } 100% { box-shadow: 0 0 0 16px rgba(255,59,59,0); } }
+.ir-root[data-ir="thermal"] .cad-svg, .ir-root[data-ir="thermal"] .cad-nodes,
+.ir-root[data-ir="split"] .cad-svg, .ir-root[data-ir="split"] .cad-nodes { display: none; }
+
+.cad-north, .cad-scale, .cad-title, .cad-aerial-tag { opacity: 0; transition: opacity .6s ease .5s; pointer-events: none; }
+.ir-root[data-ir="plan"] .cad-north, .ir-root[data-ir="aerial"] .cad-north,
+.ir-root[data-ir="plan"] .cad-scale, .ir-root[data-ir="aerial"] .cad-scale,
+.ir-root[data-ir="plan"] .cad-title, .ir-root[data-ir="aerial"] .cad-aerial-tag { opacity: 1; }
+.cad-north { position: absolute; right: 22px; top: 64px; width: 34px; }
+.cad-north path { fill: #E8F4FF; stroke: #071A2E; stroke-width: 1.5; }
+.cad-north text { fill: #E8F4FF; font: 800 12px Inter, sans-serif; text-anchor: middle; }
+.cad-scale { position: absolute; left: 22px; bottom: 22px; display: grid; gap: 4px; color: #CFE6FA; font: 700 10px "JetBrains Mono", monospace; }
+.cad-scale i { display: block; height: 7px; border: 1.5px solid #CFE6FA; border-top: 0; background: repeating-linear-gradient(90deg, #CFE6FA 0 25%, transparent 25% 50%); transition: width .3s; }
+.cad-title { position: absolute; right: 18px; bottom: 18px; width: min(330px, 46%); border: 1.5px solid #CFE6FA; background: rgba(7, 26, 46, .88); color: #E8F4FF; font: 600 10px/1.3 "JetBrains Mono", monospace; }
+.cad-title-main { display: grid; gap: 2px; padding: 8px 10px; border-bottom: 1px solid rgba(207,230,250,.6); }
+.cad-title-main small { color: #8FB4D3; letter-spacing: .14em; font-size: 9px; }
+.cad-title-main b { font: 800 14px/1.25 Pretendard, Inter, sans-serif; }
+.cad-title-row { display: flex; border-bottom: 1px solid rgba(207,230,250,.35); }
+.cad-title-row:last-child { border-bottom: 0; color: #8FB4D3; }
+.cad-title-row span { flex: 1; padding: 5px 8px; border-right: 1px solid rgba(207,230,250,.35); display: grid; gap: 1px; color: #8FB4D3; font-size: 9px; }
+.cad-title-row span:last-child { border-right: 0; }
+.cad-title-row b { color: #E8F4FF; font-size: 10px; }
+.cad-aerial-tag { position: absolute; left: 22px; top: 22px; padding: 6px 12px; font: 700 11px "JetBrains Mono", monospace; letter-spacing: .08em; color: #7FE0C8; background: rgba(4, 16, 24, .78); border: 1px solid rgba(127,224,200,.45); border-radius: 6px; }
+
+/* mode switch — a scanner line sweeps the frame */
+.cad-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.cad-flash.go { animation: cadFlash 1s ease-out; }
+.cad-flash::before { content: ""; position: absolute; left: 0; right: 0; height: 3px; top: 0; background: #fff; box-shadow: 0 0 24px 6px rgba(140, 220, 255, .8), 0 0 80px 20px rgba(80, 180, 255, .35); }
+.cad-flash.go::before { animation: cadScan 1s cubic-bezier(.6, 0, .2, 1); }
+@keyframes cadFlash { 0% { opacity: 1; background: rgba(140, 220, 255, .14); } 100% { opacity: 1; background: transparent; } }
+@keyframes cadScan { from { top: 0; } to { top: 100%; } }
+
+@media (max-width: 640px) {
+  .cad-title { width: 62%; }
+  .cad-title-row:last-child, .cad-title-row span:nth-child(3) { display: none; }
+  .cad-zone-lbl { font-size: 10px; }
+  .ir-modes { top: 10px; max-width: calc(100% - 20px); overflow-x: auto; }
+  .ir-modes button { height: 28px; padding: 0 9px; }
+  .ir-stats b { font-size: 13px; }
+  .ir-stats div { min-width: 64px; padding: 6px 8px; }
+  .ir-hud { left: 14px; top: 48px; }
+  .ir-alarm { top: 48px; padding: 8px 12px; }
+  .ir-alarm b { font-size: 12px; }
+  .ir-alarm small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cad-zone-poly, .cad-link, .cad-worker.out i, .cad-flash.go, .cad-flash.go::before { animation: none; }
+}
