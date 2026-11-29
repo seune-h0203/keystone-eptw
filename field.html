@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="./keystone-logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="./glass-tokens.css">
-  <link rel="stylesheet" href="./field.css?v=7">
+  <link rel="stylesheet" href="./field.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -74,6 +74,7 @@
       <p class="lead">모든 필수 항목과 원청의 허가 요건을 채워야 저장됩니다. 저장하면 작업허가서 초안이 함께 만들어집니다.</p>
       <form id="processForm" class="card" novalidate>
         <input type="hidden" name="id">
+        <p class="sample-note" id="sampleNote" hidden>가상의 <b>예시 내용</b>이 미리 입력되어 있습니다. 아직 저장되지 않았습니다. 확인하거나 고친 뒤 <b>공정 저장</b>을 누르면 반영됩니다.</p>
         <h3>기본 정보</h3>
         <div class="grid">
           <label>공정명 *<input name="name" data-required></label>
@@ -323,8 +324,8 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=6"></script>
+<script src="./field-core.js?v=7"></script>
 <script src="./field-cad.js?v=15"></script>
-<script src="./field-ui.js?v=10"></script>
+<script src="./field-ui.js?v=11"></script>
 </body>
 </html>

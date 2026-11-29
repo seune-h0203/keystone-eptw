@@ -781,6 +781,15 @@
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function prefillProcess() {
+    var draft = F.sampleDraft(db, Date.now()), f = $("#processForm");
+    if (!draft) return;
+    Object.keys(draft.fields).forEach(function (k) { var el = f.elements[k]; if (el) el.value = draft.fields[k]; });
+    workerChecks($("#processWorkers"), draft.workerIds);
+    $("#sampleNote").hidden = false;
+    renderHints();
+  }
+
   /* ── forms ─────────────────────────────────────────────── */
   $("#workerForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -856,7 +865,10 @@
     commit("공정을 저장했습니다. 작업허가서는 7단계에서 검토 후 전달합니다.");
   });
   $("#processForm").addEventListener("input", renderHints);
-  $("#processForm").addEventListener("reset", function () { setTimeout(function () { $("#processForm").elements.id.value = ""; ok($("#processForm")); renderHints(); }, 0); });
+  $("#processForm").addEventListener("reset", function () {
+    $("#sampleNote").hidden = true;
+    setTimeout(function () { $$("#processWorkers input").forEach(function (i) { i.checked = false; }); $("#processForm").elements.id.value = ""; ok($("#processForm")); renderHints(); }, 0);
+  });
   $("#workerForm").addEventListener("reset", function () { setTimeout(function () { $("#workerForm").elements.id.value = ""; ok($("#workerForm")); }, 0); });
   $('#workerForm button[type="reset"]').addEventListener("click", function () { setAvatar(""); });
   $("#reqForm").addEventListener("reset", function () { setTimeout(function () { $("#reqForm").elements.id.value = ""; ok($("#reqForm")); reqValueMode(); }, 0); });
@@ -1214,7 +1226,7 @@
   });
   $("#resetBtn").addEventListener("click", function () {
     if (!confirm("이 브라우저에 저장된 작업자·공정·허가서 데이터를 모두 삭제할까요? 되돌릴 수 없습니다.")) return;
-    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go("workers"); toast("모두 삭제했습니다.");
+    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); setTimeout(prefillProcess, 0); go("workers"); toast("모두 삭제했습니다.");
   });
 
   window.addEventListener("storage", function (e) {
@@ -1226,6 +1238,7 @@
   window.addEventListener("pagehide", stopCamera);
 
   initSelects();
+  prefillProcess();
   reqValueMode();
   C.init($("#cad"), pickZone);
   runScan(false);

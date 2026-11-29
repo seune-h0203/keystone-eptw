@@ -214,3 +214,5 @@ main.cam-layout .cam-saved{order:6}
   .doc-body{overflow:visible}
 }
 [data-view="camera"]>#camWorkers{order:2}
+.sample-note{margin:0 0 14px;padding:11px 14px;border-radius:8px;border:1px dashed #38D9B0;color:#8FD8C6;font-size:13px}
+.sample-note[hidden]{display:none}
