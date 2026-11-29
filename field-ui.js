@@ -6,10 +6,11 @@
   if (F.seedRoster(db)) { try { F.save(db); } catch (e) {} }
   /* three separate screens over the same saved data */
   var ROLES = {
-    site: { name: "현장 업무", steps: ["workers", "process", "tbm", "change", "monitor", "record", "camera"] },
-    manager: { name: "현장 관리자", steps: ["alerts", "change", "judge", "deliver", "docs", "trail", "monitor"] },
-    client: { name: "원청", steps: ["deliver", "client"] }
+    site: { name: "현장 업무", groups: [["작업 준비", ["workers", "process"]], ["작업 당일", ["tbm", "change"]], ["감시·기록", ["monitor", "record", "camera"]]] },
+    manager: { name: "현장 관리자", groups: [["처리할 일", ["alerts", "change", "judge"]], ["전달·기록", ["deliver", "docs", "trail"]], ["현장 보기", ["monitor"]]] },
+    client: { name: "원청", groups: [["", ["deliver", "client"]]] }
   };
+  Object.keys(ROLES).forEach(function (r) { ROLES[r].steps = [].concat.apply([], ROLES[r].groups.map(function (g) { return g[1]; })); });
   var STEP_NAMES = {
     site: { change: "변경 요청 현황" },
     manager: { change: "변경 요청 승인", deliver: "원청 전달" },
@@ -29,7 +30,14 @@
   function applyRole() {
     var nav = $(".steps"), tools = $(".data-tools", nav);
     $$(":scope > [data-step]", nav).forEach(function (b) { b.hidden = true; });
+    $$(":scope > .step-group", nav).forEach(function (x) { x.remove(); });
     ROLES[role].steps.forEach(function (step, i) {
+      var group = ROLES[role].groups.filter(function (g) { return g[1][0] === step; })[0];
+      if (group && group[0]) {
+        var title = document.createElement("p");
+        title.className = "step-group"; title.textContent = group[0];
+        nav.insertBefore(title, tools);
+      }
       var b = $(':scope > [data-step="' + step + '"]', nav), label = $("span", b);
       if (!label.dataset.name) label.dataset.name = label.textContent;
       label.textContent = (STEP_NAMES[role] || {})[step] || label.dataset.name;

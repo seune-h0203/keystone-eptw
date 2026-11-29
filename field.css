@@ -17,7 +17,8 @@ a{color:var(--g-teal-hi);text-decoration:none}
 .steps span{flex:1}
 .steps em{min-width:20px;padding:0 6px;border-radius:10px;background:var(--g-card-3);font-style:normal;font-size:11px;text-align:center}
 .steps em:empty{display:none}.steps em.hot{background:#B4232C;color:#fff}
-.step-group{margin:10px 10px 2px;font-size:11px;color:#6F8799}
+.step-group{margin:14px 4px 4px;padding:12px 6px 0;border-top:1px solid var(--g-bd-strong);font-size:12px;font-weight:800;color:#8FD8C6}
+.step-group:first-of-type{margin-top:0;padding-top:2px;border-top:0}
 .gap-top{margin-top:12px}
 .grid.req{margin-top:12px}
 .scope-box{margin:4px 0 6px;padding:12px 14px;border:1px solid #2F5C55;border-radius:10px;background:rgba(56,169,142,.08)}
@@ -144,7 +145,8 @@ video,#docPreview{width:100%;max-height:340px;margin-top:12px;border-radius:9px;
   .layout{grid-template-columns:minmax(0,1fr)}
   .steps{position:sticky;top:58px;z-index:18;display:flex;height:auto;overflow-x:auto;padding:8px;border-right:0;border-bottom:var(--g-border)}
   .steps>button{flex:none}.steps span{white-space:nowrap}
-  .step-group{display:none}
+  .step-group{flex:none;align-self:center;margin:0 4px 0 10px;padding:0 0 0 12px;border-top:0;border-left:1px solid var(--g-bd-strong);white-space:nowrap}
+  .step-group:first-of-type{margin-left:0;padding-left:0;border-left:0}
   .data-tools{display:flex;flex:none;margin:0;padding:0 0 0 8px;border-top:0;border-left:var(--g-border)}
   main{padding:16px 12px 80px}
   .alarm-banner{top:120px}
@@ -217,7 +219,7 @@ main.cam-layout .cam-saved{order:6}
 .sample-note{margin:0 0 14px;padding:11px 14px;border-radius:8px;border:1px dashed #38D9B0;color:#8FD8C6;font-size:13px}
 .sample-note[hidden]{display:none}
 input.eg:not([type=file]),select.eg,textarea.eg{border-style:dashed!important;border-color:#38D9B0!important}
-.roles{display:flex;gap:4px;padding:3px;border:1px solid var(--g-bd-strong);border-radius:10px}
+.roles{margin-left:auto;display:flex;gap:4px;padding:3px;border:1px solid var(--g-bd-strong);border-radius:10px}
 .roles a{display:flex;align-items:center;gap:6px;padding:6px 16px;border-radius:7px;color:#A9BFD0;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
 .roles a.on{background:var(--g-teal);color:var(--g-teal-on)}
 .roles em{min-width:18px;padding:0 5px;border-radius:9px;background:#B4232C;color:#fff;font-style:normal;font-size:11px;text-align:center}
