@@ -253,3 +253,13 @@ body.embed .zoom { z-index: 6; }
 .cam-ui.grid .cam-cell .cam-cell-tag { top: 10px; bottom: auto; }
 .ir-modes ~ .cam-layer .cam-ui:not(.grid) .cam-head, .ir-modes ~ .cam-layer .cam-info { top: 62px; }
 @media (max-width: 860px) { .ir-modes ~ .cam-layer .cam-info { top: auto; } .ir-modes ~ .cam-layer .cam-ui:not(.grid) .cam-head { top: 52px; } }
+
+/* phones: keep the drawing readable — equipment tags and title block give way to the geometry */
+@media (max-width: 640px) {
+  .ir-root[data-ir="plan"] #labels, .ir-root[data-ir="aerial"] #labels { display: none; }
+  .ir-root .cad-title, .ir-root .cad-scale { display: none; }
+  .ir-root .cad-north { right: 12px; top: 52px; width: 26px; }
+}
+
+.ir-modes { width: max-content; max-width: calc(100% - 20px); overflow-x: auto; scrollbar-width: none; }
+.ir-modes button { flex: none; white-space: nowrap; }

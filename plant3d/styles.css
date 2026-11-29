@@ -25,3 +25,13 @@ body.embed .viewer-card>header,body.embed .toolbar,body.embed .help,body.embed .
 body.embed #viewport .ir-scale{right:26px;top:70px;bottom:150px}
 body.embed .view-actions{top:50%;bottom:auto;right:14px;transform:translateY(-50%)}
 body.embed .compass{display:none}
+
+/* the 3D viewport fills whatever frame it is given — no inner scrollbar at any ratio */
+html,body{height:100%;overflow:hidden}
+.app-shell-embed{display:block!important;min-height:0!important}
+.app-shell-embed .viewer-card{display:flex!important;flex-direction:column;height:100%!important;min-height:0!important;overflow:hidden}
+.app-shell-embed .viewer-card>header{display:none}
+.app-shell-embed .toolbar{flex:none;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+.app-shell-embed .viewport{flex:1 1 0;height:auto!important;min-height:0!important}
+@media(max-width:640px){.app-shell-embed .toolbar{padding:6px 8px;gap:6px}.app-shell-embed .toolbar label,.app-shell-embed .scene-status,.app-shell-embed .help{display:none}.app-shell-embed .compass{display:none}}
+@media(max-width:860px){.app-shell-embed .scene-status{display:none}}

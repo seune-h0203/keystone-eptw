@@ -299,7 +299,7 @@
       var zoom = saved ? state.radius / saved.radius : 1;
       var dx = saved ? state.target.x - saved.target.x : 0;
       var dz = saved ? (state.target.z - saved.target.z) - (state.target.y - saved.target.y) * 1.5 : 0;
-      var halfV = Math.max(pl.sz / 2, pl.sx / 2 / aspect) * 1.08 * zoom;
+      var halfV = Math.max(pl.sz / 2, pl.sx / 2 / aspect) * (aspect < 1.2 ? 1.24 : 1.08) * zoom;
       var cx = pl.cx + dx, cz = pl.cz + dz;
       if (m === "plan") {
         var H = 3200;
@@ -308,6 +308,15 @@
       var H2 = halfV * 2.3, off = H2 * 0.45, D = Math.hypot(H2, off);
       return { pos: new V3(cx, H2, cz + off), look: new V3(cx, 0, cz + off * 0.06), up: new V3(0, 1, 0), fov: 2 * Math.atan(halfV * 0.95 / D) * 180 / Math.PI };
     }
+    /* narrow viewports get a wider lens so the whole plant stays in frame */
+    var designFov = baseFov;
+    function frameLens() {
+      var aspect = innerWidth / Math.max(innerHeight, 1);
+      baseFov = aspect < 1.4 ? 2 * Math.atan(Math.tan(designFov * Math.PI / 360) * 1.4 / Math.max(aspect, 0.6)) * 180 / Math.PI : designFov;
+      if (!FIXED[current] && !tween) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+    }
+    addEventListener("resize", frameLens);
+    setTimeout(frameLens, 0);
     function zoomFactor() { return saved ? state.radius / saved.radius : 1; }
     function fixedPose(m, t) { return m === "cam" ? crew.pose(zoomFactor(), t) : topPose(m); }
     function orbitPose() {
