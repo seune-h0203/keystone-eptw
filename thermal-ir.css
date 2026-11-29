@@ -179,3 +179,77 @@ body.embed .zoom { z-index: 6; }
 @media (prefers-reduced-motion: reduce) {
   .cad-zone-poly, .cad-link, .cad-worker.out i, .cad-flash.go, .cad-flash.go::before { animation: none; }
 }
+
+/* ═══ worker CCTV ═══ */
+.ir-modes button[data-ir="cam"].on { color: #fff; background: #D5202F; box-shadow: 0 0 18px rgba(230,40,55,.55); }
+.cam-ui { position: absolute; inset: 0; display: none; font-family: Pretendard, Inter, sans-serif; }
+.ir-root[data-ir="cam"] .cam-ui { display: block; }
+.ir-root[data-ir="cam"] #labels, .ir-root[data-ir="cam"] .cad-svg, .ir-root[data-ir="cam"] .cad-nodes,
+.ir-root[data-ir="cam"] ~ .compass, .ir-root[data-ir="cam"] .compass, .ir-root[data-ir="cam"] .scene-status { display: none; }
+.cam-lines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.14) 0 1px, transparent 1px 3px); box-shadow: inset 0 0 120px rgba(0,0,0,.55); }
+.cam-cells { position: absolute; inset: 0; }
+.cam-cell { position: absolute; overflow: hidden; }
+.cam-ui.grid .cam-cell { border: 1px solid rgba(255,255,255,.35); cursor: pointer; pointer-events: auto; }
+.cam-ui.grid .cam-cell:hover { box-shadow: inset 0 0 0 2px #7FE0C8; }
+.cam-cell-tag { display: none; position: absolute; left: 10px; bottom: 10px; gap: 8px; padding: 4px 9px; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; }
+.cam-cell-tag b { color: #7FE0C8; font-family: "JetBrains Mono", monospace; }
+.cam-ui.grid .cam-cell-tag { display: flex; }
+.cam-ui.grid .cam-cell:nth-child(-n+2) .cam-cell-tag { bottom: auto; top: 10px; }
+
+.cam-box { position: absolute; border: 2px solid #2EE6A6; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 14px rgba(46,230,166,.45); }
+.cam-box span { position: absolute; left: -2px; bottom: 100%; padding: 2px 7px; background: #2EE6A6; color: #04201A; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.cam-box.out { border-color: #FF3347; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 0 18px rgba(255,51,71,.8); animation: camAlert 1s ease-in-out infinite; }
+.cam-box.out span { background: #FF3347; color: #fff; }
+@keyframes camAlert { 50% { box-shadow: 0 0 0 5px rgba(255,51,71,.22), 0 0 26px rgba(255,51,71,.9); } }
+
+.cam-head { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(0,0,0,.66); border-radius: 6px; color: #fff; white-space: nowrap; }
+.cam-head b { font-size: 13px; }
+.cam-head small { font: 600 11px "JetBrains Mono", monospace; color: #C7D6E2; }
+.cam-head em { font-style: normal; font-size: 10px; color: #FFD27A; border: 1px solid rgba(255,210,122,.5); border-radius: 4px; padding: 1px 6px; }
+.cam-rec { width: 9px; height: 9px; border-radius: 50%; background: #FF2D2D; box-shadow: 0 0 9px #FF2D2D; animation: irBlink 1.1s steps(2) infinite; }
+.cam-ui.grid .cam-head { left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; }
+.cam-ui.grid .cam-head small, .cam-ui.grid .cam-head em { display: none; }
+
+.cam-info { position: absolute; right: 16px; top: 14px; width: 236px; padding: 12px 14px; background: rgba(5,12,20,.84); border: 1px solid rgba(46,230,166,.4); border-radius: 10px; color: #EAF3FA; backdrop-filter: blur(10px); }
+.cam-info.out { border-color: #FF3347; box-shadow: 0 0 28px rgba(255,51,71,.3); }
+.cam-info-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cam-info-top b { font-size: 13px; }
+.cam-state { padding: 2px 8px; border-radius: 4px; background: #2EE6A6; color: #04201A; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.cam-info.out .cam-state { background: #FF3347; color: #fff; }
+.cam-task { margin: 8px 0; font-size: 12px; line-height: 1.55; color: #B9CCDB; }
+.cam-info dl { margin: 0; display: grid; gap: 4px; border-top: 1px solid rgba(255,255,255,.12); padding-top: 8px; }
+.cam-info dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; }
+.cam-info dt { color: #8CA5B8; }
+.cam-info dd { margin: 0; font: 700 11px "JetBrains Mono", Pretendard, monospace; }
+.cam-info.out dd.cam-dist { color: #FF7A86; }
+.cam-ui.grid .cam-info { display: none; }
+
+.cam-strip { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; max-width: calc(100% - 20px); overflow-x: auto; background: rgba(4,10,18,.86); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; pointer-events: auto; }
+.cam-strip button { position: relative; flex: none; display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: center; justify-items: start; min-height: 44px; padding: 5px 12px; border: 1px solid transparent; border-radius: 8px; background: rgba(255,255,255,.05); color: #C6D7E5; cursor: pointer; overflow: hidden; font-family: inherit; }
+.cam-strip button:hover { background: rgba(255,255,255,.11); }
+.cam-strip button i { width: 7px; height: 7px; border-radius: 50%; background: #2EE6A6; }
+.cam-strip button.out i { background: #FF3347; box-shadow: 0 0 8px #FF3347; animation: irBlink 1s steps(2) infinite; }
+.cam-strip button b { font: 800 12px "JetBrains Mono", monospace; color: #fff; }
+.cam-strip button span { grid-column: 1 / -1; font-size: 10px; white-space: nowrap; }
+.cam-strip button.on { background: rgba(127,224,200,.18); border-color: #7FE0C8; }
+.cam-strip button.cam-opt { display: block; font-size: 12px; font-weight: 700; }
+.cam-ui.auto .cam-strip button[data-cam]:not(.cam-opt).on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #7FE0C8; transform-origin: left; animation: camFill 5s linear forwards; }
+@keyframes camFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (max-width: 860px) {
+  .cam-head small, .cam-head em { display: none; }
+  .cam-head { left: 10px; top: 10px; padding: 6px 9px; }
+  .cam-head b { font-size: 11px; }
+  .cam-info { top: auto; right: 10px; left: 10px; bottom: 68px; width: auto; padding: 8px 10px; }
+  .cam-task, .cam-info dl div:first-child { display: none; }
+  .cam-info dl { margin-top: 6px; padding-top: 6px; }
+  .cam-strip { bottom: 8px; width: calc(100% - 16px); }
+  .cam-strip button { min-height: 40px; padding: 4px 9px; }
+  .cam-strip button span { display: none; }
+  .cam-box span { font-size: 9px; padding: 1px 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .cam-box.out, .cam-rec, .cam-strip button.out i, .cam-ui.auto .cam-strip button.on::after { animation: none; } }
+.cam-layer { position: absolute; inset: 0; }
+.cam-ui.grid .cam-cell .cam-cell-tag { top: 10px; bottom: auto; }
+.ir-modes ~ .cam-layer .cam-ui:not(.grid) .cam-head, .ir-modes ~ .cam-layer .cam-info { top: 62px; }
+@media (max-width: 860px) { .ir-modes ~ .cam-layer .cam-info { top: auto; } .ir-modes ~ .cam-layer .cam-ui:not(.grid) .cam-head { top: 52px; } }
