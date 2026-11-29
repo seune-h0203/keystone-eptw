@@ -1354,21 +1354,6 @@ img.mark, .brand img, .rail-brand img, .splash-logo {
   font-size: 15px; line-height: 1.75; color: var(--g-text-2);
   margin: 0 0 40px;
 }
-.ab-brand-palette {
-  display: flex; gap: 12px; flex-wrap: wrap;
-}
-.ab-bpc {
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 16px 20px 14px;
-  background: var(--g-card); border: 1px solid var(--g-bd-strong);
-  border-top: 3px solid var(--bc);
-  border-radius: 8px; min-width: 80px;
-}
-.ab-bpc span { font-size: 12px; font-weight: 700; color: var(--bc); }
-.ab-bpc em {
-  font-style: normal; font-family: var(--g-mono);
-  font-size: 10px; color: var(--g-text-3); letter-spacing: 0.06em;
-}
 
 /* ── Scenarios ──────────────────────────── */
 .ab-scenarios {
