@@ -92,8 +92,9 @@
     if (stopped(p)) {
       var rw = permitsOf(p.id).filter(function (x) { return x.kind === "rework"; }).slice(-1)[0];
       if (rw && rw.status === "승인" && !rw.resumedAt) return ["warn", "승인됨 · 작업 재개 대기"];
-      return ["bad", "작업 중지 권고 · 재허가 필요"];
+      return ["bad", "재허가 진행 · 작업 재개 전"];
     }
+    if (F.needsReview(db, p)) return ["bad", "이탈 감지 · 책임자 검토 대기"];
     var last = permitsOf(p.id).slice(-1)[0];
     if (!last) return ["", "허가서 없음"];
     if (last.status === "승인") return ["ok", "허가 승인"];
@@ -150,7 +151,7 @@
         var c = F.CRITERIA[r.criterion];
         return "<tr><td>" + esc(r.client) + "</td><td>" + esc(r.workType || "전체") + "</td><td><b>" + esc(c.name) + "</b> " + esc(r.value) + " " + esc(c.unit || "") + "</td><td>" + esc(r.note) +
           '</td><td><div class="row"><button data-act="edit-req" data-id="' + r.id + '">수정</button><button class="danger" data-act="del-req" data-id="' + r.id + '">삭제</button></div></td></tr>';
-      })) : empty(pair[0] === "허가" ? "등록된 작업허가 요건이 없습니다." : "등록된 재작업 요건이 없습니다. 요건이 없으면 이상이 감지돼도 자동 판정하지 않고 담당자 검토로 남습니다.");
+      })) : empty(pair[0] === "허가" ? "등록된 작업허가 요건이 없습니다." : "등록된 재작업 요건이 없습니다. 이상이 감지되면 요건 표시 없이 책임자 검토 대상으로 남습니다.");
     });
   }
   function reqValueMode() {
@@ -184,28 +185,74 @@
   }
 
   /* ── judge + permit ────────────────────────────────────── */
-  var VERDICT = { required: ["bad", "재작업(재허가) 필요"], review: ["warn", "담당자 검토 필요"], none: ["ok", "재작업 사유 없음"] };
+  var CHOICE = { repermit: "재허가 필요", keep: "재허가 불필요" };
+  function openRework(pid) { return permitsOf(pid).filter(function (x) { return x.kind === "rework" && x.status !== "승인"; })[0]; }
+  function requirementLine(r) { return esc(r.client) + " [" + esc(r.category) + "] " + esc(F.CRITERIA[r.criterion].name) + " " + esc(r.value) + " — " + esc(r.note); }
+  function typedKey(el) { return el.dataset.who ? "who " + el.dataset.who : "why " + el.dataset.why; }
   function renderJudge() {
-    var list = db.processes.filter(function (p) { return !p.closed; });
+    var list = db.processes.filter(function (p) { return !p.closed; }), typed = {};
+    var inputs = "#judgeList [data-who], #judgeList [data-why]";
+    /* a new detection redraws this list: keep what the person is typing */
+    $$(inputs).forEach(function (el) { typed[typedKey(el)] = el.value; });
     $("#judgeList").innerHTML = list.length ? list.map(function (p) {
-      var j = F.judge(db, p.id), v = VERDICT[j.verdict];
+      var j = F.judge(db, p.id), waiting = j.pending.length + j.pendingGaps.length, last = j.reviews[j.reviews.length - 1];
       var logs = db.logs.filter(function (l) { return l.zone === p.zone; });
-      var open = permitsOf(p.id).filter(function (x) { return x.kind === "rework" && x.status !== "승인"; })[0];
-      var html = '<article class="card verdict ' + j.verdict + '"><header><h2>' + esc(p.name) + " · " + esc(p.zone) + '</h2><span class="pill ' + v[0] + '">' + v[1] + "</span></header>";
-      j.matched.forEach(function (m) {
-        html += '<div class="reason">' + esc(when(m.event.at)) + " " + esc(m.event.text) + m.requirements.map(function (r) { return "<small>위반 요건: " + esc(r.client) + " [재작업] " + esc(F.CRITERIA[r.criterion].name) + " " + esc(r.value) + " — " + esc(r.note) + "</small>"; }).join("") + "</div>";
-      });
+      var open = openRework(p.id), items = j.matched.length + j.unmatched.length + j.gaps.length;
+      var pill = waiting ? ["warn", "책임자 검토 대기 · " + waiting + "건"] : p.stopped ? ["bad", "재허가 진행 · 책임자 결정"] : items && last ? ["info", "책임자 결정 · " + CHOICE[last.choice]] : items ? ["info", "재허가 진행 기록 있음"] : ["ok", "검토할 이탈 없음"];
+      var html = '<article class="card verdict ' + (waiting ? "review" : p.stopped ? "required" : "none") + '"><header><h2>' + esc(p.name) + " · " + esc(p.zone) + '</h2><span class="pill ' + pill[0] + '">' + pill[1] + "</span></header>";
+      function state(e) {
+        var v = e.reviewId && F.byId(db.reviews, e.reviewId);
+        return v ? "<small>결정: " + CHOICE[v.choice] + " · " + esc(v.by) + "</small>" : j.pending.indexOf(e) >= 0 ? "<small>검토 전</small>" : "<small>재허가 허가서에 포함</small>";
+      }
+      function eventRow(e, requirements) {
+        return '<div class="reason">' + esc(when(e.at)) + " " + esc(e.text) + "<small>대조 근거: " + esc(e.basis || "없음") + "</small>" +
+          (requirements.length ? requirements.map(function (r) { return "<small>관련 원청 요건: " + requirementLine(r) + "</small>"; }).join("") : "<small>해당하는 원청 재작업 요건 없음</small>") + state(e) + "</div>";
+      }
+      j.matched.forEach(function (m) { html += eventRow(m.event, m.requirements); });
+      j.unmatched.forEach(function (e) { html += eventRow(e, []); });
       j.gaps.forEach(function (g) {
-        var r = F.byId(db.requirements, g.reqId);
-        html += '<div class="reason">' + esc(g.text) + "<small>위반 요건: " + esc(r.client) + " [" + esc(r.category) + "] " + esc(r.note) + "</small></div>";
+        var r = F.byId(db.requirements, g.reqId), key = F.gapKey(g);
+        var open1 = j.pendingGaps.some(function (x) { return F.gapKey(x) === key; });
+        html += '<div class="reason">' + esc(g.text) + "<small>관련 원청 요건: " + requirementLine(r) + "</small><small>" + (open1 ? "검토 전" : "검토함") + "</small></div>";
       });
-      j.unmatched.forEach(function (e) { html += '<div class="reason">' + esc(when(e.at)) + " " + esc(e.text) + "<small>해당하는 원청 재작업 요건 없음 — 담당자가 판단하세요.</small></div>"; });
-      html += '<p class="sub">이 구역의 작업 기록 ' + logs.length + "건 · 재작업 요건 " + F.reqsFor(db, p, "재작업").length + "건과 대조</p>";
+      html += '<p class="sub">이 구역의 작업 기록 ' + logs.length + "건 · 등록된 원청 재작업 요건 " + F.reqsFor(db, p, "재작업").length + "건</p>";
+      if (j.reviews.length) html += "<h3>책임자 결정 기록</h3>" + j.reviews.map(function (v) {
+        return '<p class="sub">' + esc(when(v.at)) + " · " + esc(v.by) + " · <b>" + CHOICE[v.choice] + "</b> · " + esc(v.reason) + " (이탈 " + (v.eventIds.length + v.gapKeys.length) + "건)</p>";
+      }).join("");
+      if (waiting) {
+        var rv = "rv-" + p.id;
+        html += '<h3>재허가 여부를 선택하세요</h3><p class="sub">시스템은 이탈 항목만 보여줍니다. 재허가가 필요한지는 책임자가 현장과 원청 절차를 확인해 정합니다.</p>' +
+          '<div class="grid"><label>결정하는 책임자 이름 *<input data-who="' + rv + '"></label><label>판단 사유 *<input data-why="' + rv + '"></label></div>' +
+          '<div class="actions"><button data-act="review-repermit" data-id="' + p.id + '">재허가 필요 · ' + (open ? esc(open.no) + "에 반영" : "허가서 작성") + '</button><button data-act="review-keep" data-id="' + p.id + '">재허가 불필요</button></div>';
+      }
       if (open) html += '<div class="actions"><button class="primary" data-act="open-permit" data-id="' + open.id + '">' + esc(open.no) + " 열기</button></div>";
-      else if (j.verdict === "required") html += '<div class="actions"><button class="primary" data-act="make-rework" data-id="' + p.id + '">재작업 허가서 자동 작성</button></div>';
-      else if (j.verdict === "review") html += '<div class="actions"><button data-act="make-rework" data-id="' + p.id + '">검토 결과 재허가가 필요함 · 허가서 작성</button></div>';
       return html + "</article>";
-    }).join("") : empty("판정할 공정이 없습니다.");
+    }).join("") : empty("검토할 공정이 없습니다.");
+    $$(inputs).forEach(function (el) { el.value = typed[typedKey(el)] || ""; });
+  }
+
+  function decide(pid, choice) {
+    var p = proc(pid), rv = "rv-" + pid, n = who(rv); if (!n) return;
+    var whyBox = $('[data-why="' + rv + '"]'), why = whyBox.value.trim();
+    if (!why) { whyBox.classList.add("invalid"); whyBox.focus(); return toast("판단 사유를 입력해야 처리됩니다."); }
+    var open = openRework(pid), review = F.addReview(db, pid, choice, n, why, Date.now());
+    if (!review) return refresh();
+    trail(ref(p), "재허가 검토: " + CHOICE[choice], n, why + " (이탈 " + (review.eventIds.length + review.gapKeys.length) + "건)");
+    $$('[data-who="' + rv + '"], [data-why="' + rv + '"]').forEach(function (el) { el.value = ""; });
+    if (choice === "keep") return commit("재허가 불필요 결정을 기록했습니다. 감지 기록과 발생 중인 알림은 그대로 남습니다.");
+    p.stopped = true;
+    if (!open) {
+      var k = buildPermit(p, "rework"); db.permits.push(k);
+      F.addHistory(db, k.no, "재작업 허가서 초안 작성", n, p.name, Date.now()); save();
+      editingPermit = k.id; refresh(); return renderEditor(true);
+    }
+    if (open.status === "원청 전달") return commit("결정을 기록했습니다. " + open.no + " 는 이미 원청에 전달되어 내용은 바뀌지 않습니다.");
+    var added = review.eventIds.map(function (i) { var e = F.byId(db.events, i); return when(e.at) + " " + e.text; })
+      .concat(review.gapKeys.map(function (g) { return g.slice(g.indexOf("|") + 1); }));
+    open.eventIds = open.eventIds.concat(review.eventIds);
+    open.fields.reason = [open.fields.reason].concat(added).filter(Boolean).join("\n");
+    open.reviewed = false; editingPermit = open.id; save(); refresh(); renderEditor(false);
+    toast(open.no + " 의 재허가 사유에 추가했습니다. 다시 검토해 저장하세요.");
   }
 
   var PERMIT_FIELDS = [
@@ -213,7 +260,7 @@
     ["start", "작업 시작", "공정 등록", "datetime-local"], ["end", "작업 종료", "공정 등록", "datetime-local"], ["manager", "작업 책임자", "공정 등록"],
     ["workers", "투입 작업자 (자격·연락처)", "작업자 등록", "area"], ["content", "작업 내용", "공정 등록", "area"], ["hazards", "위험요인", "공정 등록", "area"],
     ["measures", "안전조치", "공정 등록", "area"], ["limits", "감시 기준", "공정 기준값과 원청 요건", "area"],
-    ["reason", "재허가 사유", "감지 기록", "area"], ["basis", "위반한 원청 요건", "원청 요건", "area"], ["records", "현장 작업 기록", "카메라·문서·작업 내역", "area"],
+    ["reason", "재허가 사유", "감지 기록", "area"], ["basis", "관련 원청 요건", "원청 요건", "area"], ["records", "현장 작업 기록", "카메라·문서·작업 내역", "area"],
     ["actions", "재개 전 조치 사항 (담당자 작성)", "담당자 직접 입력", "area"]
   ];
 
@@ -224,17 +271,21 @@
     var limits = Object.keys(F.CRITERIA).filter(function (k) { return F.CRITERIA[k].kind === "max" || F.CRITERIA[k].kind === "min"; }).map(function (k) {
       var l = F.limitFor(db, p, k); return l ? F.CRITERIA[k].name + " " + l.value + F.CRITERIA[k].unit + " (" + l.source + ")" : "";
     }).filter(Boolean).join("\n");
-    var evs = db.events.filter(function (e) { return e.processId === p.id && !e.resolvedBy; });
+    /* leave out what a person already decided needs no re-permit */
+    var keptGaps = [];
+    j.reviews.forEach(function (v) { if (v.choice === "keep") keptGaps = keptGaps.concat(v.gapKeys); });
+    var evs = db.events.filter(function (e) { var v = e.reviewId && F.byId(db.reviews, e.reviewId); return e.processId === p.id && !e.resolvedBy && !(v && v.choice === "keep"); });
+    var gaps = j.gaps.filter(function (g) { return keptGaps.indexOf(F.gapKey(g)) < 0; });
     var basis = [];
-    j.matched.forEach(function (m) { m.requirements.forEach(function (r) { var t = r.client + " [재작업] " + F.CRITERIA[r.criterion].name + " " + r.value + " — " + r.note; if (basis.indexOf(t) < 0) basis.push(t); }); });
-    j.gaps.forEach(function (g) { var r = F.byId(db.requirements, g.reqId); basis.push(r.client + " [" + r.category + "] " + r.note + " — " + g.text); });
+    j.matched.filter(function (m) { return evs.indexOf(m.event) >= 0; }).forEach(function (m) { m.requirements.forEach(function (r) { var t = r.client + " [재작업] " + F.CRITERIA[r.criterion].name + " " + r.value + " — " + r.note; if (basis.indexOf(t) < 0) basis.push(t); }); });
+    gaps.forEach(function (g) { var r = F.byId(db.requirements, g.reqId); basis.push(r.client + " [" + r.category + "] " + r.note + " — " + g.text); });
     var records = db.logs.filter(function (l) { return l.zone === p.zone; }).map(function (l) { return when(l.at) + " " + names(l.workerIds) + " · " + l.content + " (" + l.source + ")"; }).join("\n");
     var fields = {
       title: p.name + (kind === "rework" ? " 재작업 허가서" : " 작업허가서"), client: p.client, zone: p.zone, workType: p.workType,
       start: kind === "rework" ? "" : p.start, end: kind === "rework" ? "" : p.end, manager: p.manager,
       workers: p.workerIds.map(function (i) { var w = worker(i); return w ? [w.name, w.company || "소속 미입력", w.trade || "직종 미입력", w.quals || "자격 미입력", w.phone || "연락처 미입력"].join(" / ") : ""; }).filter(Boolean).join("\n"),
       content: p.content, hazards: p.hazards, measures: p.measures, limits: limits,
-      reason: kind === "rework" ? evs.map(function (e) { return when(e.at) + " " + e.text; }).concat(j.gaps.map(function (g) { return g.text; })).join("\n") : "",
+      reason: kind === "rework" ? evs.map(function (e) { return when(e.at) + " " + e.text; }).concat(gaps.map(function (g) { return g.text; })).join("\n") : "",
       basis: kind === "rework" ? basis.join("\n") : "", records: kind === "rework" ? records : "", actions: ""
     };
     return {
@@ -672,7 +723,7 @@
     var alarms = liveEvents();
     var counts = {
       workers: db.workers.length, processes: db.processes.length, requirements: db.requirements.length, alarms: alarms.length, logs: db.logs.length,
-      needs: db.processes.filter(stopped).length, changes: db.changes.filter(function (c) { return c.status === "요청"; }).length, unread: F.pendingAlerts(db).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
+      needs: db.processes.filter(function (p) { return F.needsReview(db, p); }).length, changes: db.changes.filter(function (c) { return c.status === "요청"; }).length, unread: F.pendingAlerts(db).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
     };
     $$("[data-count]").forEach(function (e) { e.textContent = counts[e.dataset.count] || ""; });
     var b = $("#banner"), last = alarms[alarms.length - 1];
@@ -1047,6 +1098,7 @@
       trail(ref(proc(id)), "공정 삭제", "현장 화면 입력", proc(id).name);
       db.tbms = db.tbms.filter(function (x) { return x.processId !== id; });
       db.changes = db.changes.filter(function (x) { return x.processId !== id; });
+      db.reviews = db.reviews.filter(function (x) { return x.processId !== id; });
       db.processes = db.processes.filter(function (p) { return p.id !== id; });
       db.permits = db.permits.filter(function (k) { return k.processId !== id; });
       db.events = db.events.filter(function (e) { return e.processId !== id; });
@@ -1057,12 +1109,8 @@
     "vtag": function (id, el) { doTag(el.dataset.card, "화면 태그(시연)"); },
     "pick-zone": function (id, el) { pickZone(el.dataset.zone); },
     "cam-zone": function (id, el) { camWorker = null; viewingDoc = null; camZone = el.dataset.zone; renderCamera(true); },
-    "make-rework": function (pid) {
-      var p = proc(pid), k = buildPermit(p, "rework");
-      p.stopped = true; db.permits.push(k);
-      F.addHistory(db, k.no, "재작업 허가서 초안 작성", "시스템(초안)", p.name, Date.now()); save();
-      editingPermit = k.id; refresh(); renderEditor(true);
-    },
+    "review-repermit": function (pid) { decide(pid, "repermit"); },
+    "review-keep": function (pid) { decide(pid, "keep"); },
     "open-permit": function (id) { editingPermit = id; if (current !== "judge") go("judge"); renderEditor(false); $("#permitEditor").scrollIntoView({ behavior: "smooth" }); },
     "send": function (id) {
       var k = F.byId(db.permits, id), n = who(id); if (!n || !k.reviewed) return;
@@ -1149,14 +1197,15 @@
     var file = e.target.files[0]; e.target.value = ""; if (!file) return;
     file.text().then(function (t) {
       var d = JSON.parse(t), base = F.emptyDB();
-      d.shots = d.shots || []; d.docs = d.docs || []; d.tbms = d.tbms || []; d.changes = d.changes || [];
+      d.shots = d.shots || []; d.docs = d.docs || []; d.tbms = d.tbms || []; d.changes = d.changes || []; d.reviews = d.reviews || [];
       if (!Object.keys(base).every(function (k) { return k === "seq" ? typeof d[k] === "number" : Array.isArray(d[k]); })) throw new Error("shape");
       /* ids are written into attributes, so only accept the shape this app generates */
       var pictures = d.workers.map(function (w) { return w.avatar; }).concat(d.shots.map(function (x) { return x.img; }), [].concat.apply([], d.docs.map(function (x) { return (x.shots || []).map(function (y) { return y.img; }); })));
       if (!pictures.every(function (v) { return !v || safeImage(v); })) throw new Error("image");
-      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs", "tbms", "changes"].forEach(function (k) {
+      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs", "tbms", "changes", "reviews"].forEach(function (k) {
         if (!d[k].every(function (x) { return x && /^[A-Z]\d+$/.test(x.id); })) throw new Error("id");
       });
+      if (!d.reviews.every(function (x) { return (x.choice === "repermit" || x.choice === "keep") && Array.isArray(x.eventIds) && Array.isArray(x.gapKeys); })) throw new Error("review");
       if (!d.readings.every(function (x) { return typeof x.value === "number" && F.METRICS[x.metric]; })) throw new Error("reading");
       if (!d.requirements.every(function (x) { return F.CRITERIA[x.criterion]; })) throw new Error("criterion");
       if (!confirm("지금 데이터를 가져온 파일로 바꿀까요?")) return;

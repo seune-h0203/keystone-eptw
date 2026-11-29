@@ -29,7 +29,7 @@
     <p class="step-group">현장 감시·허가</p>
     <button data-step="monitor"><i>3</i><span>CAD 구역 감시</span><em data-count="alarms" class="hot"></em></button>
     <button data-step="record"><i>4</i><span>카메라·문서 등록</span><em data-count="logs"></em></button>
-    <button data-step="judge"><i>5·6</i><span>재작업 판정·허가서</span><em data-count="needs" class="hot"></em></button>
+    <button data-step="judge"><i>5·6</i><span>재허가 검토·허가서</span><em data-count="needs" class="hot"></em></button>
     <button data-step="deliver"><i>7</i><span>원청 전달</span><em data-count="pending"></em></button>
     <button data-step="camera"><i>8</i><span>작업자 카메라·기록서</span></button>
     <div class="data-tools">
@@ -122,7 +122,7 @@
     <!-- 2-1 -->
     <section data-view="client" hidden>
       <h1>원청 작업허가·재작업 요건</h1>
-      <p class="lead">원청이 요구하는 기준을 등록합니다. <b>허가 요건</b>은 공정 저장을 막는 조건이고, <b>재작업 요건</b>은 재허가 판정의 근거입니다. 감시 기준은 공정 기준값과 요건 중 더 엄격한 값을 씁니다.</p>
+      <p class="lead">원청이 요구하는 기준을 등록합니다. <b>허가 요건</b>은 공정 저장을 막는 조건이고, <b>재작업 요건</b>은 책임자가 재허가 여부를 정할 때 이탈 항목 옆에 표시합니다. 감시 기준은 공정 기준값과 요건 중 더 엄격한 값을 씁니다.</p>
       <form id="reqForm" class="card" novalidate>
         <input type="hidden" name="id">
         <div class="grid">
@@ -279,8 +279,8 @@
 
     <!-- 5·6 -->
     <section data-view="judge" hidden>
-      <h1>재작업 판정과 허가서 작성</h1>
-      <p class="lead">감지 기록과 작업 기록을 원청 재작업 요건에 대조합니다. 요건에 걸리지 않는 이상은 자동 판정하지 않고 담당자 검토로 남깁니다.</p>
+      <h1>재허가 검토와 허가서 작성</h1>
+      <p class="lead">감지한 이탈 항목을 관련 원청 요건과 함께 보여줍니다. 재허가가 필요한지는 자동으로 판정하지 않으며, 책임자가 이름과 사유를 남기고 선택합니다.</p>
       <div id="judgeList"></div>
       <div id="permitEditor"></div>
     </section>
@@ -323,8 +323,8 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=5"></script>
+<script src="./field-core.js?v=6"></script>
 <script src="./field-cad.js?v=15"></script>
-<script src="./field-ui.js?v=9"></script>
+<script src="./field-ui.js?v=10"></script>
 </body>
 </html>

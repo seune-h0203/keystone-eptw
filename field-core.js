@@ -5,7 +5,7 @@
   var KEY = "ks.field.v1";
 
   function emptyDB() {
-    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [], tbms: [], changes: [] };
+    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [], tbms: [], changes: [], reviews: [] };
   }
 
   /* plant3d CAD equipment that can be assigned as a work zone */
@@ -301,7 +301,9 @@
     return { fresh: fresh, changed: changed };
   }
 
-  /* rework (re-permit) decision for one process: only events backed by a contractor requirement count */
+  /* what a person has to look at before deciding on a re-permit. It lists deviations next to the contractor
+     requirements they touch; it never decides whether a re-permit is needed. */
+  function gapKey(g) { return g.reqId + "|" + g.text; }
   function judge(db, processId) {
     var p = byId(db.processes, processId);
     if (!p) return null;
@@ -317,10 +319,33 @@
       var need = String(r.value || "").trim();
       if (r.criterion === "measure" && need && (p.measures || "").indexOf(need) < 0) gaps.push({ reqId: r.id, text: "필수 안전조치 '" + need + "' 누락" });
     });
+    var reviews = db.reviews.filter(function (v) { return v.processId === processId; });
+    var seenGaps = [], drafted = [];
+    reviews.forEach(function (v) { seenGaps = seenGaps.concat(v.gapKeys || []); });
+    /* data from earlier releases has no review records: an event already on a rework permit counts as handled */
+    db.permits.forEach(function (k) { if (k.processId === processId && k.kind === "rework") drafted = drafted.concat(k.eventIds || []); });
     return {
-      verdict: matched.length || gaps.length ? "required" : unmatched.length ? "review" : "none",
-      matched: matched, unmatched: unmatched, gaps: gaps
+      matched: matched, unmatched: unmatched, gaps: gaps, reviews: reviews,
+      pending: events.filter(function (e) { return !e.reviewId && drafted.indexOf(e.id) < 0; }),
+      pendingGaps: gaps.filter(function (g) { return seenGaps.indexOf(gapKey(g)) < 0; })
     };
+  }
+  function needsReview(db, p) {
+    if (p.closed) return false;
+    var j = judge(db, p.id);
+    return j.pending.length + j.pendingGaps.length > 0;
+  }
+  /* records the choice a named person made about everything that is waiting */
+  function addReview(db, processId, choice, by, reason, now) {
+    var j = judge(db, processId);
+    if (!j || !by || !reason || (choice !== "repermit" && choice !== "keep") || !(j.pending.length + j.pendingGaps.length)) return null;
+    var review = {
+      id: uid(db, "V"), processId: processId, choice: choice, by: by, reason: reason, at: now,
+      eventIds: j.pending.map(function (e) { return e.id; }), gapKeys: j.pendingGaps.map(gapKey)
+    };
+    j.pending.forEach(function (e) { e.reviewId = review.id; });
+    db.reviews.push(review);
+    return review;
   }
 
   function exceeds(req, ev, db) {
@@ -341,12 +366,8 @@
 
   function liveEvents(db, zone) { return db.events.filter(function (e) { return e.active && !e.resolvedBy && (!zone || e.zone === zone); }); }
 
-  /* work is on hold while a rework is required, until a person records the restart */
-  function stopped(db, p) {
-    if (p.closed) return false;
-    if (p.stopped) return true;
-    return judge(db, p.id).verdict === "required" && db.events.some(function (e) { return e.processId === p.id && !e.resolvedBy; });
-  }
+  /* a re-permit is in progress only after a person chose it, until a person records the restart */
+  function stopped(db, p) { return !p.closed && !!p.stopped; }
 
   /* what the CAD shows for each zone: registered work, tagged-in people, live alarms */
   function zoneModels(db) {
@@ -359,8 +380,9 @@
       var z = zones[k];
       var halted = z.procs.some(function (p) { return stopped(db, p); });
       var held = z.procs.some(function (p) { return p.changeHold; });
-      z.state = z.alarms.length || halted || held ? "alarm" : z.workers.length ? "work" : "idle";
-      z.title = k + (z.alarms.length ? " · 이상 " + z.alarms.length + "건" : halted ? " · 재허가 필요" : held ? " · 작업 재개 대기" : "");
+      var waiting = z.procs.some(function (p) { return needsReview(db, p); });
+      z.state = z.alarms.length || halted || held || waiting ? "alarm" : z.workers.length ? "work" : "idle";
+      z.title = k + (z.alarms.length ? " · 이상 " + z.alarms.length + "건" : halted ? " · 재허가 진행" : held ? " · 작업 재개 대기" : waiting ? " · 책임자 검토 대기" : "");
       z.sub = z.alarms.length ? z.alarms[z.alarms.length - 1].text : z.procs.map(function (p) { return p.name; }).join(", ") || "등록 공정 없음";
       return z;
     });
@@ -475,7 +497,7 @@
     KEY: KEY, ZONES: ZONES, WORK_TYPES: WORK_TYPES, METRICS: METRICS, CRITERIA: CRITERIA,
     emptyDB: emptyDB, uid: uid, byId: byId, num: num, ms: ms, normCard: normCard, workerByCard: workerByCard,
     reqsFor: reqsFor, limitFor: limitFor, permitGaps: permitGaps, openSessions: openSessions,
-    latestReadings: latestReadings, currentConditions: currentConditions, scan: scan, judge: judge, addHistory: addHistory,
+    latestReadings: latestReadings, currentConditions: currentConditions, scan: scan, judge: judge, needsReview: needsReview, addReview: addReview, gapKey: gapKey, addHistory: addHistory,
     load: function () {
       try { return Object.assign(emptyDB(), JSON.parse(root.localStorage.getItem(KEY) || "{}")); }
       catch (e) { return emptyDB(); }
