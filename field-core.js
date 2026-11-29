@@ -5,7 +5,7 @@
   var KEY = "ks.field.v1";
 
   function emptyDB() {
-    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [] };
+    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [] };
   }
 
   /* plant3d CAD equipment that can be assigned as a work zone */
@@ -255,6 +255,68 @@
     });
   }
 
+  /* where a worker is now: open tag first, then the zone of their registered work */
+  function workerZone(db, workerId) {
+    var open = openSessions(db).filter(function (t) { return t.workerId === workerId; })[0];
+    if (open) return { zone: open.zone, onSite: true, since: open.at };
+    var p = db.processes.filter(function (x) { return !x.closed && x.workerIds.indexOf(workerId) >= 0; }).slice(-1)[0];
+    return p ? { zone: p.zone, onSite: false, since: null } : null;
+  }
+
+  /* one worker's record for the day, composed only from saved data */
+  function workDoc(db, workerId, now) {
+    var w = byId(db.workers, workerId);
+    if (!w) return null;
+    var day = new Date(now); day.setHours(0, 0, 0, 0);
+    var from = day.getTime(), to = from + 86400000;
+    function today(t) { return t >= from && t < to; }
+    var where = workerZone(db, workerId);
+    var zone = where ? where.zone : "";
+    var procs = db.processes.filter(function (p) { return !p.closed && p.workerIds.indexOf(workerId) >= 0; });
+    var tags = db.tags.filter(function (t) { return t.workerId === workerId && today(t.at); }).sort(function (a, b) { return a.at - b.at; });
+    var zonesSeen = {};
+    tags.forEach(function (t) { zonesSeen[t.zone] = true; });
+    if (zone) zonesSeen[zone] = true;
+
+    var total = 0, openAt = null;
+    tags.forEach(function (t) {
+      if (t.action === "in") openAt = t.at;
+      else if (openAt !== null) { total += Math.max(0, t.at - openAt); openAt = null; }
+    });
+    if (openAt !== null) total += Math.max(0, now - openAt);
+
+    var lines = [];
+    tags.forEach(function (t) { lines.push({ key: t.id, at: t.at, text: t.zone + " " + (t.action === "in" ? "작업 시작" : "작업 종료"), source: t.source }); });
+    db.logs.filter(function (l) { return l.workerIds.indexOf(workerId) >= 0 && today(l.at); }).forEach(function (l) {
+      lines.push({ key: l.id, at: l.at, text: l.zone + " " + l.content, source: l.source });
+    });
+    db.readings.filter(function (r) { return zonesSeen[r.zone] && today(r.at); }).forEach(function (r) {
+      lines.push({ key: r.id, at: r.at, text: r.zone + " 측정 " + METRICS[r.metric].name + " " + r.value + METRICS[r.metric].unit, source: "측정값 입력" });
+    });
+    var alarms = db.events.filter(function (e) { return today(e.at) && (e.workerId === workerId || (!e.workerId && zonesSeen[e.zone])); });
+    alarms.forEach(function (e) { lines.push({ key: e.id, at: e.at, text: e.text, source: "자동 감지", alarm: true }); });
+    lines.sort(function (a, b) { return a.at - b.at; });
+
+    var starts = tags.filter(function (t) { return t.action === "in"; });
+    var ends = tags.filter(function (t) { return t.action === "out"; });
+    var uniq = function (list) { return list.filter(function (v, i) { return v && list.indexOf(v) === i; }).join(", "); };
+    return {
+      workerId: workerId, zone: zone, onSite: !!(where && where.onSite),
+      info: {
+        name: w.name, company: w.company, trade: w.trade, quals: w.quals,
+        work: uniq(procs.map(function (p) { return p.name + " (" + p.workType + ")"; })),
+        permit: uniq(procs.map(function (p) { return p.permitNo; })),
+        zone: zone,
+        allowed: procs.map(function (p) { return { start: ms(p.start), end: ms(p.end) }; }),
+        first: starts.length ? starts[0].at : null,
+        last: where && where.onSite ? null : ends.length ? ends[ends.length - 1].at : null,
+        minutes: Math.round(total / 60000),
+        content: uniq(procs.map(function (p) { return p.content; }))
+      },
+      lines: lines, alarms: alarms.length
+    };
+  }
+
   /* turns text read from a work record (OCR or pasted) into form values; anything not found stays empty */
   function parseRecord(db, text) {
     var raw = String(text || ""), tight = raw.replace(/[ \t]+/g, "");
@@ -281,6 +343,7 @@
   }
 
   var api = {
+    workerZone: workerZone, workDoc: workDoc,
     parseRecord: parseRecord, liveEvents: liveEvents, stopped: stopped, zoneModels: zoneModels,
     KEY: KEY, ZONES: ZONES, WORK_TYPES: WORK_TYPES, METRICS: METRICS, CRITERIA: CRITERIA,
     emptyDB: emptyDB, uid: uid, byId: byId, num: num, ms: ms, normCard: normCard, workerByCard: workerByCard,

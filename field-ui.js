@@ -3,7 +3,7 @@
   "use strict";
   var F = window.KSField, C = window.KSCad;
   var db = F.load();
-  var current = "workers", camZone = null, editingPermit = null, stream = null, recordSource = "직접 입력";
+  var current = "workers", camZone = null, camWorker = null, editingPermit = null, stream = null, recordSource = "직접 입력", autoReading = false;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -293,17 +293,37 @@
     })) : empty("이력이 없습니다.");
   }
 
-  /* ── zone camera ───────────────────────────────────────── */
+  /* ── pictures ──────────────────────────────────────────── */
+  var IMAGE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/;
+  function safeImage(v) { return typeof v === "string" && IMAGE.test(v) ? v : ""; }
+
+  function people(onlyOnSite) {
+    return db.workers.map(function (w) {
+      var at = F.workerZone(db, w.id);
+      return at && (!onlyOnSite || at.onSite) ? { id: w.id, name: w.name, zone: at.zone, onSite: at.onSite, avatar: safeImage(w.avatar) } : null;
+    }).filter(Boolean);
+  }
+
+  /* ── worker / zone camera ──────────────────────────────── */
   function renderCamera(refocus) {
-    var models = zoneModels();
-    if (!models.some(function (z) { return z.zone === camZone; })) camZone = models[0] ? models[0].zone : null;
-    $("#camZones").innerHTML = models.length ? models.map(function (z) {
-      return '<button type="button" class="' + (z.zone === camZone ? "on " : "") + (z.state === "alarm" ? "alarm" : "") + '" data-act="cam-zone" data-zone="' + esc(z.zone) + '">' + esc(z.zone) + " · " + z.workers.length + "명</button>";
-    }).join("") : empty("공정을 등록하면 구역 카메라가 생깁니다.");
+    var models = zoneModels(), crew = people(false);
+    if (camWorker && !crew.some(function (p) { return p.id === camWorker; })) camWorker = null;
+    if (!camWorker && !camZone && crew.length) camWorker = (crew.filter(function (p) { return p.onSite; })[0] || crew[0]).id;
+    var me = crew.filter(function (p) { return p.id === camWorker; })[0];
+    if (me) camZone = me.zone;
+    else if (!models.some(function (z) { return z.zone === camZone; })) camZone = models[0] ? models[0].zone : null;
+    $("#camWorkers").innerHTML = crew.length ? '<span class="row-label">작업자 캠</span>' + crew.map(function (p) {
+      return '<button type="button" class="' + (p.id === camWorker ? "on" : "") + '" data-act="cam-worker" data-id="' + esc(p.id) + '">' + esc(p.name) + " · " + esc(p.zone) + (p.onSite ? " · 작업 중" : "") + "</button>";
+    }).join("") : "";
+    $("#camZones").innerHTML = models.length ? '<span class="row-label">구역 캠</span>' + models.map(function (z) {
+      return '<button type="button" class="' + (!camWorker && z.zone === camZone ? "on " : "") + (z.state === "alarm" ? "alarm" : "") + '" data-act="cam-zone" data-zone="' + esc(z.zone) + '">' + esc(z.zone) + " · " + z.workers.length + "명</button>";
+    }).join("") : empty("공정에 작업자를 투입해 등록하면 카메라가 생깁니다.");
     var open = F.openSessions(db).filter(function (t) { return t.zone === camZone; });
     var m = models.filter(function (z) { return z.zone === camZone; })[0];
     $("#camHud").hidden = current !== "camera" || !camZone;
-    if (m) { $("#camHud b").textContent = "CAM · " + camZone; $("#camHud span").textContent = "태그 인원: " + (m.workers.join(", ") || "없음"); }
+    $("#camHud b").textContent = "CAM · " + (me ? me.name + " · " + me.zone : camZone || "");
+    $("#camHud span").textContent = me ? (me.onSite ? "작업 중 (태그 기준)" : "시작 태그 전") : "태그 인원: " + ((m && m.workers.join(", ")) || "없음");
+    $("#camTags").innerHTML = me ? '<button type="button" class="' + (me.onSite ? "" : "primary") + '" data-act="cam-tag" data-id="' + esc(me.id) + '">' + esc(me.name) + (me.onSite ? " 작업 종료 태그" : " 작업 시작 태그") + " (화면·시연)</button>" : "";
     var allowed = db.workers.slice().sort(function (a, b) {
       var on = function (w) { return open.some(function (t) { return t.workerId === w.id; }) ? 0 : 1; };
       return on(a) - on(b);
@@ -314,7 +334,101 @@
       .concat(db.events.filter(function (e) { return e.zone === camZone; }).map(function (e) { return { at: e.at, who: "감지", what: e.text, src: "자동 감지" }; }))
       .sort(function (a, b) { return b.at - a.at; });
     $("#zoneLogs").innerHTML = logs.length ? table(["시각", "작업자", "내역", "등록 방식"], logs.map(function (l) { return "<tr><td>" + when(l.at) + "</td><td>" + esc(l.who) + "</td><td>" + esc(l.what) + "</td><td>" + esc(l.src) + "</td></tr>"; })) : empty("이 구역의 작업 내역이 없습니다.");
-    if (refocus && camZone) C.focus(camZone);
+    if (me && lastLogWorker !== me.id) { $("#logForm [name=workerId]").value = me.id; lastLogWorker = me.id; }
+    C.setPeople(crew);
+    if (refocus) { if (me) C.focusWorker(me.id); else if (camZone) C.focus(camZone); }
+    renderSaved();
+    renderDoc();
+  }
+
+  /* ── the record that writes itself beside the camera ───── */
+  var lastLogWorker = null, docKey = null, docSeen = {}, viewingDoc = null, shotTimer = null;
+
+  function hm(t) { var d = new Date(t); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+  function docRows(d) {
+    var i = d.info;
+    return [
+      ["작업자", i.name], ["소속·직종", i.company + " · " + i.trade], ["자격·교육", i.quals], ["작업명", i.work], ["허가번호", i.permit], ["작업 위치", i.zone],
+      ["허가 시간", i.allowed.map(function (a) { return when(a.start) + " ~ " + when(a.end); }).join(", ")],
+      ["작업 시작", i.first ? when(i.first) : ""], ["작업 종료", i.last ? when(i.last) : d.onSite ? "작업 중" : ""],
+      ["작업 시간", i.first ? Math.floor(i.minutes / 60) + "시간 " + (i.minutes % 60) + "분" : ""], ["작업 내용", i.content]
+    ];
+  }
+
+  /* fresh = keys that were not on screen before; they are written in one after another */
+  function docHtml(d, shots, meta, fresh) {
+    var order = 0;
+    function cls(key) { return fresh && fresh[key] ? ' class="writing" style="animation-delay:' + (order++ * 140) + 'ms"' : ""; }
+    var html = "<h2>작업기록서</h2><p class=\"doc-no\">" + esc(meta.no) + "</p><table><tbody>" + docRows(d).map(function (r) {
+      return "<tr" + cls("f:" + r[0] + "=" + r[1]) + "><th>" + r[0] + "</th><td>" + (r[1] ? esc(r[1]) : '<span style="color:#9AABB7">기록 대기</span>') + "</td></tr>";
+    }).join("") + "</tbody></table><h4>작업 경과 " + d.lines.length + "건 · 이상 감지 " + d.alarms + "건</h4>" +
+      (d.lines.length ? d.lines.map(function (l) {
+        var c = fresh && fresh["l:" + l.key];
+        return '<div class="doc-line' + (l.alarm ? " alarm" : "") + (c ? " writing" : "") + '"' + (c ? ' style="animation-delay:' + (order++ * 140) + 'ms"' : "") + "><time>" + hm(l.at) + "</time><span>" + esc(l.text) + "<small>" + esc(l.source) + "</small></span></div>";
+      }).join("") : '<p style="color:#71838F">사원증 태그, 작업 내역, 측정값이 입력되면 여기에 시간순으로 작성됩니다.</p>') +
+      "<h4>카메라 화면</h4>" + (shots.length ? '<div class="doc-shots">' + shots.map(function (s) {
+        return "<figure" + cls("s:" + s.id) + '><img alt="CAD 가상 카메라 화면" src="' + safeImage(s.img) + '"><figcaption>' + esc(s.caption) + "</figcaption></figure>";
+      }).join("") + "</div>" : '<p style="color:#71838F">새 기록이 생기면 그 시점의 카메라 화면이 첨부됩니다.</p>') +
+      '<div class="doc-sign"><div>작업자 확인</div><div>책임자 확인' + (meta.by ? "<br><b>" + esc(meta.by) + "</b> · " + when(meta.at) : "") + "</div></div>" +
+      '<p style="margin-top:10px;font-size:10.5px;color:#71838F">등록·태그·입력 데이터로 자동 작성한 시연용 문서입니다. 카메라 화면은 CAD 가상 화면이며 영상 분석 결과가 아닙니다.</p>';
+    return html;
+  }
+
+  function renderDoc() {
+    var box = $("#liveDoc");
+    if (current !== "camera") return;
+    var saved = viewingDoc && F.byId(db.docs, viewingDoc);
+    var d = saved ? saved.data : camWorker ? F.workDoc(db, camWorker, Date.now()) : null;
+    if (!d) {
+      docKey = null;
+      box.innerHTML = '<div class="doc-empty">작업자 캠을 선택하면<br>작업 기록서가 자동으로 작성됩니다.</div>';
+      return;
+    }
+    var key = saved ? saved.id : d.workerId;
+    if (docKey !== key) { docKey = key; docSeen = {}; }
+    var shots = saved ? saved.shots : db.shots.filter(function (s) { return s.workerId === d.workerId; }).slice(-4);
+    var keys = docRows(d).map(function (r) { return "f:" + r[0] + "=" + r[1]; }).concat(d.lines.map(function (l) { return "l:" + l.key; }), shots.map(function (s) { return "s:" + s.id; }));
+    var fresh = {};
+    keys.forEach(function (k) { if (!docSeen[k]) { fresh[k] = true; docSeen[k] = true; } });
+    var scroller = $(".doc-body", box), top = scroller ? scroller.scrollTop : 0;
+    var today = new Date(), stamp = "" + today.getFullYear() + pad(today.getMonth() + 1) + pad(today.getDate());
+    var name = box.querySelector("[name=docBy]"), typed = name ? name.value : "";
+    box.innerHTML = '<div class="doc-bar">' + (saved
+      ? '<b>저장본</b><button type="button" data-act="doc-live">실시간 보기</button>'
+      : '<b>● 자동 작성 중</b><input name="docBy" placeholder="확인자 이름" aria-label="확인자 이름" style="width:110px;min-height:30px;background:#fff;color:#17232D;border-color:#B8C6D2;font-size:12px"><button type="button" class="primary" data-act="doc-save">확인 후 저장</button>') +
+      '<button type="button" data-act="doc-print">인쇄·PDF</button></div><div class="doc-body">' +
+      docHtml(d, shots, saved ? { no: saved.no, by: saved.by, at: saved.at } : { no: "WR-" + stamp + "-" + d.workerId }, fresh) + "</div>";
+    if (!saved && typed) box.querySelector("[name=docBy]").value = typed;
+    var body = $(".doc-body", box);
+    var newLine = Object.keys(fresh).filter(function (k) { return k.indexOf("l:") === 0; });
+    body.scrollTop = top;
+    if (newLine.length && top > 0) { var el = $$(".doc-line.writing", body).slice(-1)[0]; if (el) body.scrollTop = el.offsetTop - body.offsetTop - 80; }
+    if (!saved && d.lines.length) scheduleShot(d);
+  }
+
+  /* attaches one camera frame per newest record line, once the CAD camera has settled */
+  function scheduleShot(d) {
+    var last = d.lines[d.lines.length - 1];
+    var mark = d.workerId + "|" + d.lines.length + "|" + last.key;
+    if (db.shots.some(function (s) { return s.mark === mark; })) return;
+    clearTimeout(shotTimer);
+    var tries = 0;
+    shotTimer = setTimeout(function take() {
+      if (current !== "camera" || camWorker !== d.workerId || viewingDoc) return;
+      if (!C.ready()) { if (++tries < 40) shotTimer = setTimeout(take, 400); return; }
+      var img = safeImage(C.snapshot());
+      if (!img) return;
+      var angle = $("#camAngles .on");
+      db.shots.push({ id: F.uid(db, "S"), workerId: d.workerId, mark: mark, img: img, caption: when(Date.now()) + " · " + d.zone + " · " + (angle ? angle.textContent : "CAM A") });
+      while (db.shots.length > 12) db.shots.shift();
+      save(); renderDoc();
+    }, 1100);
+  }
+
+  function renderSaved() {
+    $("#savedDocs").innerHTML = db.docs.length ? table(["문서번호", "작업자", "저장 시각", "확인자", ""], db.docs.slice().reverse().map(function (x) {
+      return "<tr><td>" + esc(x.no) + "</td><td>" + esc(x.data.info.name) + "</td><td>" + when(x.at) + "</td><td>" + esc(x.by) + '</td><td><div class="row"><button data-act="doc-open" data-id="' + esc(x.id) + '">보기</button></div></td></tr>';
+    })) : empty("저장한 작업 기록서가 없습니다.");
   }
 
   /* ── counts, banner, CAD ───────────────────────────────── */
@@ -329,6 +443,7 @@
     b.hidden = !last || current === "monitor";
     if (last) { $("b", b).textContent = last.zone + " 이상 감지" + (alarms.length > 1 ? " 외 " + (alarms.length - 1) + "건" : ""); $("span", b).textContent = last.text; }
     C.update(zoneModels());
+    C.setPeople(people(current !== "camera"));
   }
   var RENDER = {
     workers: renderWorkers,
@@ -360,7 +475,9 @@
     if (stage) C.ensure();
     $("#camHud").hidden = true;
     if (step !== "record") stopCamera();
-    C.rotate(false); $("#camRotate").setAttribute("aria-pressed", "false"); $("#camRotate").classList.remove("on");
+    $("main").classList.toggle("cam-layout", step === "camera");
+    $$("#camAngles [data-angle]").forEach(function (x) { x.classList.toggle("on", x.dataset.angle === "a"); });
+    viewingDoc = null; docKey = null; lastLogWorker = null;
     cadView("visible");
     if (step === "monitor") C.overview();
     if (location.hash !== "#" + step) history.replaceState(null, "", "#" + step);
@@ -384,9 +501,34 @@
     if (dup && dup.id !== d.id) errs.push("이미 " + dup.name + " 작업자에게 연결된 사원증입니다.");
     if (errs.length) return fail(f, errs);
     d.card = F.normCard(d.card);
+    d.avatar = avatarData;
     if (d.id) Object.assign(worker(d.id), d); else { d.id = F.uid(db, "W"); db.workers.push(d); }
-    resetForm(f); commit(d.name + " 작업자를 저장했습니다.");
+    resetForm(f); setAvatar(""); commit(d.name + " 작업자를 저장했습니다.");
   });
+
+  var avatarData = "";
+  function setAvatar(v) {
+    avatarData = safeImage(v);
+    $("#avatarPreview").hidden = !avatarData;
+    if (avatarData) $("#avatarPreview img").src = avatarData;
+    $("#avatarFile").value = "";
+  }
+  /* shrinks the chosen picture so it fits in browser storage */
+  $("#avatarFile").addEventListener("change", function (e) {
+    var file = e.target.files[0]; if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, 480 / img.height, 300 / img.width);
+      var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k));
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      var out = cv.toDataURL("image/webp", 0.9);
+      if (out.indexOf("data:image/webp") !== 0) out = cv.toDataURL("image/png");
+      URL.revokeObjectURL(url); setAvatar(out);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast("이미지를 읽지 못했습니다."); };
+    img.src = url;
+  });
+  $("#avatarClear").addEventListener("click", function () { setAvatar(""); });
   $("#virtualCard").addEventListener("click", function () {
     var n; do { n = "KS-" + Math.floor(100000 + Math.random() * 900000); } while (F.workerByCard(db, n));
     $("#workerForm [name=card]").value = n;
@@ -422,6 +564,7 @@
   $("#processForm").addEventListener("input", renderHints);
   $("#processForm").addEventListener("reset", function () { setTimeout(function () { $("#processForm").elements.id.value = ""; ok($("#processForm")); renderHints(); }, 0); });
   $("#workerForm").addEventListener("reset", function () { setTimeout(function () { $("#workerForm").elements.id.value = ""; ok($("#workerForm")); }, 0); });
+  $('#workerForm button[type="reset"]').addEventListener("click", function () { setAvatar(""); });
   $("#reqForm").addEventListener("reset", function () { setTimeout(function () { $("#reqForm").elements.id.value = ""; ok($("#reqForm")); reqValueMode(); }, 0); });
 
   $("#reqForm [name=criterion]").addEventListener("change", reqValueMode);
@@ -471,13 +614,51 @@
   function stopCamera() {
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stream = null; $("#camVideo").hidden = true; $("#camShot").disabled = true; $("#camStart").textContent = "카메라 켜기";
+    setAuto(false); $("#camAuto").disabled = true;
   }
+  function setAuto(on) {
+    autoReading = on;
+    $("#camAuto").setAttribute("aria-pressed", on);
+    $("#camAuto").classList.toggle("primary", on);
+    $("#camAuto").textContent = on ? "자동 읽기 중지" : "서류 자동 읽기";
+  }
+  function frameImage() {
+    var v = $("#camVideo"); if (!v.videoWidth) return "";
+    var cv = document.createElement("canvas"); cv.width = v.videoWidth; cv.height = v.videoHeight; cv.getContext("2d").drawImage(v, 0, 0);
+    return cv.toDataURL("image/png");
+  }
+  /* keeps reading the live camera until a work record is recognised, then fills the form */
+  function autoRead() {
+    if (!autoReading || !stream) return;
+    var url = frameImage();
+    if (!url || ocrBusy) return setTimeout(autoRead, 600);
+    ocrBusy = true;
+    loadOcr().then(function () {
+      return window.Tesseract.recognize(url, "kor+eng", { logger: function (m) { if (autoReading) progress(m.progress || 0, "카메라 화면에서 서류를 찾는 중 " + Math.round((m.progress || 0) * 100) + "%"); } });
+    }).then(function (r) {
+      ocrBusy = false;
+      if (!autoReading) return;
+      var text = r.data.text.trim(), found = F.parseRecord(db, text);
+      if (found.workerIds.length && found.zone && found.start) {
+        $("#ocrText").value = text; $("#docPreview").src = url;
+        stopCamera(); $("#docPreview").hidden = false;
+        progress(1, "서류 인식 · 신뢰도 " + Math.round(r.data.confidence) + "%");
+        applyRecord("카메라 자동 읽기");
+        return toast("서류를 읽어 항목을 채웠습니다. 확인 후 저장하세요.");
+      }
+      setTimeout(autoRead, 700);
+    }).catch(function () {
+      ocrBusy = false; setAuto(false);
+      progress(0, "글자를 읽지 못했습니다. 인터넷 연결을 확인하세요.");
+    });
+  }
+  $("#camAuto").addEventListener("click", function () { setAuto(!autoReading); if (autoReading) autoRead(); });
   $("#camStart").addEventListener("click", function () {
     if (stream) return stopCamera();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("이 환경에서는 카메라를 쓸 수 없습니다. 사진 파일을 올려 주세요.");
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function (s) {
       if (current !== "record") { s.getTracks().forEach(function (t) { t.stop(); }); return; }
-      stream = s; var v = $("#camVideo"); v.srcObject = s; v.hidden = false; v.play(); $("#camShot").disabled = false; $("#camStart").textContent = "카메라 끄기"; $("#docPreview").hidden = true;
+      stream = s; var v = $("#camVideo"); v.srcObject = s; v.hidden = false; v.play(); $("#camShot").disabled = false; $("#camAuto").disabled = false; $("#camStart").textContent = "카메라 끄기"; $("#docPreview").hidden = true;
     }).catch(function () { toast("카메라를 열지 못했습니다. 권한을 확인하거나 사진 파일을 올려 주세요."); });
   });
   $("#camShot").addEventListener("click", function () {
@@ -587,7 +768,26 @@
   }
 
   var ACT = {
-    "edit-worker": function (id) { fillForm($("#workerForm"), worker(id)); },
+    "edit-worker": function (id) { fillForm($("#workerForm"), worker(id)); setAvatar(worker(id).avatar); },
+    "cam-worker": function (id) { camWorker = id; viewingDoc = null; renderCamera(true); },
+    "cam-tag": function (id) {
+      var w = worker(id), at = F.workerZone(db, id); if (!w || !at) return;
+      db.tags.push({ id: F.uid(db, "T"), card: w.card, workerId: id, zone: at.zone, action: at.onSite ? "out" : "in", at: Date.now(), source: "화면 태그(시연)" });
+      viewingDoc = null;
+      commit(w.name + (at.onSite ? " 작업 종료" : " 작업 시작") + "을 기록했습니다.");
+    },
+    "doc-live": function () { viewingDoc = null; renderDoc(); },
+    "doc-open": function (id) { viewingDoc = id; docKey = null; renderDoc(); $("#liveDoc").scrollIntoView({ block: "nearest" }); },
+    "doc-print": function () { window.print(); },
+    "doc-save": function () {
+      var input = $("#liveDoc [name=docBy]"), by = input.value.trim();
+      if (!by) { input.focus(); return toast("확인자 이름을 입력해야 저장됩니다."); }
+      var data = F.workDoc(db, camWorker, Date.now()); if (!data) return;
+      var today = new Date(), no = "WR-" + today.getFullYear() + pad(today.getMonth() + 1) + pad(today.getDate()) + "-" + camWorker + "-" + (db.docs.filter(function (x) { return x.data.workerId === camWorker; }).length + 1);
+      db.docs.push({ id: F.uid(db, "D"), no: no, by: by, at: Date.now(), data: data, shots: db.shots.filter(function (s) { return s.workerId === camWorker; }).slice(-4) });
+      while (db.docs.length > 10) db.docs.shift();
+      input.value = ""; save(); renderSaved(); toast("작업 기록서 " + no + " 를 저장했습니다.");
+    },
     "del-worker": function (id) {
       if (db.processes.some(function (p) { return !p.closed && p.workerIds.indexOf(id) >= 0; })) return toast("진행 중인 공정에 투입된 작업자는 삭제할 수 없습니다.");
       if (confirm(worker(id).name + " 작업자를 삭제할까요?")) { db.workers = db.workers.filter(function (w) { return w.id !== id; }); commit("삭제했습니다."); }
@@ -609,7 +809,7 @@
     "del-req": function (id) { if (confirm("이 요건을 삭제할까요?")) { db.requirements = db.requirements.filter(function (r) { return r.id !== id; }); commit("삭제했습니다."); } },
     "vtag": function (id, el) { doTag(el.dataset.card, "화면 태그(시연)"); },
     "pick-zone": function (id, el) { pickZone(el.dataset.zone); },
-    "cam-zone": function (id, el) { camZone = el.dataset.zone; renderCamera(true); },
+    "cam-zone": function (id, el) { camWorker = null; viewingDoc = null; camZone = el.dataset.zone; renderCamera(true); },
     "make-rework": function (pid) {
       var p = proc(pid), k = buildPermit(p, "rework");
       p.stopped = true; db.permits.push(k);
@@ -656,7 +856,7 @@
   });
 
   function pickZone(zone) {
-    if (current === "camera") { camZone = zone; return renderCamera(true); }
+    if (current === "camera") { camWorker = null; camZone = zone; return renderCamera(true); }
     $("#readerZone").value = zone; $("#readingForm [name=zone]").value = zone; C.focus(zone, "a");
     toast(zone + " 구역을 선택했습니다.");
   }
@@ -677,12 +877,9 @@
   /* ── zone camera controls + work log ───────────────────── */
   $("#camAngles").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
-    if (b.id === "camRotate") {
-      var on = b.getAttribute("aria-pressed") !== "true";
-      b.setAttribute("aria-pressed", on); b.classList.toggle("on", on); return C.rotate(on);
-    }
     $$("#camAngles [data-angle]").forEach(function (x) { x.classList.toggle("on", x === b); });
-    if (camZone) C.focus(camZone, b.dataset.angle);
+    if (camWorker) C.focusWorker(camWorker, b.dataset.angle);
+    else if (camZone) C.focus(camZone, b.dataset.angle);
   });
   $("#logForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -690,7 +887,7 @@
     if (!camZone) return fail(f, ["먼저 구역을 선택하세요."]);
     if (r.missing.length) return fail(f, ["필수 항목을 입력하세요: " + r.missing.join(", ")]);
     ok(f);
-    db.logs.push({ id: F.uid(db, "L"), workerIds: [d.workerId], zone: camZone, at: Date.now(), until: "", content: d.content, source: "구역 카메라 화면에서 작성" });
+    db.logs.push({ id: F.uid(db, "L"), workerIds: [d.workerId], zone: camZone, at: Date.now(), until: "", content: d.content, source: "카메라 화면에서 작성" });
     f.elements.content.value = ""; commit("작업 내역을 기록했습니다.");
   });
 
@@ -705,9 +902,12 @@
     var file = e.target.files[0]; e.target.value = ""; if (!file) return;
     file.text().then(function (t) {
       var d = JSON.parse(t), base = F.emptyDB();
+      d.shots = d.shots || []; d.docs = d.docs || [];
       if (!Object.keys(base).every(function (k) { return k === "seq" ? typeof d[k] === "number" : Array.isArray(d[k]); })) throw new Error("shape");
       /* ids are written into attributes, so only accept the shape this app generates */
-      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits"].forEach(function (k) {
+      var pictures = d.workers.map(function (w) { return w.avatar; }).concat(d.shots.map(function (x) { return x.img; }), [].concat.apply([], d.docs.map(function (x) { return (x.shots || []).map(function (y) { return y.img; }); })));
+      if (!pictures.every(function (v) { return !v || safeImage(v); })) throw new Error("image");
+      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs"].forEach(function (k) {
         if (!d[k].every(function (x) { return x && /^[A-Z]\d+$/.test(x.id); })) throw new Error("id");
       });
       if (!d.readings.every(function (x) { return typeof x.value === "number" && F.METRICS[x.metric]; })) throw new Error("reading");

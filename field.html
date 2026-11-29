@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="./keystone-logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="./glass-tokens.css">
-  <link rel="stylesheet" href="./field.css?v=3">
+  <link rel="stylesheet" href="./field.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -25,7 +25,7 @@
     <button data-step="record"><i>4</i><span>카메라·문서 등록</span><em data-count="logs"></em></button>
     <button data-step="judge"><i>5·6</i><span>재작업 판정·허가서</span><em data-count="needs" class="hot"></em></button>
     <button data-step="deliver"><i>7</i><span>원청 전달</span><em data-count="pending"></em></button>
-    <button data-step="camera"><i>8</i><span>구역 카메라·작업 내역</span></button>
+    <button data-step="camera"><i>8</i><span>작업자 카메라·기록서</span></button>
     <div class="data-tools">
       <button type="button" id="exportBtn">데이터 내보내기</button>
       <label class="file-btn">데이터 가져오기<input type="file" id="importFile" accept=".json,application/json"></label>
@@ -51,6 +51,10 @@
           <label class="wide">사원증 번호 *
             <span class="row"><input name="card" data-required autocomplete="off" placeholder="이 칸을 누르고 카드 리더에 사원증을 태그하세요"><button type="button" id="virtualCard">가상 번호 발급</button></span>
             <small>키보드 입력 방식의 USB 카드 리더는 이 칸에 번호가 바로 입력됩니다. 리더가 없으면 가상 번호를 발급합니다.</small></label>
+          <label class="wide">작업자 캐릭터 이미지 (선택)
+            <input type="file" id="avatarFile" accept="image/png,image/webp,image/jpeg">
+            <small>배경을 지운 전신 PNG를 권장합니다. CAD 카메라에서 작업자 위치에 세워 보여줍니다. 이 브라우저에만 저장됩니다.</small></label>
+          <div class="wide avatar-preview" id="avatarPreview" hidden><img alt="선택한 캐릭터"><button type="button" id="avatarClear">이미지 빼기</button></div>
         </div>
         <p class="errors" aria-live="polite"></p>
         <div class="actions"><button class="primary">작업자 저장</button><button type="reset">입력 초기화</button></div>
@@ -165,6 +169,7 @@
           <div class="actions">
             <button type="button" id="camStart">카메라 켜기</button>
             <button type="button" id="camShot" class="primary" disabled>촬영해서 읽기</button>
+            <button type="button" id="camAuto" aria-pressed="false" disabled>서류 자동 읽기</button>
             <label class="file-btn">사진·텍스트 파일<input type="file" id="docFile" accept="image/*,.txt,text/plain"></label>
           </div>
           <video id="camVideo" playsinline muted hidden></video>
@@ -214,15 +219,18 @@
 
     <!-- 8 -->
     <section data-view="camera" hidden>
-      <h1>공정 구역별 카메라와 작업 내역</h1>
-      <p class="lead">구역을 고르면 CAD 카메라가 그 설비로 이동합니다. 실제 CCTV 영상이 아닙니다. 보면서 작업 내역을 기록합니다.</p>
-      <div class="chips" id="camZones"></div>
-      <div class="chips" id="camAngles">
-        <button type="button" data-angle="a" class="on">CAM A</button><button type="button" data-angle="b">CAM B</button><button type="button" data-angle="c">CAM C</button><button type="button" data-angle="top">상부</button><button type="button" id="camRotate" aria-pressed="false">자동 회전</button>
+      <h1>작업자·구역 카메라와 작업 기록서</h1>
+      <p class="lead">작업자를 고르면 CAD 카메라가 그 위치로 이동하고, 옆의 작업 기록서가 등록 정보·사원증 태그·작업 내역·측정값·감지 기록으로 자동 작성됩니다. 실제 CCTV 영상이나 영상 분석은 아닙니다.</p>
+      <div class="chips cam-row" id="camWorkers" aria-label="작업자별 카메라"></div>
+      <div class="chips cam-row" id="camZones" aria-label="구역별 카메라"></div>
+      <div class="chips cam-row" id="camAngles">
+        <button type="button" data-angle="a" class="on">CAM A</button><button type="button" data-angle="b">CAM B</button><button type="button" data-angle="c">CAM C</button><button type="button" data-angle="top">상부</button>
       </div>
-      <div class="two">
+      <aside class="live-doc" id="liveDoc" aria-live="polite"></aside>
+      <div class="two cam-below">
         <form id="logForm" class="card" novalidate>
-          <h2>작업 내역 작성</h2>
+          <h2>현장 기록 입력</h2>
+          <div class="actions" id="camTags"></div>
           <label>작업자 *<select name="workerId" data-required></select></label>
           <label>작업 내역 *<textarea name="content" rows="3" data-required></textarea></label>
           <p class="errors" aria-live="polite"></p>
@@ -230,13 +238,14 @@
         </form>
         <div class="card"><h2>이 구역의 작업 내역</h2><div id="zoneLogs"></div></div>
       </div>
+      <div class="card cam-saved"><h2>저장한 작업 기록서</h2><div id="savedDocs"></div></div>
     </section>
   </main>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=2"></script>
-<script src="./field-cad.js?v=4"></script>
-<script src="./field-ui.js?v=3"></script>
+<script src="./field-core.js?v=3"></script>
+<script src="./field-cad.js?v=5"></script>
+<script src="./field-ui.js?v=5"></script>
 </body>
 </html>

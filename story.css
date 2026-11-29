@@ -113,3 +113,23 @@ main section h2 { font-size: clamp(26px, 4.2vw, 48px); line-height: 1.22; letter
   .preview-top > :last-child:not(:first-child) { display: none; }
 }
 @media (min-width: 641px) and (max-width: 1000px) { .twin-facts { grid-template-columns: 1fr 1fr; } }
+
+/* ═══ one page width, scaled up on large screens ═══ */
+@media (min-width: 1100px) {
+  .command-shell, .twin-showcase { width: min(1280px, calc(100% - 88px)); max-width: 1280px; margin-inline: auto; }
+  .emap-stage { max-width: 1328px; padding-inline: 24px; }
+  /* the field-site photo stays inside the page column at a photo-like ratio */
+  .ab-scenarios { width: min(1280px, calc(100% - 88px)); margin-inline: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; padding-block: 72px; }
+  .ab-scenarios-photo { aspect-ratio: 4 / 3; min-height: 0; height: auto; border-radius: 14px; overflow: hidden; position: relative; }
+  .ab-scenarios-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .ab-scenarios-photo-overlay { display: none; }
+  .ab-scenarios-content { padding: 0; align-self: center; }
+  /* small print in the company section stays readable */
+  .ab-value-card p, .ab-brand-desc, .ab-ceo-copy, .ab-scenarios-note { font-size: 15px; line-height: 1.75; }
+  .ab-value-card h3 { font-size: 17px; }
+  .ab-scenarios-list strong { font-size: 16px; }
+  .ab-scenarios-list span, .ab-label { font-size: 13px; }
+}
+@media (min-width: 1700px) { .header-inner, main, .footer-inner { zoom: 1.2; } }
+@media (min-width: 2200px) { .header-inner, main, .footer-inner { zoom: 1.45; } }
+@media (min-width: 3000px) { .header-inner, main, .footer-inner { zoom: 1.9; } }

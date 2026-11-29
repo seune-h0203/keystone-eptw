@@ -53,6 +53,8 @@
       ".fz.work .fz-tag{border-color:#4fb3ff}" +
       ".fz.alarm .fz-tag{border-color:#ff4d55;background:rgba(110,6,14,.94);animation:fzBlink .9s ease-in-out infinite}" +
       ".fz.alarm .fz-tag small{color:#ffd6d6}" +
+      ".fz-person{position:absolute;left:0;top:0;padding:3px 10px;border-radius:11px;background:rgba(8,20,30,.9);border:1px solid #8aa3b6;color:#fff;font:700 12px/1.4 Pretendard,sans-serif;white-space:nowrap}" +
+      ".fz-person.on{border-color:#4fb3ff;background:rgba(10,54,100,.94)}" +
       ".app-shell-embed .toolbar,.app-shell-embed .help,.app-shell-embed .scene-status,.view-actions #resetView,.ir-root .cad-title{display:none!important}" +
       ".fz-who{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:240px}" +
       ".fz-who span{padding:2px 8px;border-radius:10px;background:#eef8ff;color:#06202f;font:700 11px/1.5 Pretendard,sans-serif;white-space:nowrap}" +
@@ -66,12 +68,14 @@
     layer.className = "fz-layer";
     (doc.querySelector("#viewport") || doc.body).appendChild(layer);
     marks = {};
+    people = {};
+    setPeople(peopleList);
     /* run after the CAD engine's own per-frame step, not instead of it */
     var engineFrame = win.__puFrame;
     win.__puFrame = function () { if (engineFrame) engineFrame(); tick(); };
     if (pending) update(pending);
     if (viewMode !== "visible") win.postMessage({ source: "keystone-host", mode: viewMode }, location.origin);
-    if (camZone) focus(camZone, camAngle); else overview();
+    if (camWorker) focusWorker(camWorker, camAngle); else if (camZone) focus(camZone, camAngle); else overview();
   }
 
   function boxOf(name) {
@@ -138,6 +142,17 @@
     rotateT = now;
     var vp = layer.parentNode, w = vp.clientWidth, h = vp.clientHeight;
     P.camera.updateMatrixWorld();
+    Object.keys(people).forEach(function (id) {
+      var m = people[id];
+      m.mesh.position.copy(m.base);
+      /* the picture always faces the camera */
+      m.mesh.rotation.y = Math.atan2(P.camera.position.x - m.base.x, P.camera.position.z - m.base.z);
+      m.mesh.visible = viewMode === "visible" || viewMode === "aerial";
+      m.v.set(m.base.x, m.base.y + 6.6, m.base.z).project(P.camera);
+      var seen = m.mesh.visible && !!camZone && m.zone === camZone && m.v.z < 1;
+      m.tag.style.display = seen ? "block" : "none";
+      if (seen) m.tag.style.transform = "translate(" + ((m.v.x * 0.5 + 0.5) * w) + "px," + ((-m.v.y * 0.5 + 0.5) * h) + "px) translate(-50%,-100%)";
+    });
     var placed = [];
     Object.keys(marks).sort().forEach(function (k) {
       var m = marks[k];
@@ -145,7 +160,7 @@
       m.area.material.opacity = m.state === "alarm" ? 0.25 + 0.4 * pulse : 0.28;
       m.ring.scale.setScalar(1 + pulse * 0.12);
       m.v.copy(m.anchor).project(P.camera);
-      var on = m.v.z < 1 && Math.abs(m.v.x) < 1.15 && Math.abs(m.v.y) < 1.15 && (!camZone || k === camZone);
+      var on = !camWorker && m.v.z < 1 && Math.abs(m.v.x) < 1.15 && Math.abs(m.v.y) < 1.15 && (!camZone || k === camZone);
       m.el.style.display = on ? "block" : "none";
       if (!on) return;
       var x = (m.v.x * 0.5 + 0.5) * w, y = (-m.v.y * 0.5 + 0.5) * h;
@@ -165,6 +180,7 @@
   }
 
   function focus(zone, angle) {
+    camWorker = null;
     camZone = zone;
     camAngle = angle || camAngle;
     if (!P) return;
@@ -181,8 +197,117 @@
     P.updateCamera();
   }
 
+  /* ── workers on the model ───────────────────────────────── */
+  var people = {}, peopleList = [], camWorker = null;
+
+  /* people: [{id, name, zone, avatar, onSite}] — avatar is the user's own cut-out image */
+  function setPeople(list) {
+    peopleList = list;
+    if (!P) return;
+    var keep = {}, perZone = {};
+    list.forEach(function (p) {
+      var box = boxOf(p.zone);
+      if (!box) return;
+      var index = perZone[p.zone] || 0;
+      perZone[p.zone] = index + 1;
+      keep[p.id] = true;
+      var m = people[p.id];
+      var skin = (p.avatar || "") + "|" + p.name + "|" + p.onSite;
+      if (!m || m.skin !== skin) {
+        if (m) drop(p.id);
+        m = people[p.id] = makeFigure(p);
+        m.skin = skin;
+      }
+      var c = box.getCenter(new P.THREE.Vector3()), s = box.getSize(new P.THREE.Vector3());
+      var yaw = ANGLES.a[0], reach = Math.min(Math.max(s.x, s.z) / 2, 24) + 5;
+      var side = (index % 2 ? -1 : 1) * Math.ceil(index / 2) * 4.2;
+      m.base.set(c.x + Math.sin(yaw) * reach + Math.cos(yaw) * side, box.min.y + 0.1, c.z + Math.cos(yaw) * reach - Math.sin(yaw) * side);
+      m.zone = p.zone;
+      m.tag.textContent = p.name + (p.onSite ? " · 작업 중" : " · 태그 전");
+      m.tag.className = "fz-person" + (p.onSite ? " on" : "");
+    });
+    Object.keys(people).forEach(function (id) { if (!keep[id]) drop(id); });
+  }
+
+  function drop(id) {
+    var m = people[id];
+    P.scene.remove(m.mesh);
+    m.mesh.geometry.dispose();
+    m.mesh.material.dispose();
+    m.tag.remove();
+    delete people[id];
+  }
+
+  function makeFigure(p) {
+    var height = 6;
+    var canvas = win.document.createElement("canvas");
+    canvas.width = 256; canvas.height = 512;
+    var g = canvas.getContext("2d");
+    var texture = new P.THREE.Texture(canvas);
+    texture.colorSpace = P.THREE.SRGBColorSpace;
+    var material = new P.THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.08, side: P.THREE.DoubleSide, toneMapped: false });
+    var geometry = new P.THREE.PlaneGeometry(height / 2, height);
+    geometry.translate(0, height / 2, 0);
+    var mesh = new P.THREE.Mesh(geometry, material);
+    /* position marker until the user supplies a picture of this worker */
+    function marker() {
+      var color = p.onSite ? "#2f9bff" : "#8aa3b6";
+      g.clearRect(0, 0, 256, 512);
+      g.strokeStyle = "#ffffff"; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(128, 330); g.lineTo(128, 500); g.stroke();
+      g.fillStyle = color;
+      g.beginPath(); g.arc(128, 252, 88, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = "#ffffff"; g.font = "800 88px Pretendard, 'Malgun Gothic', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(p.name.slice(0, 1), 128, 256);
+      texture.needsUpdate = true;
+    }
+    marker();
+    if (p.avatar) {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(256 / img.width, 512 / img.height), w = img.width * k, h = img.height * k;
+        g.clearRect(0, 0, 256, 512);
+        g.drawImage(img, (256 - w) / 2, 512 - h, w, h);
+        texture.needsUpdate = true;
+      };
+      img.src = p.avatar;
+    }
+    P.scene.add(mesh);
+    var tag = win.document.createElement("div");
+    layer.appendChild(tag);
+    return { mesh: mesh, tag: tag, base: new P.THREE.Vector3(), v: new P.THREE.Vector3() };
+  }
+
+  function focusWorker(id, angle) {
+    camWorker = id;
+    camAngle = angle || camAngle;
+    var m = people[id];
+    if (!P || !m) return;
+    camZone = m.zone;
+    var turn = { a: 0, b: 0.75, c: -0.75, top: 0 }[camAngle];
+    P.state.mode = "orbit";
+    P.state.target.set(m.base.x, m.base.y + 3.4, m.base.z);
+    P.state.yaw = ANGLES.a[0] + turn;
+    P.state.pitch = camAngle === "top" ? 1.1 : 0.2;
+    P.state.radius = camAngle === "top" ? 40 : 24;
+    P.updateCamera();
+  }
+
+  /* still image of the current camera view */
+  function snapshot() {
+    if (!P) return "";
+    P.renderer.render(P.scene, P.camera);
+    var src = P.renderer.domElement;
+    if (!src.width) return "";
+    var out = document.createElement("canvas");
+    out.width = 480; out.height = Math.round(480 * src.height / src.width);
+    out.getContext("2d").drawImage(src, 0, 0, out.width, out.height);
+    return out.toDataURL("image/jpeg", 0.62);
+  }
+
   function overview() {
     camZone = null;
+    camWorker = null;
     rotating = false;
     if (!P) return;
     P.state.mode = "orbit";
@@ -195,6 +320,8 @@
 
   window.KSCad = {
     init: init, ensure: ensure, update: update, focus: focus, overview: overview, view: view, names: names,
+    setPeople: setPeople, focusWorker: focusWorker, snapshot: snapshot,
+    ready: function () { return !!P; },
     rotate: function (v) { rotating = v; }
   };
 })();
