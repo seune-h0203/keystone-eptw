@@ -342,7 +342,21 @@
     return out;
   }
 
+  /* the project team, registered once. Only names are known: other fields stay empty until typed in.
+     Deleting one of them is respected, because the roster is added a single time. */
+  var ROSTER = [["현세은", "KS-300001"], ["함채림", "KS-300002"], ["이가현", "KS-300003"]];
+  function seedRoster(db) {
+    if (db.rosterAdded) return false;
+    ROSTER.forEach(function (r) {
+      if (db.workers.some(function (w) { return w.name === r[0] || normCard(w.card) === r[1]; })) return;
+      db.workers.push({ id: uid(db, "W"), name: r[0], company: "", trade: "", phone: "", quals: "", card: r[1], avatar: "" });
+    });
+    db.rosterAdded = true;
+    return true;
+  }
+
   var api = {
+    seedRoster: seedRoster,
     workerZone: workerZone, workDoc: workDoc,
     parseRecord: parseRecord, liveEvents: liveEvents, stopped: stopped, zoneModels: zoneModels,
     KEY: KEY, ZONES: ZONES, WORK_TYPES: WORK_TYPES, METRICS: METRICS, CRITERIA: CRITERIA,

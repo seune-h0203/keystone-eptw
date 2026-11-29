@@ -3,6 +3,7 @@
   "use strict";
   var F = window.KSField, C = window.KSCad;
   var db = F.load();
+  if (F.seedRoster(db)) { try { F.save(db); } catch (e) {} }
   var current = "workers", camZone = null, camWorker = null, editingPermit = null, stream = null, recordSource = "직접 입력", autoReading = false;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -73,7 +74,7 @@
   function workerChecks(box, selected) {
     var sel = selected || $$("input:checked", box).map(function (i) { return i.value; });
     box.innerHTML = db.workers.length ? db.workers.map(function (w) {
-      return '<label><input type="checkbox" value="' + esc(w.id) + '"' + (sel.indexOf(w.id) >= 0 ? " checked" : "") + ">" + esc(w.name) + " · " + esc(w.trade) + "</label>";
+      return '<label><input type="checkbox" value="' + esc(w.id) + '"' + (sel.indexOf(w.id) >= 0 ? " checked" : "") + ">" + esc(w.name) + " · " + esc(w.trade || "직종 미입력") + "</label>";
     }).join("") : empty("먼저 1단계에서 작업자를 등록하세요.");
   }
   function checked(box) { return $$("input:checked", box).map(function (i) { return i.value; }); }
@@ -101,7 +102,7 @@
   /* ── renderers ─────────────────────────────────────────── */
   function renderWorkers() {
     $("#workerList").innerHTML = db.workers.length ? table(["이름", "소속", "직종", "자격·교육", "연락처", "사원증", ""], db.workers.map(function (w) {
-      return "<tr><td><b>" + esc(w.name) + "</b></td><td>" + esc(w.company) + "</td><td>" + esc(w.trade) + "</td><td>" + esc(w.quals) + "</td><td>" + esc(w.phone) + "</td><td>" + esc(w.card) +
+      return "<tr><td><b>" + esc(w.name) + "</b></td><td>" + esc(w.company || "미입력") + "</td><td>" + esc(w.trade || "미입력") + "</td><td>" + esc(w.quals || "미입력") + "</td><td>" + esc(w.phone || "미입력") + "</td><td>" + esc(w.card) +
         '</td><td><div class="row"><button data-act="edit-worker" data-id="' + w.id + '">수정</button><button class="danger" data-act="del-worker" data-id="' + w.id + '">삭제</button></div></td></tr>';
     })) : empty("등록된 작업자가 없습니다. 위 양식에 입력해 저장하세요.");
   }
@@ -227,7 +228,7 @@
     var fields = {
       title: p.name + (kind === "rework" ? " 재작업 허가서" : " 작업허가서"), client: p.client, zone: p.zone, workType: p.workType,
       start: kind === "rework" ? "" : p.start, end: kind === "rework" ? "" : p.end, manager: p.manager,
-      workers: p.workerIds.map(function (i) { var w = worker(i); return w ? w.name + " / " + w.company + " / " + w.trade + " / " + w.quals + " / " + w.phone : ""; }).filter(Boolean).join("\n"),
+      workers: p.workerIds.map(function (i) { var w = worker(i); return w ? [w.name, w.company || "소속 미입력", w.trade || "직종 미입력", w.quals || "자격 미입력", w.phone || "연락처 미입력"].join(" / ") : ""; }).filter(Boolean).join("\n"),
       content: p.content, hazards: p.hazards, measures: p.measures, limits: limits,
       reason: kind === "rework" ? evs.map(function (e) { return when(e.at) + " " + e.text; }).concat(j.gaps.map(function (g) { return g.text; })).join("\n") : "",
       basis: kind === "rework" ? basis.join("\n") : "", records: kind === "rework" ? records : "", actions: ""
@@ -298,10 +299,15 @@
   function safeImage(v) { return typeof v === "string" && IMAGE.test(v) ? v : ""; }
 
   function people(onlyOnSite) {
-    return db.workers.map(function (w) {
+    var crew = db.workers.map(function (w) {
       var at = F.workerZone(db, w.id);
-      return at && (!onlyOnSite || at.onSite) ? { id: w.id, name: w.name, zone: at.zone, onSite: at.onSite, avatar: safeImage(w.avatar) } : null;
+      return at && (!onlyOnSite || at.onSite) ? { id: w.id, name: w.name, zone: at.zone, onSite: at.onSite, avatar: safeImage(w.avatar), role: w.trade || "" } : null;
     }).filter(Boolean);
+    /* before anyone is assigned to work, the camera previews the registered team and says so */
+    if (!crew.length && !onlyOnSite) crew = db.workers.slice(0, 3).map(function (w) {
+      return { id: w.id, name: w.name, zone: "V-203", onSite: false, preview: true, avatar: safeImage(w.avatar), role: w.trade || "" };
+    });
+    return crew;
   }
 
   /* ── worker / zone camera ──────────────────────────────── */
@@ -313,7 +319,7 @@
     if (me) camZone = me.zone;
     else if (!models.some(function (z) { return z.zone === camZone; })) camZone = models[0] ? models[0].zone : null;
     $("#camWorkers").innerHTML = crew.length ? '<span class="row-label">작업자 캠</span>' + crew.map(function (p) {
-      return '<button type="button" class="' + (p.id === camWorker ? "on" : "") + '" data-act="cam-worker" data-id="' + esc(p.id) + '">' + esc(p.name) + " · " + esc(p.zone) + (p.onSite ? " · 작업 중" : "") + "</button>";
+      return '<button type="button" class="' + (p.id === camWorker ? "on" : "") + '" data-act="cam-worker" data-id="' + esc(p.id) + '">' + esc(p.name) + " · " + (p.preview ? "공정 미배정" : esc(p.zone)) + (p.onSite ? " · 작업 중" : "") + "</button>";
     }).join("") : "";
     $("#camZones").innerHTML = models.length ? '<span class="row-label">구역 캠</span>' + models.map(function (z) {
       return '<button type="button" class="' + (!camWorker && z.zone === camZone ? "on " : "") + (z.state === "alarm" ? "alarm" : "") + '" data-act="cam-zone" data-zone="' + esc(z.zone) + '">' + esc(z.zone) + " · " + z.workers.length + "명</button>";
@@ -322,13 +328,13 @@
     var m = models.filter(function (z) { return z.zone === camZone; })[0];
     $("#camHud").hidden = current !== "camera" || !camZone;
     $("#camHud b").textContent = "CAM · " + (me ? me.name + " · " + me.zone : camZone || "");
-    $("#camHud span").textContent = me ? (me.onSite ? "작업 중 (태그 기준)" : "시작 태그 전") : "태그 인원: " + ((m && m.workers.join(", ")) || "없음");
-    $("#camTags").innerHTML = me ? '<button type="button" class="' + (me.onSite ? "" : "primary") + '" data-act="cam-tag" data-id="' + esc(me.id) + '">' + esc(me.name) + (me.onSite ? " 작업 종료 태그" : " 작업 시작 태그") + " (화면·시연)</button>" : "";
+    $("#camHud span").textContent = me ? (me.preview ? "공정 미배정 · 위치 미리보기" : me.onSite ? "작업 중 (태그 기준)" : "시작 태그 전") : "태그 인원: " + ((m && m.workers.join(", ")) || "없음");
+    $("#camTags").innerHTML = me && !me.preview ?'<button type="button" class="' + (me.onSite ? "" : "primary") + '" data-act="cam-tag" data-id="' + esc(me.id) + '">' + esc(me.name) + (me.onSite ? " 작업 종료 태그" : " 작업 시작 태그") + " (화면·시연)</button>" : "";
     var allowed = db.workers.slice().sort(function (a, b) {
       var on = function (w) { return open.some(function (t) { return t.workerId === w.id; }) ? 0 : 1; };
       return on(a) - on(b);
     });
-    keepFill($("#logForm [name=workerId]"), options(allowed.map(function (w) { return [w.id, w.name + " · " + w.trade + (open.some(function (t) { return t.workerId === w.id; }) ? " (이 구역 작업 중)" : "")]; }), "작업자 선택"));
+    keepFill($("#logForm [name=workerId]"), options(allowed.map(function (w) { return [w.id, w.name + " · " + (w.trade || "직종 미입력") + (open.some(function (t) { return t.workerId === w.id; }) ? " (이 구역 작업 중)" : "")]; }), "작업자 선택"));
     var logs = db.logs.filter(function (l) { return l.zone === camZone; }).map(function (l) { return { at: l.at, who: names(l.workerIds), what: l.content + (l.until ? " (~" + l.until + ")" : ""), src: l.source }; })
       .concat(db.tags.filter(function (t) { return t.zone === camZone; }).map(function (t) { var w = t.workerId && worker(t.workerId); return { at: t.at, who: w ? w.name : "미등록 " + t.card, what: t.action === "in" ? "작업 시작 태그" : "작업 종료 태그", src: t.source }; }))
       .concat(db.events.filter(function (e) { return e.zone === camZone; }).map(function (e) { return { at: e.at, who: "감지", what: e.text, src: "자동 감지" }; }))
@@ -348,7 +354,7 @@
   function docRows(d) {
     var i = d.info;
     return [
-      ["작업자", i.name], ["소속·직종", i.company + " · " + i.trade], ["자격·교육", i.quals], ["작업명", i.work], ["허가번호", i.permit], ["작업 위치", i.zone],
+      ["작업자", i.name], ["소속·직종", [i.company, i.trade].filter(Boolean).join(" · ") || "미입력"], ["자격·교육", i.quals || "미입력"],["작업명", i.work], ["허가번호", i.permit], ["작업 위치", i.zone],
       ["허가 시간", i.allowed.map(function (a) { return when(a.start) + " ~ " + when(a.end); }).join(", ")],
       ["작업 시작", i.first ? when(i.first) : ""], ["작업 종료", i.last ? when(i.last) : d.onSite ? "작업 중" : ""],
       ["작업 시간", i.first ? Math.floor(i.minutes / 60) + "시간 " + (i.minutes % 60) + "분" : ""], ["작업 내용", i.content]
@@ -595,7 +601,7 @@
     var fresh = runScan(false).fresh; save();
     f.elements.card.value = "";
     refresh();
-    $("#tagResult").innerHTML = '<div class="result' + (fresh.length ? " bad" : "") + '"><b>' + esc(w ? w.name + " · " + w.company : "미등록 사원증 " + c) + "</b><br>" + esc(tag.zone) + " · " + (action === "in" ? "작업 시작" : "작업 종료") + " · " + when(tag.at) +
+    $("#tagResult").innerHTML = '<div class="result' + (fresh.length ? " bad" : "") + '"><b>' + esc(w ? w.name + (w.company ? " · " + w.company : "") : "미등록 사원증 " + c) + "</b><br>" + esc(tag.zone) + " · " + (action === "in" ? "작업 시작" : "작업 종료") + " · " + when(tag.at) +
       (fresh.length ? "<br>" + fresh.map(function (x) { return esc(x.text); }).join("<br>") : "") + "</div>";
   }
   $("#tagForm").addEventListener("submit", function (e) { e.preventDefault(); doTag(e.target.elements.card.value, "사원증 태그"); });
@@ -918,7 +924,7 @@
   });
   $("#resetBtn").addEventListener("click", function () {
     if (!confirm("이 브라우저에 저장된 작업자·공정·허가서 데이터를 모두 삭제할까요? 되돌릴 수 없습니다.")) return;
-    db = F.emptyDB(); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go("workers"); toast("모두 삭제했습니다.");
+    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go("workers"); toast("모두 삭제했습니다.");
   });
 
   window.addEventListener("storage", function (e) { if (e.key === F.KEY) { db = F.load(); refresh(); } });

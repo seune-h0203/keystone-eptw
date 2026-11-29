@@ -100,3 +100,7 @@ thermal-ir.js, .css        3D 공용 보기 모드 (열화상, 평면도, 항공
 ## 자산 출처
 
 3D 모델 파일과 웹폰트의 출처와 라이선스는 [ASSET-LICENSE.md](ASSET-LICENSE.md)에 정리했습니다.
+
+## 새 소개 페이지 (검토용)
+
+[`/v2/`](https://seune-h0203.github.io/keystone-eptw/v2/)는 검토 중인 새 소개 페이지입니다. 현장 이미지는 AI 생성 연출 이미지이며, 히어로 영상은 아직 없어 포스터 이미지를 표시합니다. 영상 파일은 `assets/video/`에 넣고 `manifest.json`에 파일명을 추가하면 재생됩니다.
