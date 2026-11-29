@@ -20,12 +20,9 @@
     var showUI = params.get("ui") !== "0";
     var T_MIN = 20, T_SPAN = 280, WARN = 110, CRIT = 150;
     var GY = cfg.groundY || 1, UNIT = cfg.unitM || 1;
-    var LABEL = { visible: "3D", thermal: "열화상", split: "분할 비교", plan: "평면도", aerial: "항공", cam: "작업자 CAM" };
-    var MODES = (cfg.modes || ["visible", "thermal", "split", "plan", "aerial"]).slice();
-    var hasCams = !!(cfg.cameras && window.KSWorkerCams);
-    if (hasCams) MODES.push("cam");
+    var LABEL = { visible: "3D", thermal: "열화상", split: "분할 비교", plan: "평면도", aerial: "항공" };
+    var MODES = cfg.modes || ["visible", "thermal", "split", "plan", "aerial"];
     var TOP = { plan: true, aerial: true };
-    var FIXED = { plan: true, aerial: true, cam: true };
     var IR = { thermal: true, split: true };
     var mode = MODES.indexOf(params.get("mode")) >= 0 ? params.get("mode") : "visible";
 
@@ -137,15 +134,9 @@
       return m;
     }
 
-    var camLayer = document.createElement("div");
-    camLayer.className = "cam-layer";
-    var crew = hasCams ? window.KSWorkerCams({ THREE: THREE, scene: scene, cfg: cfg, ui: camLayer, reduce: reduce }) : null;
-    var HUMAN_HEAT = 0.2;
-
     var meshes = [];
     scene.traverse(function (o) {
-      if (!o.isMesh || o.userData.noSwap) return;
-      if (o.userData.dynamic) BASE.set(o.material, HUMAN_HEAT);
+      if (!o.isMesh) return;
       o.userData.vis = o.material; o.userData.ir = irFor(o.material); o.userData.plan = planFor(o.material);
       meshes.push(o);
     });
@@ -155,7 +146,7 @@
     function buildEdges() {
       var cache = new Map(), arr = [], v = new V3(), cx = cfg.plan.cx, cz = cfg.plan.cz;
       meshes.forEach(function (m) {
-        if (KIND.get(m.userData.vis) || m.userData.dynamic) return;
+        if (KIND.get(m.userData.vis)) return;
         var e = cache.get(m.geometry);
         if (!e) { e = new THREE.EdgesGeometry(m.geometry, 28); cache.set(m.geometry, e); }
         m.updateWorldMatrix(true, false);
@@ -245,7 +236,6 @@
       '<div class="ir-divider"><span class="ir-tag l">VISIBLE</span><span class="ir-handle"><i></i></span><span class="ir-tag r">THERMAL IR</span></div>' +
       '<div class="cad-flash" aria-hidden="true"></div>';
     viewer.appendChild(ui);
-    ui.insertBefore(camLayer, ui.querySelector(".cad-flash"));
     var K = function (k) { return ui.querySelector('[data-k="' + k + '"]'); };
 
     var spotsEl = ui.querySelector(".ir-spots");
@@ -313,12 +303,10 @@
     function frameLens() {
       var aspect = innerWidth / Math.max(innerHeight, 1);
       baseFov = aspect < 1.4 ? 2 * Math.atan(Math.tan(designFov * Math.PI / 360) * 1.4 / Math.max(aspect, 0.6)) * 180 / Math.PI : designFov;
-      if (!FIXED[current] && !tween) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
+      if (!TOP[current] && !tween) { camera.fov = baseFov; camera.updateProjectionMatrix(); }
     }
     addEventListener("resize", frameLens);
     setTimeout(frameLens, 0);
-    function zoomFactor() { return saved ? state.radius / saved.radius : 1; }
-    function fixedPose(m, t) { return m === "cam" ? crew.pose(zoomFactor(), t) : topPose(m); }
     function orbitPose() {
       P.updateCamera();
       return { pos: camera.position.clone(), look: state.target.clone(), up: camera.up.clone(), fov: baseFov };
@@ -346,16 +334,14 @@
       var prev = current, now = performance.now();
       if (prev === m) return;
       current = mode = m;
-      var wasTop = !!FIXED[prev], isTop = !!FIXED[m];
+      var wasTop = !!TOP[prev], isTop = !!TOP[m];
       if (isTop && !wasTop) {
         saved = { target: state.target.clone(), radius: state.radius, mode: state.mode };
         state.mode = cfg.topMode || "top";
       } else if (!isTop && wasTop && saved) {
         state.target.copy(saved.target); state.radius = saved.radius; state.mode = saved.mode; saved = null;
       }
-      if (isTop && wasTop && saved) { state.target.copy(saved.target); state.radius = saved.radius; }
       if (prev !== null && (isTop || wasTop)) tween = { from: capture(), t0: now, dur: reduce ? 1 : 1400 };
-      if (m === "cam") crew.restart();
 
       if (m === "plan") {
         if (!edges) buildEdges();
@@ -365,7 +351,7 @@
       } else if (m === "thermal") setMats("ir");
       else if (m !== "split") setMats("vis");
 
-      window.__puRender = m === "split" ? renderSplit : m === "cam" ? renderCam : null;
+      window.__puRender = m === "split" ? renderSplit : null;
       if (m === "split" && !reduce) { split = 1; splitAnim = now; }
 
       viewer.dataset.ir = m;
@@ -378,18 +364,6 @@
     }
     ui.querySelectorAll("[data-ir]").forEach(function (b) {
       b.addEventListener("click", function () { setMode(b.dataset.ir); });
-    });
-
-    var clockT = 0;
-    function renderCam() {
-      if (crew.isGrid() && !tween) crew.renderGrid(renderer, clockT);
-      else renderer.render(scene, camera);
-    }
-    if (crew) crew.onChange(function () {
-      if (current !== "cam") return;
-      if (saved) state.radius = saved.radius;
-      tween = { from: capture(), t0: performance.now(), dur: reduce || crew.isGrid() ? 1 : 900 };
-      if (!reduce) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
     });
 
     var size = new THREE.Vector2();
@@ -458,8 +432,6 @@
     function frame() {
       var now = performance.now(), t = (now - t0) / 1000, dt = Math.min(now - lastFrame, 50);
       lastFrame = now;
-      clockT = t;
-      if (crew) crew.step(t, mode === "cam");
       shared.uTime.value = t;
       shared.uCam.value.copy(camera.position);
 
@@ -470,16 +442,16 @@
       });
 
       /* camera */
-      var inTop = !!FIXED[mode];
+      var inTop = !!TOP[mode];
       if (tween) {
         var k = Math.min((now - tween.t0) / tween.dur, 1);
-        applyPose(lerpPose(tween.from, inTop ? fixedPose(mode, t) : orbitPose(), easeInOut(k)), 8000);
+        applyPose(lerpPose(tween.from, inTop ? topPose(mode) : orbitPose(), easeInOut(k)), 8000);
         if (k >= 1) {
           tween = null;
           if (!inTop) { camera.far = baseFar; camera.fov = baseFov; camera.updateProjectionMatrix(); P.updateCamera(); }
         }
       } else if (inTop) {
-        applyPose(fixedPose(mode, t), 8000);
+        applyPose(topPose(mode), 8000);
       } else if (!reduce && state.mode === cfg.orbitMode && !state.drag && now - lastInput > 3500) {
         state.yaw += 0.00009 * dt;
         P.updateCamera();
@@ -532,8 +504,7 @@
       });
       WORKERS.forEach(function (w) {
         var c = w.cfg;
-        var at = crew && crew.positionOf(c.id);
-        var x = at ? at[0] : c.p[0] + Math.sin(t * 0.37 + w.i * 1.7) * 1.6, zz = at ? at[1] : c.p[1] + Math.cos(t * 0.29 + w.i) * 1.6;
+        var x = c.p[0] + Math.sin(t * 0.37 + w.i * 1.7) * 1.6, zz = c.p[1] + Math.cos(t * 0.29 + w.i) * 1.6;
         var q = project(x, GY + 0.5, zz, vw, vh), show = siteOn && q.front;
         w.el.style.display = show ? "" : "none";
         if (w.line) w.line.style.display = show ? "" : "none";
@@ -554,8 +525,6 @@
         var pc = cfg.plan, a1 = project(pc.cx, GY, pc.cz, vw, vh), a2 = project(pc.cx + 50 / UNIT, GY, pc.cz, vw, vh);
         scaleBar.style.width = Math.max(20, Math.min(240, Math.hypot(a2.x - a1.x, a2.y - a1.y))) + "px";
       }
-
-      if (mode === "cam") crew.overlay(camera, vw, vh, !tween);
 
       updateProbe();
 
@@ -603,7 +572,6 @@
 
     window.addEventListener("message", function (e) {
       if (e.origin !== location.origin || !e.data || e.data.source !== "keystone-host") return;
-      if (crew && typeof e.data.cam === "number") crew.select(e.data.cam);
       if (e.data.mode) {
         if (e.data.mode === current && e.data.mode === "split" && !reduce) { split = 1; splitAnim = performance.now(); }
         setMode(e.data.mode);

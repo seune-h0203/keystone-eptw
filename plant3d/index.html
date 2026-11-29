@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Coastal Terminal Digital Twin</title>
   <link rel="stylesheet" href="./styles.css?v=fit2" />
-  <link rel="stylesheet" href="../thermal-ir.css?v=9" />
+  <link rel="stylesheet" href="../thermal-ir.css?v=10" />
 </head>
 <body>
   <script>if (/[?&]embed=1/.test(location.search)) document.body.classList.add("embed");</script>
@@ -39,17 +39,7 @@
     drawing: { title: "해안 플랜트 배치 평면도", no: "KS-CP-A101", scale: "1:1000", site: "COASTAL TERMINAL" },
     planKinds: function (M) { return [[M.concrete, 1], [M.road, 1], [M.water, 2]]; },
     permits: [{ id: "PTW-2026-0001", kind: "화기작업 · V-203", p: [84, 41], r: 15 }],
-    workers: [
-      { id: "W-02", p: [80, 45], face: [84, 41], role: "welder", title: "용접", task: "V-203 하부 배관 용접 작업 중입니다." },
-      { id: "W-04", p: [88, 37], face: [80, 45], role: "watch", title: "화기감시", task: "소화기와 가스 측정기를 들고 용접 지점을 감시합니다." },
-      { id: "W-07", p: [52, 47], walk: [1.2, -0.3], out: true, zone: 0, title: "이동", task: "허가 구역을 벗어나 V-202 인근에서 이동 중입니다." }
-    ],
-    cameras: [
-      { name: "V-203 용접 지점", short: "W-02 용접", worker: "W-02", pos: [73.5, 9.6, 36.5], fov: 33 },
-      { name: "화기감시 위치", short: "W-04 화기감시", worker: "W-04", pos: [79.5, 9.2, 31], fov: 33 },
-      { name: "V-202 인근", short: "W-07 구역 이탈", worker: "W-07", pos: [63.5, 10.5, 42.5], fov: 34 },
-      { name: "V-203 구역 광각", short: "구역 전체", look: [72, 5, 43], pos: [66, 33, 6], fov: 40 }
-    ],
+    workers: [{ id: "W-02", p: [80, 45] }, { id: "W-04", p: [88, 37] }, { id: "W-07", p: [56, 47], out: true, zone: 0 }],
     base: function (M) {
       return [[M.concrete, .10], [M.road, .15], [M.tank, .22], [M.tankTop, .27], [M.steel, .30], [M.darkSteel, .25],
         [M.pipe, .42], [M.pipeBlue, .34], [M.pipeOrange, .68], [M.building, .20], [M.roof, .26], [M.red, .52],
@@ -69,7 +59,6 @@
   };
   </script>
   <script defer src="./app.bundle.js?v=ir1"></script>
-  <script defer src="../worker-cam.js?v=2"></script>
-  <script defer src="../thermal-ir.js?v=7"></script>
+  <script defer src="../thermal-ir.js?v=9"></script>
 </body>
 </html>
