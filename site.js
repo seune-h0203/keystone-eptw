@@ -1,3 +1,37 @@
+/* ═══ e-MAP tabs ═══════════════════════════════════════ */
+(function () {
+  var tabs = document.querySelectorAll('.emap-tab');
+  var panels = document.querySelectorAll('.emap-panel');
+  if (!tabs.length) return;
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.dataset.emap;
+      tabs.forEach(function (t) {
+        t.classList.toggle('selected', t === tab);
+        t.setAttribute('aria-selected', t === tab);
+        t.setAttribute('aria-pressed', t === tab);
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle('active', p.classList.contains('emap-' + key));
+      });
+    });
+  });
+})();
+
+/* ═══ Overview bar live dot ════════════════════════════ */
+(function () {
+  var live = document.querySelector('.overview-live i');
+  if (!live) return;
+  live.style.display = 'inline-block';
+  live.style.width = '8px';
+  live.style.height = '8px';
+  live.style.borderRadius = '50%';
+  live.style.background = 'var(--g-teal, #38A98E)';
+  live.style.marginRight = '6px';
+  live.style.verticalAlign = 'middle';
+  live.style.animation = 'gm-pulse-teal 2s ease-in-out infinite';
+})();
+
 const clock = document.querySelector('#live-clock');
 const tickClock = () => {
   if (!clock) return;

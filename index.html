@@ -142,7 +142,10 @@
 
     <div class="overview-bar">
       <div class="wrap overview-inner">
-        <span><b>2</b> 활성 허가 (CDU 공정)</span><span><b>1</b> 검토 필요 (RFCC)</span><span><b>0</b> 알림 대기 (NCC)</span><span class="overview-caption">가상 플랜트 라이브 시뮬레이션</span>
+        <span><b data-count="3">3</b> 활성 허가 — CDU·RFCC·NCC 공정</span>
+        <span><b data-count="12">12</b> 현장 인원 — 2교대 14:00–22:00</span>
+        <span class="overview-crit"><b data-count="3">3</b> 조건 불일치 — PTW-2026-0001</span>
+        <span class="overview-live"><i></i> e-PTW 시뮬레이션 가동 중</span>
       </div>
     </div>
 
@@ -186,19 +189,18 @@
     </section>
 
     <section class="operations" aria-labelledby="operations-title">
-      <div class="wrap feature-split operations-split">
-        <div class="feature-copy">
+      <div class="wrap ops-header">
+        <div class="ops-header-copy">
           <p class="eyebrow">01 — 실시간 조건 대조</p>
-          <h2 id="operations-title">허가서에 쓴 값을<br>현장 데이터와 계속 맞춥니다.</h2>
-          <p class="feature-desc">발급된 허가서의 작업 시간·구역·안전 기준을 실제 현장 센서, 비콘 위치, 체크인 기록과 10초 단위로 비교합니다. 하나라도 어긋나면 관제 화면에 불일치 이벤트이 올라가고, 담당자에게 알림이 전달됩니다.</p>
-          <ul class="feature-points">
-            <li><b>시간</b><span>허가 시간대 vs 작업자 체크인·체크아웃 로그</span></li>
-            <li><b>위치</b><span>허가 구역 좌표 vs 비콘·RTLS 위치 데이터</span></li>
-            <li><b>센서</b><span>H2S·VOC·소음·온도 측정값 vs 허가 기준값</span></li>
-          </ul>
+          <h2 id="operations-title">허가서에 쓴 조건을<br>현장 CAD 도면 위에서 실시간 대조합니다.</h2>
         </div>
+        <ul class="ops-badges">
+          <li class="ops-badge ok"><i></i><span>시간 대조</span><em>10초 주기</em></li>
+          <li class="ops-badge ok"><i></i><span>위치 대조</span><em>RTLS 비콘</em></li>
+          <li class="ops-badge crit"><i></i><span>센서 초과</span><em>H2S 17 ppm</em></li>
+        </ul>
       </div>
-      <div class="wrap command-shell" aria-label="가상 통합 관제 화면">
+      <div class="command-shell" aria-label="가상 통합 관제 화면">
         <div class="command-top">
           <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span>KEYSTONE / YEOSU DEMO REFINERY</span>
@@ -272,24 +274,79 @@
       </div>
     </section>
 
+    <!-- ═══ 3D 디지털 트윈 — 중앙 풀 쇼케이스 ═══ -->
     <section class="twin-section" id="digital-twin" aria-labelledby="twin-title">
-      <div class="wrap feature-split twin-split reverse">
-        <div class="feature-copy">
-          <p class="eyebrow">03 — 디지털 트윈</p>
-          <h2 id="twin-title">설비를 선택하면 연결된 작업허가와<br>센서 정보를 확인할 수 있습니다.</h2>
-          <p class="feature-desc">현장 3D 모델에 작업자 위치, 허가 구역, 센서 측정값을 겹쳐 확인합니다. 설비나 구역을 선택하면 해당 위치의 활성 허가서, 최근 측정값, 주변 작업자 명단이 사이드 패널에 표시됩니다.</p>
-          <ul class="feature-points">
-            <li><b>3D 모델</b><span>Three.js 기반, 설비·배관·플랫폼 회전·확대</span></li>
-            <li><b>2D 도면</b><span>건물·층·구역별 아이소메트릭 평면도</span></li>
-            <li><b>항공 뷰</b><span>부지 전경 사진 위에 작업 지점 핀 표시</span></li>
-          </ul>
-          <a class="button button-accent" href="./console.html?view=twin">트윈 화면 열기</a>
-        </div>
-        <div class="feature-visual">
-          <div class="twin-preview twin-preview-v2">
-            <div class="preview-top"><span><i></i>현장 모델 · Coastal Terminal v2</span><span>24개 저장탱크 · 공정 트레인 2기 · 부두</span></div>
-            <iframe src="./plant3d/index.html" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="750" height="500"></iframe>
+      <div class="wrap twin-header">
+        <p class="eyebrow">03 — 디지털 트윈 · CAD 도면</p>
+        <h2 id="twin-title">설비를 선택하면 연결된 허가서와 센서값을 바로 확인합니다.</h2>
+        <p class="twin-header-desc">내가 구현한 CAD 기반 3D 도면 위에 작업자 위치·허가 구역·센서 측정값이 겹쳐 표시됩니다. 클릭하면 해당 설비의 활성 허가서와 주변 작업자 명단이 사이드 패널에 뜹니다.</p>
+      </div>
+      <div class="twin-showcase">
+        <div class="twin-preview twin-preview-v2">
+          <div class="preview-top">
+            <span><i></i>Coastal Terminal v2 · 3D 디지털 트윈</span>
+            <span>저장탱크 24기 · 공정 트레인 2기 · 부두 접안 설비</span>
           </div>
+          <iframe src="./plant3d/index.html" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
+          <div class="twin-data-overlay" aria-hidden="true">
+            <div class="tdo-chip tdo-crit" style="left:52%;top:38%"><i></i>V-203 · H2S 17 ppm</div>
+            <div class="tdo-chip tdo-ok" style="left:28%;top:55%"><i></i>Dock 01 · 정상</div>
+            <div class="tdo-chip tdo-warn" style="left:72%;top:62%"><i></i>T-401 · 압력 주의</div>
+          </div>
+        </div>
+        <ul class="twin-facts">
+          <li><b>Three.js</b><span>WebGL 기반 실시간 3D 렌더링, 드래그 회전·줌</span></li>
+          <li><b>CAD 연동</b><span>설비·배관·플랫폼 모델 — 내부 구현 CAD 도면 기반</span></li>
+          <li><b>허가 오버레이</b><span>활성 PTW 구역·작업자 위치·센서값 실시간 표시</span></li>
+          <li><b>선택 조회</b><span>설비 클릭 → 허가서·측정값·작업자 명단 즉시 표시</span></li>
+        </ul>
+        <div class="twin-cta-row">
+          <a class="button button-accent" href="./console.html?view=twin">트윈 화면 전체 열기</a>
+          <a class="button button-glass" href="./processunit/index.html?embed=0">CDU 공정 CAD 열기</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ e-맵 — CAD 도면 기반 전자 지도 ═══ -->
+    <section class="emap-section" id="emap" aria-labelledby="emap-title">
+      <div class="wrap emap-header">
+        <p class="eyebrow">e-MAP — 전자 지도 · CAD 도면 연동</p>
+        <h2 id="emap-title">CDU 공정 CAD 도면을 기반으로<br>허가 구역과 센서 위치를 지도 위에 올립니다.</h2>
+      </div>
+      <div class="emap-tabs-wrap">
+        <div class="emap-tabs" role="tablist">
+          <button class="emap-tab selected" data-emap="cad3d" aria-selected="true" aria-pressed="true">3D CAD 도면</button>
+          <button class="emap-tab" data-emap="plan2d" aria-selected="false" aria-pressed="false">2D 플로어플랜</button>
+          <button class="emap-tab" data-emap="aerial" aria-selected="false" aria-pressed="false">항공 e-맵</button>
+        </div>
+      </div>
+      <div class="emap-viewer">
+        <div class="emap-panel emap-cad3d active">
+          <iframe src="./processunit/index.html?embed=1" title="CDU 공정 3D CAD — KEYSTONE e-MAP" loading="lazy"></iframe>
+          <div class="emap-overlay" aria-hidden="true">
+            <div class="emap-chip" style="left:40%;top:35%"><i class="ec-crit"></i>V-203 — PTW 불일치</div>
+            <div class="emap-chip" style="left:65%;top:50%"><i class="ec-ok"></i>V-202 — 정상</div>
+            <div class="emap-chip" style="left:25%;top:60%"><i class="ec-warn"></i>펌프 P-201 — 주의</div>
+          </div>
+        </div>
+        <div class="emap-panel emap-plan2d">
+          <img src="./plant-wide.webp" alt="여수 가상 플랜트 2D 도면" loading="lazy">
+          <div class="emap-overlay" aria-hidden="true">
+            <div class="emap-chip" style="left:48%;top:40%"><i class="ec-crit"></i>CDU-2 V-203</div>
+            <div class="emap-chip" style="left:18%;top:60%"><i class="ec-ok"></i>RFCC 공정</div>
+          </div>
+        </div>
+        <div class="emap-panel emap-aerial">
+          <img src="./refinery-aerial.webp" alt="여수 가상 플랜트 항공 뷰" loading="lazy">
+          <div class="emap-overlay" aria-hidden="true">
+            <div class="emap-chip" style="left:52%;top:46%"><i class="ec-crit"></i>CDU-2 — PTW 이탈</div>
+            <div class="emap-chip" style="left:14%;top:64%"><i class="ec-ok"></i>Dock 01 — 정상</div>
+          </div>
+        </div>
+        <div class="emap-legend" aria-label="범례">
+          <span><i class="ec-crit"></i>PTW 불일치</span>
+          <span><i class="ec-warn"></i>주의</span>
+          <span><i class="ec-ok"></i>정상</span>
         </div>
       </div>
     </section>
