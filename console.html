@@ -580,15 +580,15 @@ const today=new Date();
 const atToday=(h,m)=>{const d=new Date(today);d.setHours(h,m,0,0);return d;};
 let PERMITS=[
  {id:'p1',no:'PTW-2026-0001',status:'ACTIVE',work:'배관 용접',zone:'A-2F-R203',zname:'CDU-2 감압증류 잔사유 처리 V-203',
-  start:atToday(9,0),end:atToday(17,0),contractor:'대림산업',count:3,
+  start:atToday(9,0),end:atToday(17,0),contractor:'가상산업개발',count:3,
   workers:[{id:'w1',name:'김현장'},{id:'w2',name:'이안전'},{id:'w3',name:'박용접'}],
   cond:{loto:true,gas:true,gasThr:10,fireWatch:true,ppe:['안전모','안전화','보안경','방독마스크']},by:'정관리(안전팀)'},
  {id:'p2',no:'PTW-2026-0002',status:'ACTIVE',work:'촉매 교체',zone:'B-1F-P102',zname:'RFCC-1 촉매 재생탑 R-102',
-  start:atToday(8,0),end:atToday(16,0),contractor:'SK플랜텍',count:5,
+  start:atToday(8,0),end:atToday(16,0),contractor:'가상플랜트서비스',count:5,
   workers:[{id:'w4',name:'최배관'},{id:'w5',name:'정용접'},{id:'w6',name:'강감시'},{id:'w7',name:'윤작업'},{id:'w8',name:'임설비'}],
   cond:{loto:true,gas:true,gasThr:10,fireWatch:true,ppe:['안전모','안전화','방열장갑','방독마스크']},by:'정관리(안전팀)'},
  {id:'p3',no:'PTW-2026-0003',status:'COMPLETED',work:'가열로 점검',zone:'A-3F-E301',zname:'CDU-3 가열로 H-301',
-  start:atToday(10,0),end:atToday(14,0),contractor:'GS EPS',count:2,
+  start:atToday(10,0),end:atToday(14,0),contractor:'가상설비기술',count:2,
   workers:[{id:'w9',name:'한전기'},{id:'w10',name:'서점검'}],
   cond:{loto:true,gas:true,gasThr:10,fireWatch:false,ppe:['안전모','방열복','방독마스크']},by:'정관리(안전팀)'},
 ];
