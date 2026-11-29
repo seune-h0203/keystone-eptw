@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" href="./keystone-logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="./glass-tokens.css">
-  <link rel="stylesheet" href="./field.css?v=6">
+  <link rel="stylesheet" href="./field.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -19,8 +19,14 @@
 <div class="layout">
   <nav class="steps" aria-label="업무 단계">
     <button data-step="workers" class="on"><i>1</i><span>작업자 등록</span><em data-count="workers"></em></button>
-    <button data-step="process"><i>2</i><span>공정 등록</span><em data-count="processes"></em></button>
+    <button data-step="process"><i>2</i><span>공정·작업범위 등록</span><em data-count="processes"></em></button>
     <button data-step="client"><i>2-1</i><span>원청 요건</span><em data-count="requirements"></em></button>
+    <p class="step-group">작업범위 관리</p>
+    <button data-step="tbm"><i>TBM</i><span>TBM 자동 대조</span></button>
+    <button data-step="alerts"><i>알림</i><span>관리감독자 알림</span><em data-count="unread" class="hot"></em></button>
+    <button data-step="change"><i>변경</i><span>변경 요청·승인</span><em data-count="changes" class="hot"></em></button>
+    <button data-step="trail"><i>이력</i><span>변경 이력</span></button>
+    <p class="step-group">현장 감시·허가</p>
     <button data-step="monitor"><i>3</i><span>CAD 구역 감시</span><em data-count="alarms" class="hot"></em></button>
     <button data-step="record"><i>4</i><span>카메라·문서 등록</span><em data-count="logs"></em></button>
     <button data-step="judge"><i>5·6</i><span>재작업 판정·허가서</span><em data-count="needs" class="hot"></em></button>
@@ -64,7 +70,7 @@
 
     <!-- 2 -->
     <section data-view="process" hidden>
-      <h1>공정 등록</h1>
+      <h1>공정·작업범위 등록</h1>
       <p class="lead">모든 필수 항목과 원청의 허가 요건을 채워야 저장됩니다. 저장하면 작업허가서 초안이 함께 만들어집니다.</p>
       <form id="processForm" class="card" novalidate>
         <input type="hidden" name="id">
@@ -81,6 +87,17 @@
         </div>
         <h3>투입 작업자 *</h3>
         <div id="processWorkers" class="checks"></div>
+        <h3>계약 작업범위 <small>계약서와 작업계획을 보고 직접 입력합니다. 계약서를 자동으로 분석하지 않습니다.</small></h3>
+        <p class="sub">위의 작업 종류·구역·시간과 투입 작업자도 허용 범위가 됩니다. 비워 둔 항목은 TBM 대조에서 "대조 안 함"으로 표시합니다.</p>
+        <div class="grid">
+          <label>계약명·번호<input name="contractNo" autocomplete="off"></label>
+          <label>협력업체<input name="contractor" autocomplete="off"></label>
+          <label>관리감독자 (알림 받는 사람)<input name="supervisor" autocomplete="off" placeholder="비우면 작업 책임자"></label>
+          <label>최대 투입 인원<input type="number" min="1" step="1" name="maxPeople"></label>
+          <label class="wide">허용 작업 항목<input name="includes" autocomplete="off" placeholder="쉼표로 구분 · 예: 배관 용접, 비파괴검사"></label>
+          <label class="wide">계약 제외 작업<input name="excludes" autocomplete="off" placeholder="쉼표로 구분 · 예: 밸브 교체, 배관 절단"></label>
+          <label class="wide">계약 근거 문구<textarea name="clause" rows="2" placeholder="계약서의 해당 문구를 옮겨 적으면 대조 화면에 함께 표시됩니다"></textarea></label>
+        </div>
         <h3>위험요인과 안전조치</h3>
         <div class="grid">
           <label class="wide">위험요인 *<textarea name="hazards" rows="2" data-required></textarea></label>
@@ -121,6 +138,68 @@
       </form>
       <div class="card"><h2>작업허가 요건</h2><div id="reqPermit"></div></div>
       <div class="card"><h2>재작업(재허가) 요건</h2><div id="reqRework"></div></div>
+    </section>
+
+    <!-- work scope management -->
+    <section data-view="tbm" hidden>
+      <h1>TBM 자동 대조</h1>
+      <p class="lead">협력업체가 당일 작업 내용을 입력하면 등록한 작업범위와 바로 비교합니다. 값 일치, 허용 시간, 투입 명단, 입력한 단어로 대조하는 규칙이며 AI 판단이 아닙니다.</p>
+      <form id="tbmForm" class="card" novalidate>
+        <label>대조할 작업범위 *<select name="processId" data-required></select></label>
+        <div id="tbmScope"></div>
+        <h3>오늘 TBM</h3>
+        <div class="grid three">
+          <label>작업 일자 *<input type="date" name="date" data-required></label>
+          <label>시작 *<input type="time" name="start" data-required></label>
+          <label>종료 *<input type="time" name="end" data-required></label>
+        </div>
+        <div class="grid three gap-top">
+          <label>작업 구역 *<select name="zone" data-required></select></label>
+          <label>작업 종류 *<select name="workType" data-required></select></label>
+          <label>입력자 (협력업체) *<input name="by" data-required autocomplete="off"></label>
+        </div>
+        <h3>오늘 투입 작업자 *</h3>
+        <div id="tbmWorkers" class="checks"></div>
+        <div class="grid">
+          <label class="wide">오늘 작업 항목 *<input name="items" data-required autocomplete="off" placeholder="쉼표로 구분해 입력"><small>작업범위의 허용 작업 항목·제외 작업과 단어로 비교합니다.</small></label>
+          <label class="wide">작업 내용 설명<textarea name="content" rows="2"></textarea></label>
+        </div>
+        <p class="errors" aria-live="polite"></p>
+        <div class="actions"><button class="primary">TBM 제출 · 범위 대조</button></div>
+      </form>
+      <div id="tbmResult" aria-live="polite"></div>
+      <div class="card"><h2>제출한 TBM</h2><div id="tbmList"></div></div>
+    </section>
+
+    <section data-view="change" hidden>
+      <h1>변경 요청·승인</h1>
+      <p class="lead">범위를 벗어난 작업은 변경 요청으로 남깁니다. 책임자가 승인해야 작업범위가 바뀌고, 작업 재개는 현장을 확인한 책임자가 따로 기록합니다.</p>
+      <div id="changeNew"></div>
+      <div class="card"><h2>변경 요청 내역</h2><div id="changeList"></div></div>
+    </section>
+
+    <section data-view="alerts" hidden>
+      <h1>관리감독자 알림</h1>
+      <p class="lead">범위 이탈과 현장 이상이 감지되면 바로 여기에 쌓입니다. 이 브라우저 안의 시연 알림이며 다른 기기나 문자·메신저로 보내지 않습니다.</p>
+      <div class="card">
+        <div class="grid">
+          <label>받는 관리감독자<select id="alertWho"></select></label>
+          <label>확인하는 사람 이름<input id="ackName" autocomplete="off"></label>
+        </div>
+        <div class="actions"><button type="button" id="notifyBtn">브라우저 알림 켜기</button><button type="button" id="alertWindow">알림 화면을 새 창으로 열기</button></div>
+        <p class="sub">브라우저 알림은 이 사이트를 열어 둔 동안에만 표시됩니다. 새 창을 나란히 두면 TBM 제출과 동시에 알림이 갱신됩니다.</p>
+      </div>
+      <p class="field-title" id="alertCount" aria-live="polite"></p>
+      <div id="alertList"></div>
+    </section>
+
+    <section data-view="trail" hidden>
+      <h1>변경 이력</h1>
+      <p class="lead">작업범위 등록·수정, TBM 대조, 알림 확인, 변경 요청과 승인, 허가서 전달이 시각·처리자와 함께 자동으로 쌓입니다. 이 브라우저에 저장하는 시연용 기록이며 위·변조 방지 기능은 없습니다.</p>
+      <div class="card">
+        <label>번호로 보기<select id="trailRef"></select></label>
+        <div id="trailList"></div>
+      </div>
     </section>
 
     <!-- 3 / 8 shared CAD stage -->
@@ -244,8 +323,8 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=4"></script>
-<script src="./field-cad.js?v=14"></script>
-<script src="./field-ui.js?v=8"></script>
+<script src="./field-core.js?v=5"></script>
+<script src="./field-cad.js?v=15"></script>
+<script src="./field-ui.js?v=9"></script>
 </body>
 </html>

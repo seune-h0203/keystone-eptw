@@ -65,6 +65,8 @@
     $("#processForm [name=zone]").innerHTML = zoneOptions("구역 선택");
     $("#readerZone").innerHTML = zoneOptions("구역 선택");
     $("#readingForm [name=zone]").innerHTML = zoneOptions("구역 선택");
+    $("#tbmForm [name=zone]").innerHTML = zoneOptions("구역 선택");
+    $("#tbmForm [name=workType]").innerHTML = options(F.WORK_TYPES.map(function (w) { return [w, w]; }), "작업 종류 선택");
     $("#recordForm [name=zone]").innerHTML = zoneOptions("구역 선택");
     $("#processForm [name=workType]").innerHTML = options(F.WORK_TYPES.map(function (w) { return [w, w]; }), "작업 종류 선택");
     $("#reqForm [name=workType]").innerHTML = options(F.WORK_TYPES.map(function (w) { return [w, w]; }), "전체 작업");
@@ -85,6 +87,8 @@
   function stopped(p) { return F.stopped(db, p); }
   function processState(p) {
     if (p.closed) return ["", "종료"];
+    if (p.changeHold) return ["warn", "변경 승인됨 · 작업 재개 대기"];
+    if (scopeDeviation(p.id).length) return ["bad", "범위 이탈 · 착수 보류 권고"];
     if (stopped(p)) {
       var rw = permitsOf(p.id).filter(function (x) { return x.kind === "rework"; }).slice(-1)[0];
       if (rw && rw.status === "승인" && !rw.resumedAt) return ["warn", "승인됨 · 작업 재개 대기"];
@@ -170,7 +174,7 @@
     })) : "";
     var evs = db.events.slice().reverse();
     $("#eventList").innerHTML = evs.length ? table(["감지 시각", "구역", "내용", "근거 기준", "상태"], evs.map(function (e) {
-      var s = e.resolvedBy ? ["ok", "재허가 " + e.resolvedBy + " 처리"] : e.active ? ["bad", "발생 중"] : ["warn", "현재 해소 · 기록 유지"];
+      var s = e.resolvedBy ? ["ok", e.resolvedBy + " 처리"] : e.active ? ["bad", "발생 중"] : ["warn", "현재 해소 · 기록 유지"];
       return "<tr><td>" + when(e.at) + "</td><td>" + esc(e.zone) + "</td><td>" + esc(e.text) + "</td><td>" + esc(e.basis) + '</td><td><span class="pill ' + s[0] + '">' + esc(s[1]) + "</span></td></tr>";
     })) : empty("감지된 이상이 없습니다.");
   }
@@ -289,7 +293,8 @@
     var inb = out.filter(function (k) { return k.sentAt; });
     $("#outbox").innerHTML = out.length ? out.map(function (k) { return permitCard(k, "out"); }).join("") : empty("작성된 허가서가 없습니다.");
     $("#inbox").innerHTML = inb.length ? inb.map(function (k) { return permitCard(k, "in"); }).join("") : empty("전달받은 허가서가 없습니다.");
-    $("#historyList").innerHTML = db.history.length ? table(["시각", "허가번호", "처리", "처리자", "비고"], db.history.slice().reverse().map(function (h) {
+    var handover = db.history.filter(function (h) { return !h.scope; }).reverse();
+    $("#historyList").innerHTML = handover.length ? table(["시각", "허가번호", "처리", "처리자", "비고"], handover.map(function (h) {
       return "<tr><td>" + when(h.at) + "</td><td>" + esc(h.permitNo) + "</td><td>" + esc(h.action) + "</td><td>" + esc(h.by) + "</td><td>" + esc(h.note) + "</td></tr>";
     })) : empty("이력이 없습니다.");
   }
@@ -437,16 +442,241 @@
     })) : empty("저장한 작업 기록서가 없습니다.");
   }
 
+  /* ═══ work scope: TBM comparison, change requests, supervisor alerts, history ═══ */
+  /* scope entries are kept apart from the permit hand-over history */
+  function trail(ref, action, by, note) { db.history.push({ at: Date.now(), permitNo: ref || "-", action: action, by: by, note: note || "", scope: true }); }
+  function ref(p) { return p ? p.permitNo || p.name : "-"; }
+  function activeProcesses() { return db.processes.filter(function (p) { return !p.closed; }); }
+  function scopeDeviation(pid) { return liveEvents().filter(function (e) { return e.processId === pid && e.type === "scope"; }); }
+  function pendingChange(pid) { return db.changes.filter(function (c) { return c.processId === pid && c.status === "요청"; })[0] || null; }
+  function dl(rows) { return "<dl>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1] || "미등록") + "</dd>"; }).join("") + "</dl>"; }
+
+  function scopeSummary(p) {
+    return '<div class="scope-box"><b>허용 작업범위 · ' + esc(ref(p)) + "</b>" + dl([
+      ["계약", [p.contractNo, p.contractor].filter(Boolean).join(" · ")], ["구역 · 종류", p.zone + " · " + p.workType],
+      ["시간", when(F.ms(p.start)) + " ~ " + when(F.ms(p.end))], ["투입", names(p.workerIds) + (p.maxPeople ? " (최대 " + p.maxPeople + "명)" : "")],
+      ["허용 작업 항목", p.includes], ["계약 제외 작업", p.excludes], ["계약 근거", p.clause], ["관리감독자", p.supervisor || p.manager]
+    ]) + "</div>";
+  }
+
+  function compareHtml(cmp) {
+    return table(["대조 항목", "허용 범위", "오늘 TBM", "결과"], cmp.rows.map(function (r) {
+      var s = r.ok === null ? ["", "대조 안 함"] : r.ok ? ["ok", "범위 안"] : ["bad", "범위 이탈"];
+      return '<tr class="' + (r.ok === false ? "out" : "") + '"><td><b>' + esc(r.label) + "</b></td><td>" + esc(r.allowed) + "</td><td>" + esc(r.actual) +
+        (r.note && r.note !== r.actual ? "<small>" + esc(r.note) + "</small>" : "") + '</td><td><span class="pill ' + s[0] + '">' + s[1] + "</span></td></tr>";
+    }));
+  }
+
+  function renderTbm() {
+    var list = activeProcesses(), sel = $("#tbmForm [name=processId]");
+    var before = sel.value;
+    sel.innerHTML = options(list.map(function (p) { return [p.id, p.name + " · " + ref(p)]; }), "작업범위(공정) 선택");
+    sel.value = before; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+    if (!sel.value && list.length === 1) sel.value = list[0].id;
+    var p = sel.value ? proc(sel.value) : null;
+    $("#tbmScope").innerHTML = p ? scopeSummary(p) : empty(list.length ? "대조할 작업범위를 선택하세요." : "2단계에서 공정과 작업범위를 먼저 등록하세요.");
+    workerChecks($("#tbmWorkers"));
+    var t = p && F.latestTbm(db, p.id);
+    if (!t) { $("#tbmResult").innerHTML = ""; }
+    else {
+      var cmp = F.compareScope(db, p, t), n = cmp.deviations.length;
+      $("#tbmResult").innerHTML = '<article class="card verdict ' + (n ? "required" : "none") + '"><header><h2>' + (n ? "범위 이탈 " + n + "건 · 해당 작업 착수 보류 권고" : "대조한 항목은 모두 범위 안입니다") +
+        '</h2><span class="pill ' + (n ? "bad" : "ok") + '">' + esc(t.date + " TBM") + "</span></header>" +
+        '<p class="sub">' + esc(t.by) + " 입력 · " + when(t.at) + (cmp.skipped.length ? " · 작업범위에 등록하지 않아 대조하지 않은 항목 " + cmp.skipped.length + "개" : "") + " · 착수 여부는 책임자가 결정합니다.</p>" +
+        compareHtml(cmp) + (n ? '<div class="actions"><button type="button" class="primary" data-go="change">변경 요청 작성</button><button type="button" data-go="alerts">관리감독자 알림 확인</button></div>' : "") + "</article>";
+    }
+    $("#tbmList").innerHTML = db.tbms.length ? table(["입력 시각", "작업범위", "작업 일시", "구역", "작업 항목", "입력자", "제출 당시 결과"], db.tbms.slice().reverse().map(function (x) {
+      return "<tr><td>" + when(x.at) + "</td><td>" + esc(ref(proc(x.processId))) + "</td><td>" + esc(x.date + " " + x.start + "~" + x.end) + "</td><td>" + esc(x.zone) + "</td><td>" + esc(x.items) + "</td><td>" + esc(x.by) +
+        '</td><td><span class="pill ' + (x.outCount ? "bad" : "ok") + '">' + (x.outCount ? "이탈 " + x.outCount + "건" : "범위 안") + "</span></td></tr>";
+    })) : empty("제출한 TBM이 없습니다.");
+  }
+
+  function diffTable(before, after) {
+    var diff = F.scopeDiff(db, before, after);
+    return diff.length ? table(["변경 항목", "현재 허용 범위", "요청하는 범위"], diff.map(function (d) {
+      return "<tr><td><b>" + esc(d.label) + "</b></td><td>" + esc(d.before) + "</td><td><b>" + esc(d.after) + "</b></td></tr>";
+    })) : empty("작업범위 항목을 바꿔서 해결할 수 있는 차이가 없습니다. TBM 또는 작업자 자격을 확인하세요.");
+  }
+
+  var CHANGE_PILL = { "요청": "info", "승인": "ok", "반려": "bad" };
+  function renderChange() {
+    var drafts = activeProcesses().map(function (p) {
+      var t = F.latestTbm(db, p.id);
+      return t && !pendingChange(p.id) && F.compareScope(db, p, t).deviations.length ? { p: p, t: t } : null;
+    }).filter(Boolean);
+    var typed = {};
+    $$("[data-view=change] input[data-key]").forEach(function (i) { typed[i.dataset.key] = i.value; });
+    $("#changeNew").innerHTML = drafts.length ? drafts.map(function (x) {
+      var proposal = F.proposeChange(db, x.p, x.t);
+      return '<article class="card verdict review"><header><h2>' + esc(x.p.name) + ' · 변경 요청 작성</h2><span class="pill warn">아직 보내지 않음</span></header>' +
+        '<p class="sub">' + esc(x.t.date) + " TBM을 기준으로 필요한 변경 내용을 정리했습니다. 승인 전에는 작업범위가 바뀌지 않습니다.</p>" +
+        diffTable(x.p, Object.assign({}, x.p, proposal.after)) +
+        '<div class="grid req"><label>요청자 이름 *<input data-key="who-' + x.p.id + '"></label><label>변경 사유 *<input data-key="why-' + x.p.id + '"></label></div>' +
+        (F.scopeDiff(db, x.p, Object.assign({}, x.p, proposal.after)).length ? '<div class="actions"><button type="button" class="primary" data-act="change-send" data-id="' + x.p.id + '">관리감독자에게 변경 요청</button></div>' : "") + "</article>";
+    }).join("") : "";
+    $("#changeList").innerHTML = db.changes.length ? db.changes.slice().reverse().map(function (c) {
+      var p = proc(c.processId);
+      var base = Object.assign({}, p || {}, c.before), next = Object.assign({}, p || {}, c.after);
+      var html = '<article class="change-item"><header><b>' + esc(c.no) + "</b> " + esc(p ? p.name : "(삭제된 공정)") + ' <span class="pill ' + CHANGE_PILL[c.status] + '">' + c.status + (c.resumedAt ? " · 작업 재개" : "") + "</span></header>" +
+        dl([["요청", c.by + " · " + when(c.at)], ["사유", c.reason]].concat(c.decidedBy ? [["처리", c.decidedBy + " · " + when(c.decidedAt) + (c.rejectReason ? " · " + c.rejectReason : "")]] : [], c.resumedBy ? [["작업 재개", c.resumedBy + " · " + when(c.resumedAt)]] : [])) +
+        diffTable(base, next);
+      if (c.status === "요청") {
+        var blocker = F.changeBlocker(db, c);
+        html += (blocker ? '<div class="result bad">지금은 승인할 수 없습니다. ' + esc(blocker) + "</div>" : "") +
+          '<div class="grid req"><label>승인·반려하는 책임자 이름 *<input data-key="decider-' + c.id + '"></label><label>반려 사유<input data-key="reject-' + c.id + '"></label></div>' +
+          '<div class="actions"><button type="button" class="primary" data-act="change-approve" data-id="' + c.id + '"' + (blocker ? " disabled" : "") + '>변경 승인</button><button type="button" class="danger" data-act="change-reject" data-id="' + c.id + '">반려</button></div>';
+      } else if (c.status === "승인" && !c.resumedAt && p && !p.closed) {
+        html += '<div class="result">작업범위에 반영했습니다. 전자작업허가서는 기존 절차로 갱신하세요. 작업 재개는 아래에서 따로 기록합니다.</div>' +
+          '<div class="grid req"><label>현장을 확인한 책임자 이름 *<input data-key="resume-' + c.id + '"></label></div><div class="actions"><button type="button" class="primary" data-act="change-resume" data-id="' + c.id + '">현장 확인 후 작업 재개</button></div>';
+      }
+      return html + "</article>";
+    }).join("") : empty("보낸 변경 요청이 없습니다.");
+    $$("[data-view=change] input[data-key]").forEach(function (i) { if (typed[i.dataset.key]) i.value = typed[i.dataset.key]; });
+  }
+  function entry(key, message) {
+    var el = $('[data-view=change] input[data-key="' + key + '"]'), v = el ? el.value.trim() : "";
+    if (!v) { if (el) { el.classList.add("invalid"); el.focus(); } toast(message); }
+    return v;
+  }
+
+  function renderAlerts() {
+    var who = $("#alertWho"), chosen = who.value;
+    var list = db.events.map(function (e) { return F.supervisorOf(db, e); }).concat(db.processes.map(function (p) { return p.supervisor || p.manager; }))
+      .filter(function (v, i, all) { return v && all.indexOf(v) === i; });
+    who.innerHTML = options(list.map(function (v) { return [v, v]; }), "전체 관리감독자");
+    who.value = chosen; if (who.selectedIndex < 0) who.selectedIndex = 0;
+    var evs = db.events.filter(function (e) { return !who.value || F.supervisorOf(db, e) === who.value; }).reverse();
+    var waiting = evs.filter(function (e) { return !e.ackAt && !e.resolvedBy; }).length;
+    $("#alertCount").textContent = "확인 필요 " + waiting + "건 · 전체 " + evs.length + "건";
+    $("#alertList").innerHTML = evs.length ? evs.map(function (e) {
+      var p = e.processId && proc(e.processId), open = !e.ackAt && !e.resolvedBy;
+      return '<article class="alert-item' + (open ? " open" : "") + '"><header><b>' + esc(e.zone) + (p ? " · " + esc(p.name) : "") + "</b><time>" + when(e.at) + "</time></header><p>" + esc(e.text) + "</p><small>받는 사람: " + esc(F.supervisorOf(db, e) || "지정된 관리감독자 없음") +
+        (e.basis ? " · 근거: " + esc(e.basis) : "") + "</small><footer>" + '<span class="pill ' + (e.resolvedBy ? "ok" : e.active ? "bad" : "warn") + '">' + (e.resolvedBy ? esc(e.resolvedBy) + " 처리" : e.active ? "발생 중" : "현재 해소 · 기록 유지") + "</span>" +
+        (e.ackAt ? "<span>확인 " + esc(e.ackBy) + " · " + when(e.ackAt) + "</span>" : open ? '<button type="button" class="primary" data-act="ack" data-id="' + e.id + '">알림 확인</button>' : "") + "</footer></article>";
+    }).join("") : empty("받은 알림이 없습니다.");
+    renderNotifyButton();
+  }
+  function renderNotifyButton() {
+    var b = $("#notifyBtn"), state = window.Notification ? Notification.permission : "unsupported";
+    b.disabled = state !== "default";
+    b.textContent = state === "granted" ? "브라우저 알림 켜짐" : state === "denied" ? "브라우저 알림 차단됨" : state === "unsupported" ? "브라우저 알림 미지원" : "브라우저 알림 켜기";
+  }
+  var seenEvents = {};
+  db.events.forEach(function (e) { seenEvents[e.id + "|" + e.at] = true; });
+  /* new alerts since the last look; shows a system notification only if the person turned it on */
+  function notifyNew() {
+    var fresh = db.events.filter(function (e) { return !seenEvents[e.id + "|" + e.at]; });
+    fresh.forEach(function (e) { seenEvents[e.id + "|" + e.at] = true; });
+    if (!fresh.length || !window.Notification || Notification.permission !== "granted") return fresh;
+    try { new Notification("KEYSTONE 알림 " + fresh.length + "건", { body: fresh[0].zone + " · " + fresh[0].text, tag: "ks-" + fresh[0].id }); } catch (e) { /* some mobile browsers only allow service-worker notifications */ }
+    return fresh;
+  }
+
+  function renderTrail() {
+    var sel = $("#trailRef"), chosen = sel.value;
+    var refs = db.history.map(function (h) { return h.permitNo; }).filter(function (v, i, all) { return all.indexOf(v) === i; });
+    sel.innerHTML = options(refs.map(function (v) { return [v, v]; }), "전체 번호");
+    sel.value = chosen; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+    var rows = db.history.filter(function (h) { return !sel.value || h.permitNo === sel.value; }).slice().reverse();
+    $("#trailList").innerHTML = rows.length ? table(["시각", "번호", "처리", "처리자", "내용"], rows.map(function (h) {
+      return "<tr><td>" + when(h.at) + "</td><td>" + esc(h.permitNo) + "</td><td><b>" + esc(h.action) + "</b></td><td>" + esc(h.by) + "</td><td>" + esc(h.note) + "</td></tr>";
+    })) : empty("기록된 이력이 없습니다.");
+  }
+
+  var SCOPE_ACT = {
+    "ack": function (id) {
+      var input = $("#ackName"), by = input.value.trim();
+      if (!by) { input.classList.add("invalid"); input.focus(); return toast("확인하는 관리감독자 이름을 먼저 입력하세요."); }
+      input.classList.remove("invalid");
+      var e = F.byId(db.events, id); if (!e) return;
+      e.ackBy = by; e.ackAt = Date.now();
+      trail(ref(e.processId && proc(e.processId)), "알림 확인", by, e.zone + " · " + e.text);
+      commit("알림 확인을 기록했습니다.");
+    },
+    "change-send": function (pid) {
+      var p = proc(pid), t = F.latestTbm(db, pid);
+      var by = entry("who-" + pid, "요청자 이름을 입력하세요."); if (!by) return;
+      var why = entry("why-" + pid, "변경 사유를 입력하세요."); if (!why) return;
+      var count = db.changes.filter(function (c) { return c.processId === pid; }).length + 1;
+      var c = Object.assign({ id: F.uid(db, "C"), no: ref(p) + "-C" + count, processId: pid, tbmId: t.id, status: "요청", by: by, reason: why, at: Date.now() }, F.proposeChange(db, p, t));
+      db.changes.push(c);
+      trail(c.no, "작업범위 변경 요청", by, why + " / " + F.diffText(F.scopeDiff(db, p, Object.assign({}, p, c.after))));
+      commit("변경 요청을 보냈습니다. 승인 전까지 작업범위는 그대로입니다.");
+    },
+    "change-approve": function (id) {
+      var c = F.byId(db.changes, id), by = entry("decider-" + id, "승인하는 책임자 이름을 입력하세요."); if (!by) return;
+      var blocker = F.changeBlocker(db, c); if (blocker) return toast("승인할 수 없습니다. " + blocker);
+      var p = proc(c.processId), old = Object.assign({}, p);
+      Object.assign(p, JSON.parse(JSON.stringify(c.after)));
+      p.changeHold = true;
+      var draft = permitsOf(p.id).filter(function (k) { return k.kind === "work" && (k.status === "작성" || k.status === "반려"); })[0];
+      if (draft) { draft.fields = buildPermit(p, "work").fields; draft.reviewed = false; }
+      c.status = "승인"; c.decidedBy = by; c.decidedAt = Date.now();
+      trail(c.no, "작업범위 변경 승인", by, F.diffText(F.scopeDiff(db, old, p)));
+      commit("변경을 승인했습니다. 작업 재개는 현장 확인 후 따로 기록합니다.");
+    },
+    "change-reject": function (id) {
+      var c = F.byId(db.changes, id), by = entry("decider-" + id, "반려하는 책임자 이름을 입력하세요."); if (!by) return;
+      var why = entry("reject-" + id, "반려 사유를 입력하세요."); if (!why) return;
+      c.status = "반려"; c.decidedBy = by; c.decidedAt = Date.now(); c.rejectReason = why;
+      trail(c.no, "작업범위 변경 반려", by, why);
+      commit("반려했습니다. 작업범위는 바뀌지 않았습니다.");
+    },
+    "change-resume": function (id) {
+      var c = F.byId(db.changes, id), p = proc(c.processId);
+      var by = entry("resume-" + id, "현장을 확인한 책임자 이름을 입력하세요."); if (!by) return;
+      var still = F.currentConditions(db, Date.now()).filter(function (x) { return x.processId === p.id && ["scope", "h2s", "lel", "co", "o2low", "o2high", "temp"].indexOf(x.type) >= 0; });
+      if (still.length) return toast("재개할 수 없습니다. " + still[0].text);
+      runScan(false);
+      db.events.forEach(function (e) {
+        if (e.processId === p.id && !e.active && !e.resolvedBy && ["scope", "zone", "unauthorized", "overtime"].indexOf(e.type) >= 0) e.resolvedBy = c.no;
+      });
+      p.changeHold = false; c.resumedBy = by; c.resumedAt = Date.now();
+      trail(c.no, "변경 후 작업 재개 확인", by, p.zone);
+      commit("작업 재개를 기록했습니다.");
+    }
+  };
+
+  $("#tbmForm [name=processId]").addEventListener("change", renderTbm);
+  $("#tbmForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, r = read(f), d = r.data, errs = [];
+    d.workerIds = checked($("#tbmWorkers"));
+    $("#tbmWorkers").classList.toggle("invalid", !d.workerIds.length);
+    if (r.missing.length) errs.push("필수 항목을 입력하세요: " + r.missing.join(", "));
+    if (!d.workerIds.length) errs.push("오늘 투입하는 작업자를 선택하세요.");
+    if (d.start && d.end && d.end <= d.start) errs.push("종료 시각은 시작 시각보다 뒤여야 합니다.");
+    if (errs.length) return fail(f, errs);
+    ok(f);
+    var p = proc(d.processId);
+    d.id = F.uid(db, "B"); d.at = Date.now();
+    var cmp = F.compareScope(db, p, d);
+    d.outCount = cmp.deviations.length;
+    db.tbms.push(d);
+    trail(ref(p), "TBM 제출 · " + (d.outCount ? "범위 이탈 " + d.outCount + "건" : "범위 안"), d.by, d.outCount ? cmp.deviations.map(function (x) { return x.label + ": " + (x.note || x.actual); }).join(" / ") : d.items);
+    ["items", "content"].forEach(function (k) { f.elements[k].value = ""; });
+    $$("#tbmWorkers input").forEach(function (i) { i.checked = false; });
+    ["date", "start", "end", "zone", "workType"].forEach(function (k) { f.elements[k].value = ""; });
+    commit("TBM을 대조했습니다.");
+    $("#tbmResult").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#alertWho").addEventListener("change", renderAlerts);
+  $("#trailRef").addEventListener("change", renderTrail);
+  $("#notifyBtn").addEventListener("click", function () {
+    if (window.Notification) Notification.requestPermission().then(renderNotifyButton);
+  });
+  $("#alertWindow").addEventListener("click", function () { window.open("./field.html#alerts", "ks-alerts", "width=460,height=820"); });
+
   /* ── counts, banner, CAD ───────────────────────────────── */
   function renderChrome() {
     var alarms = liveEvents();
     var counts = {
       workers: db.workers.length, processes: db.processes.length, requirements: db.requirements.length, alarms: alarms.length, logs: db.logs.length,
-      needs: db.processes.filter(stopped).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
+      needs: db.processes.filter(stopped).length, changes: db.changes.filter(function (c) { return c.status === "요청"; }).length, unread: F.pendingAlerts(db).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
     };
     $$("[data-count]").forEach(function (e) { e.textContent = counts[e.dataset.count] || ""; });
     var b = $("#banner"), last = alarms[alarms.length - 1];
-    b.hidden = !last || current === "monitor";
+    b.hidden = !last || current === "monitor" || current === "alerts" || current === "tbm";
     if (last) { $("b", b).textContent = last.zone + " 이상 감지" + (alarms.length > 1 ? " 외 " + (alarms.length - 1) + "건" : ""); $("span", b).textContent = last.text; }
     C.update(zoneModels());
     C.setPeople(people(current !== "camera"));
@@ -455,6 +685,7 @@
     workers: renderWorkers,
     process: function () { workerChecks($("#processWorkers")); renderProcesses(); renderHints(); },
     client: renderRequirements,
+    tbm: renderTbm, change: renderChange, alerts: renderAlerts, trail: renderTrail,
     monitor: renderMonitor,
     record: renderRecordSide,
     judge: function () { renderJudge(); },
@@ -467,6 +698,7 @@
     var r = F.scan(db, Date.now());
     if (r.changed) save();
     if (r.fresh.length && announce !== false) toast("이상 감지: " + r.fresh[r.fresh.length - 1].text);
+    if (r.fresh.length) notifyNew();
     return r;
   }
   function commit(message) { var r = runScan(); save(); refresh(); if (message && !r.fresh.length) toast(message); }
@@ -554,7 +786,11 @@
     if (errs.length) return fail(f, errs);
     var saved;
     if (d.id) {
-      saved = proc(d.id); Object.assign(saved, d);
+      saved = proc(d.id);
+      var old = Object.assign({}, saved);
+      Object.assign(saved, d);
+      var edits = F.scopeDiff(db, old, saved);
+      if (edits.length) trail(ref(saved), "작업범위·공정 수정", "현장 화면 입력", F.diffText(edits));
       var draft = permitsOf(saved.id).filter(function (k) { return k.kind === "work" && (k.status === "작성" || k.status === "반려"); })[0];
       if (draft) { var nk = buildPermit(saved, "work"); draft.fields = nk.fields; draft.reviewed = false; }
     } else {
@@ -563,6 +799,7 @@
       db.processes.push(d); saved = d;
       var k = buildPermit(d, "work"); db.permits.push(k);
       F.addHistory(db, k.no, "작업허가서 초안 작성", d.manager, d.name, Date.now());
+      trail(ref(d), "작업범위 등록", "현장 화면 입력", [d.zone, d.workType, d.includes && "허용: " + d.includes, d.excludes && "제외: " + d.excludes].filter(Boolean).join(" / "));
     }
     resetForm(f); $$("#processWorkers input").forEach(function (i) { i.checked = false; });
     commit("공정을 저장했습니다. 작업허가서는 7단계에서 검토 후 전달합니다.");
@@ -582,6 +819,7 @@
     if (c && c.kind !== "flag" && !d.value) errs.push("기준값을 입력하세요.");
     if (errs.length) return fail(f, errs);
     if (c.kind === "flag") d.value = "";
+    trail("원청 요건", d.id ? "원청 요건 수정" : "원청 요건 등록", "현장 화면 입력", d.client + " [" + d.category + "] " + c.name + (d.value ? " " + d.value : "") + " — " + d.note);
     if (d.id) Object.assign(F.byId(db.requirements, d.id), d); else { d.id = F.uid(db, "R"); db.requirements.push(d); }
     var client = d.client; resetForm(f); f.elements.client.value = client; reqValueMode();
     commit("원청 요건을 저장했습니다.");
@@ -803,16 +1041,19 @@
       fillForm($("#processForm"), Object.assign({}, p, p.limits));
       workerChecks($("#processWorkers"), p.workerIds); renderHints();
     },
-    "close-process": function (id) { if (confirm("공정을 종료할까요? 감시 대상에서 제외됩니다.")) { proc(id).closed = true; commit("공정을 종료했습니다."); } },
+    "close-process": function (id) { if (confirm("공정을 종료할까요? 감시 대상에서 제외됩니다.")) { proc(id).closed = true; trail(ref(proc(id)), "공정 종료", "현장 화면 입력", proc(id).name); commit("공정을 종료했습니다."); } },
     "del-process": function (id) {
-      if (!confirm("공정과 연결된 허가서·감지 기록을 삭제할까요?")) return;
+      if (!confirm("공정과 연결된 허가서·감지 기록·TBM·변경 요청을 삭제할까요? 변경 이력은 남습니다.")) return;
+      trail(ref(proc(id)), "공정 삭제", "현장 화면 입력", proc(id).name);
+      db.tbms = db.tbms.filter(function (x) { return x.processId !== id; });
+      db.changes = db.changes.filter(function (x) { return x.processId !== id; });
       db.processes = db.processes.filter(function (p) { return p.id !== id; });
       db.permits = db.permits.filter(function (k) { return k.processId !== id; });
       db.events = db.events.filter(function (e) { return e.processId !== id; });
       commit("삭제했습니다.");
     },
     "edit-req": function (id) { var f = $("#reqForm"), r = F.byId(db.requirements, id); f.elements.criterion.value = r.criterion; reqValueMode(); fillForm(f, r); },
-    "del-req": function (id) { if (confirm("이 요건을 삭제할까요?")) { db.requirements = db.requirements.filter(function (r) { return r.id !== id; }); commit("삭제했습니다."); } },
+    "del-req": function (id) { if (confirm("이 요건을 삭제할까요?")) { var gone = F.byId(db.requirements, id); trail("원청 요건", "원청 요건 삭제", "현장 화면 입력", gone.client + " — " + gone.note); db.requirements = db.requirements.filter(function (r) { return r.id !== id; }); commit("삭제했습니다."); } },
     "vtag": function (id, el) { doTag(el.dataset.card, "화면 태그(시연)"); },
     "pick-zone": function (id, el) { pickZone(el.dataset.zone); },
     "cam-zone": function (id, el) { camWorker = null; viewingDoc = null; camZone = el.dataset.zone; renderCamera(true); },
@@ -843,8 +1084,8 @@
     "resume": function (id) {
       var k = F.byId(db.permits, id), p = proc(k.processId), n = who(id); if (!n) return;
       var evs = db.events.filter(function (e) { return e.processId === p.id && !e.resolvedBy; });
-      var still = F.currentConditions(db, Date.now()).filter(function (c) { return c.processId === p.id && ["h2s", "lel", "co", "o2low", "o2high", "temp"].indexOf(c.type) >= 0; });
-      if (still.length) return toast("재개할 수 없습니다. 기준을 벗어난 측정값이 남아 있습니다: " + still[0].text);
+      var still = F.currentConditions(db, Date.now()).filter(function (c) { return c.processId === p.id && ["scope", "h2s", "lel", "co", "o2low", "o2high", "temp"].indexOf(c.type) >= 0; });
+      if (still.length) return toast("재개할 수 없습니다. 해결되지 않은 이탈이 있습니다: " + still[0].text);
       var trial = Object.assign({}, p, { measures: k.fields.measures });
       var gaps = F.permitGaps(db, trial);
       if (gaps.length) return toast("재개할 수 없습니다. 원청 허가 요건 미충족: " + gaps[0].text);
@@ -858,7 +1099,7 @@
   document.addEventListener("click", function (e) {
     var step = e.target.closest("[data-step]"); if (step) return go(step.dataset.step);
     var jump = e.target.closest("[data-go]"); if (jump) return go(jump.dataset.go);
-    var a = e.target.closest("[data-act]"); if (a) ACT[a.dataset.act](a.dataset.id, a);
+    var a = e.target.closest("[data-act]"); if (a) (ACT[a.dataset.act] || SCOPE_ACT[a.dataset.act])(a.dataset.id, a);
   });
 
   function pickZone(zone) {
@@ -908,18 +1149,18 @@
     var file = e.target.files[0]; e.target.value = ""; if (!file) return;
     file.text().then(function (t) {
       var d = JSON.parse(t), base = F.emptyDB();
-      d.shots = d.shots || []; d.docs = d.docs || [];
+      d.shots = d.shots || []; d.docs = d.docs || []; d.tbms = d.tbms || []; d.changes = d.changes || [];
       if (!Object.keys(base).every(function (k) { return k === "seq" ? typeof d[k] === "number" : Array.isArray(d[k]); })) throw new Error("shape");
       /* ids are written into attributes, so only accept the shape this app generates */
       var pictures = d.workers.map(function (w) { return w.avatar; }).concat(d.shots.map(function (x) { return x.img; }), [].concat.apply([], d.docs.map(function (x) { return (x.shots || []).map(function (y) { return y.img; }); })));
       if (!pictures.every(function (v) { return !v || safeImage(v); })) throw new Error("image");
-      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs"].forEach(function (k) {
+      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs", "tbms", "changes"].forEach(function (k) {
         if (!d[k].every(function (x) { return x && /^[A-Z]\d+$/.test(x.id); })) throw new Error("id");
       });
       if (!d.readings.every(function (x) { return typeof x.value === "number" && F.METRICS[x.metric]; })) throw new Error("reading");
       if (!d.requirements.every(function (x) { return F.CRITERIA[x.criterion]; })) throw new Error("criterion");
       if (!confirm("지금 데이터를 가져온 파일로 바꿀까요?")) return;
-      db = d; editingPermit = null; save(); go(current); toast("데이터를 가져왔습니다.");
+      db = d; d.events.forEach(function (x) { seenEvents[x.id + "|" + x.at] = true; }); editingPermit = null; save(); go(current); toast("데이터를 가져왔습니다.");
     }).catch(function () { toast("이 파일은 현장 업무 데이터가 아닙니다."); });
   });
   $("#resetBtn").addEventListener("click", function () {
@@ -927,7 +1168,12 @@
     db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go("workers"); toast("모두 삭제했습니다.");
   });
 
-  window.addEventListener("storage", function (e) { if (e.key === F.KEY) { db = F.load(); refresh(); } });
+  window.addEventListener("storage", function (e) {
+    if (e.key !== F.KEY) return;
+    db = F.load(); refresh();
+    var fresh = notifyNew();
+    if (fresh.length) toast("새 알림: " + fresh[fresh.length - 1].text);
+  });
   window.addEventListener("pagehide", stopCamera);
 
   initSelects();
@@ -939,6 +1185,6 @@
   /* time-based conditions (permit overrun) need a periodic check; only redraw read-only views */
   setInterval(function () {
     var r = runScan(true);
-    if (r.changed) { if (current === "monitor") renderMonitor(); if (current === "camera") renderCamera(false); if (current === "judge") renderJudge(); renderChrome(); }
+    if (r.changed) { if (current === "monitor") renderMonitor(); if (current === "camera") renderCamera(false); if (current === "judge") renderJudge(); if (current === "alerts") renderAlerts(); renderChrome(); }
   }, 5000);
 })();

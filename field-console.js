@@ -20,7 +20,7 @@
     box.innerHTML = head + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr>' +
       ["허가번호", "구분", "작업", "구역", "원청사", "작업 시간", "상태", "처리 내역"].map(function (h) { return '<th style="text-align:left;padding:7px 9px;border-bottom:1px solid #293C4B;color:#8FA8BA;font-size:11px;white-space:nowrap">' + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
       db.permits.slice().reverse().map(function (k) {
-        var last = db.history.filter(function (h) { return h.permitNo === k.no; }).slice(-1)[0];
+        var last = db.history.filter(function (h) { return !h.scope && h.permitNo === k.no; }).slice(-1)[0];
         var status = k.resumedAt ? "승인 · 작업 재개" : k.status === "작성" ? "작성 (전달 전)" : k.status === "원청 전달" ? "원청 승인 대기" : k.status;
         return "<tr>" + [
           "<b>" + esc(k.no) + "</b>", k.kind === "rework" ? "재작업" : "작업허가", esc(k.fields.title), esc(k.fields.zone), esc(k.fields.client),

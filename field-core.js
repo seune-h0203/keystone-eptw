@@ -5,7 +5,7 @@
   var KEY = "ks.field.v1";
 
   function emptyDB() {
-    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [] };
+    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [], tbms: [], changes: [] };
   }
 
   /* plant3d CAD equipment that can be assigned as a work zone */
@@ -111,6 +111,104 @@
     return Object.keys(last).map(function (k) { return last[k]; });
   }
 
+  /* ── work scope vs. the day's TBM ───────────────────────────
+     Plain matching rules (equality, time range, names, typed words). No inference:
+     an item the scope never defined is reported as "not compared", never as passed. */
+  function words(v) { return String(v || "").split(/[,\n·\/;]+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function squash(v) { return String(v || "").replace(/\s+/g, "").toLowerCase(); }
+  function union(a, b) { return a.concat(b).filter(function (v, i, all) { return all.indexOf(v) === i; }); }
+  function stamp(v) { return String(v || "").replace("T", " "); }
+  function workerNames(db, ids) { return (ids || []).map(function (i) { var w = byId(db.workers, i); return w ? w.name : "(삭제된 작업자)"; }).join(", "); }
+  function tbmSpan(t) { return { start: t.date + "T" + t.start, end: t.date + "T" + t.end }; }
+  function listed(allowed, item) { return allowed.some(function (a) { return squash(item).indexOf(squash(a)) >= 0 || squash(a).indexOf(squash(item)) >= 0; }); }
+
+  function compareScope(db, proc, tbm) {
+    var rows = [];
+    function row(code, label, allowed, actual, ok, note) { rows.push({ code: code, label: label, allowed: allowed, actual: actual, ok: ok, note: note || "" }); }
+    var span = tbmSpan(tbm), ids = tbm.workerIds || [], allowedIds = proc.workerIds || [];
+    row("zone", "작업 구역", proc.zone, tbm.zone, tbm.zone === proc.zone, tbm.zone === proc.zone ? "" : "허용 구역이 아닙니다");
+    row("workType", "작업 종류", proc.workType, tbm.workType, tbm.workType === proc.workType, tbm.workType === proc.workType ? "" : "허용 작업 종류가 아닙니다");
+    var inTime = ms(span.start) >= ms(proc.start) && ms(span.end) <= ms(proc.end);
+    row("time", "작업 시간", stamp(proc.start) + " ~ " + stamp(proc.end), stamp(span.start) + " ~ " + stamp(span.end), inTime, inTime ? "" : "허용 시간을 벗어납니다");
+    var outside = ids.filter(function (i) { return allowedIds.indexOf(i) < 0; });
+    row("workers", "투입 작업자", workerNames(db, allowedIds), workerNames(db, ids), !outside.length, outside.length ? "투입 명단에 없음: " + workerNames(db, outside) : "");
+    var max = num(proc.maxPeople);
+    row("people", "투입 인원", max === null ? "미등록" : "최대 " + max + "명", ids.length + "명", max === null ? null : ids.length <= max, max !== null && ids.length > max ? "최대 인원을 넘습니다" : "");
+    var items = words(tbm.items), inc = words(proc.includes), exc = words(proc.excludes);
+    var unknown = inc.length ? items.filter(function (it) { return !listed(inc, it); }) : [];
+    row("items", "작업 항목", inc.length ? inc.join(", ") : "미등록", items.join(", "), inc.length ? !unknown.length : null, unknown.length ? "허용 목록에 없음: " + unknown.join(", ") : "");
+    var text = squash(items.join(",") + "," + (tbm.content || ""));
+    var hit = exc.filter(function (w) { return text.indexOf(squash(w)) >= 0; });
+    row("excluded", "계약 제외 작업", exc.length ? exc.join(", ") : "미등록", hit.length ? hit.join(", ") + " 포함" : exc.length ? "해당 단어 없음" : "-", exc.length ? !hit.length : null, hit.length ? "TBM에 계약 제외 작업이 적혀 있습니다: " + hit.join(", ") : "");
+    if (reqsFor(db, { workType: tbm.workType }, "허가").some(function (r) { return r.criterion === "qualification"; })) {
+      var need = permitGaps(db, { workType: tbm.workType, measures: proc.measures, workerIds: ids }).filter(function (g) {
+        return byId(db.requirements, g.reqId).criterion === "qualification";
+      }).map(function (g) { return g.text; }).join(", ");
+      row("quals", "필수 자격·교육", "원청 허가 요건", need || "확인됨", !need, need);
+    }
+    return {
+      rows: rows,
+      deviations: rows.filter(function (r) { return r.ok === false; }),
+      skipped: rows.filter(function (r) { return r.ok === null; })
+    };
+  }
+
+  function latestTbm(db, processId) {
+    return (db.tbms || []).filter(function (t) { return t.processId === processId; }).slice(-1)[0] || null;
+  }
+
+  /* the parts of a process that make up its work scope */
+  var SCOPE_FIELDS = [
+    ["name", "공정명"], ["client", "원청사"], ["contractNo", "계약명·번호"], ["contractor", "협력업체"], ["supervisor", "관리감독자"],
+    ["workType", "작업 종류"], ["zone", "작업 구역"], ["start", "작업 시작"], ["end", "작업 종료"], ["workerIds", "투입 작업자"], ["maxPeople", "최대 인원"],
+    ["includes", "허용 작업 항목"], ["excludes", "계약 제외 작업"], ["clause", "계약 근거 문구"], ["manager", "작업 책임자"], ["content", "작업 내용"],
+    ["hazards", "위험요인"], ["measures", "안전조치"], ["limits", "감시 기준값"]
+  ];
+  function showField(db, key, v) {
+    if (key === "workerIds") return workerNames(db, v);
+    if (key === "limits") return Object.keys(v || {}).filter(function (k) { return v[k] !== ""; }).map(function (k) { return k + " " + v[k]; }).join(", ");
+    return stamp(v);
+  }
+  function scopeDiff(db, before, after) {
+    return SCOPE_FIELDS.map(function (f) {
+      var a = showField(db, f[0], before[f[0]]), b = showField(db, f[0], after[f[0]]);
+      return a === b ? null : { key: f[0], label: f[1], before: a || "(없음)", after: b || "(없음)" };
+    }).filter(Boolean);
+  }
+  function diffText(list) { return list.map(function (d) { return d.label + ": " + d.before + " → " + d.after; }).join(" / "); }
+
+  var CHANGE_KEYS = ["zone", "workType", "start", "end", "workerIds", "maxPeople", "includes", "excludes"];
+  function pickScope(o) { var r = {}; CHANGE_KEYS.forEach(function (k) { r[k] = Array.isArray(o[k]) ? o[k].slice() : (o[k] || ""); }); return r; }
+  /* the scope that would cover this TBM. It is only a request until a person approves it. */
+  function proposeChange(db, proc, tbm) {
+    var after = pickScope(proc), span = tbmSpan(tbm);
+    var cmp = compareScope(db, proc, tbm);
+    function failed(code) { return cmp.deviations.some(function (r) { return r.code === code; }); }
+    after.zone = tbm.zone;
+    after.workType = tbm.workType;
+    if (ms(span.start) < ms(proc.start)) after.start = span.start;
+    if (ms(span.end) > ms(proc.end)) after.end = span.end;
+    after.workerIds = union(after.workerIds || [], tbm.workerIds || []);
+    if (failed("people")) after.maxPeople = String(tbm.workerIds.length);
+    if (failed("items")) {
+      var inc = words(proc.includes);
+      after.includes = union(inc, words(tbm.items).filter(function (it) { return !listed(inc, it); })).join(", ");
+    }
+    if (failed("excluded")) {
+      var text = squash(tbm.items + "," + tbm.content);
+      after.excludes = words(proc.excludes).filter(function (w) { return text.indexOf(squash(w)) < 0; }).join(", ");
+    }
+    return { before: pickScope(proc), after: after };
+  }
+  /* why an approval cannot go through right now; empty string means it can */
+  function changeBlocker(db, change) {
+    var proc = byId(db.processes, change.processId);
+    if (!proc || proc.closed) return "공정이 종료되었거나 삭제되었습니다.";
+    if (JSON.stringify(pickScope(proc)) !== JSON.stringify(change.before)) return "요청 이후에 작업범위가 바뀌었습니다. 이 요청은 반려하고 다시 요청하세요.";
+    var gaps = permitGaps(db, Object.assign({}, proc, change.after));
+    return gaps.length ? "원청 허가 요건 미충족: " + gaps[0].text : "";
+  }
+
   function currentConditions(db, now) {
     var found = [];
     function add(key, type, proc, zone, text, basis, workerId) {
@@ -155,6 +253,15 @@
       }
       var other = active.filter(function (p) { return p.zone === t.zone; })[0] || null;
       add("unauthorized|" + t.id, "unauthorized", other, t.zone, w.name + " 투입 명단에 없는 작업자의 태그", "공정 등록 투입 작업자", w.id);
+    });
+
+    active.forEach(function (p) {
+      var t = latestTbm(db, p.id);
+      if (!t) return;
+      compareScope(db, p, t).deviations.forEach(function (d) {
+        add("tbm|" + t.id + "|" + d.code + "|scope", "scope", p, t.zone,
+          "TBM 범위 이탈 · " + d.label + ": " + (d.note || d.actual), "작업범위 " + (p.permitNo || p.name) + (d.code === "excluded" ? " · 제외 작업 " : " · 허용 ") + d.allowed);
+      });
     });
 
     openSessions(db).forEach(function (t) {
@@ -225,6 +332,9 @@
     return kind === "min" ? reading.value < v : reading.value > v;
   }
 
+  function pendingAlerts(db) { return db.events.filter(function (e) { return !e.ackAt && !e.resolvedBy; }); }
+  function supervisorOf(db, ev) { var p = ev.processId && byId(db.processes, ev.processId); return p ? (p.supervisor || p.manager || "") : ""; }
+
   function addHistory(db, permitNo, action, by, note, now) {
     db.history.push({ at: now, permitNo: permitNo, action: action, by: by, note: note || "" });
   }
@@ -248,8 +358,9 @@
     return Object.keys(zones).map(function (k) {
       var z = zones[k];
       var halted = z.procs.some(function (p) { return stopped(db, p); });
-      z.state = z.alarms.length || halted ? "alarm" : z.workers.length ? "work" : "idle";
-      z.title = k + (z.alarms.length ? " · 이상 " + z.alarms.length + "건" : halted ? " · 재허가 필요" : "");
+      var held = z.procs.some(function (p) { return p.changeHold; });
+      z.state = z.alarms.length || halted || held ? "alarm" : z.workers.length ? "work" : "idle";
+      z.title = k + (z.alarms.length ? " · 이상 " + z.alarms.length + "건" : halted ? " · 재허가 필요" : held ? " · 작업 재개 대기" : "");
       z.sub = z.alarms.length ? z.alarms[z.alarms.length - 1].text : z.procs.map(function (p) { return p.name; }).join(", ") || "등록 공정 없음";
       return z;
     });
@@ -357,6 +468,8 @@
 
   var api = {
     seedRoster: seedRoster,
+    words: words, compareScope: compareScope, latestTbm: latestTbm, scopeDiff: scopeDiff, diffText: diffText,
+    proposeChange: proposeChange, changeBlocker: changeBlocker, pendingAlerts: pendingAlerts, supervisorOf: supervisorOf,
     workerZone: workerZone, workDoc: workDoc,
     parseRecord: parseRecord, liveEvents: liveEvents, stopped: stopped, zoneModels: zoneModels,
     KEY: KEY, ZONES: ZONES, WORK_TYPES: WORK_TYPES, METRICS: METRICS, CRITERIA: CRITERIA,

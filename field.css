@@ -17,6 +17,23 @@ a{color:var(--g-teal-hi);text-decoration:none}
 .steps span{flex:1}
 .steps em{min-width:20px;padding:0 6px;border-radius:10px;background:var(--g-card-3);font-style:normal;font-size:11px;text-align:center}
 .steps em:empty{display:none}.steps em.hot{background:#B4232C;color:#fff}
+.step-group{margin:10px 10px 2px;font-size:11px;color:#6F8799}
+.gap-top{margin-top:12px}
+.grid.req{margin-top:12px}
+.scope-box{margin:4px 0 6px;padding:12px 14px;border:1px solid #2F5C55;border-radius:10px;background:rgba(56,169,142,.08)}
+.scope-box dl,.change-item dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:2px 10px;margin:8px 0;font-size:12px}
+.scope-box dt,.change-item dt{color:#7F98AB}.scope-box dd,.change-item dd{margin:0}
+.verdict .table-wrap{margin-top:8px}
+tr.out td{background:rgba(212,84,77,.12)}
+td small{display:block;margin-top:3px;color:#FFB0AC;font-size:11px}
+.change-item{padding:14px 0;border-bottom:1px solid #223549}
+.change-item:last-child{border-bottom:0}
+.alert-item{margin-bottom:10px;padding:14px 16px;border:var(--g-border);border-radius:12px;background:var(--g-card)}
+.alert-item.open{border-color:#D4544D;box-shadow:inset 4px 0 0 #FF4D55}
+.alert-item header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.alert-item time{font-size:12px;color:#7F98AB;font-variant-numeric:tabular-nums}
+.alert-item p{margin:7px 0 4px}.alert-item small{color:#8FD8C6;font-size:12px}
+.alert-item footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#A9BFD0}
 .data-tools{display:grid;gap:6px;margin-top:14px;padding-top:14px;border-top:var(--g-border)}
 main{min-width:0;max-width:1320px;padding:22px 24px 80px}
 h1{margin:0 0 6px;font-size:24px;letter-spacing:-.02em}
@@ -128,6 +145,7 @@ video,#docPreview{width:100%;max-height:340px;margin-top:12px;border-radius:9px;
   .layout{grid-template-columns:minmax(0,1fr)}
   .steps{position:sticky;top:58px;z-index:18;display:flex;height:auto;overflow-x:auto;padding:8px;border-right:0;border-bottom:var(--g-border)}
   .steps>button{flex:none}.steps span{white-space:nowrap}
+  .step-group{display:none}
   .data-tools{display:flex;flex:none;margin:0;padding:0 0 0 8px;border-top:0;border-left:var(--g-border)}
   main{padding:16px 12px 80px}
   .alarm-banner{top:120px}
