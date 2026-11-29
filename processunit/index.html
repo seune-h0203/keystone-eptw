@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Process Unit 3D Model</title><link rel="stylesheet" href="./styles.css"></head>
+<body>
+<script>if(location.search.includes('embed'))document.body.classList.add('embed')</script>
+<main class="viewer">
+  <canvas id="scene"></canvas><div id="labels"></div>
+  <header class="topbar"><div><span class="mark"></span><b>PROCESS UNIT</b><small>PHOTO-BASED CONCEPT MODEL</small></div><div class="stats"><span><b id="equipmentCount">0</b> EQUIPMENT</span><span><b id="meshCount">0</b> PARTS</span></div></header>
+  <section class="panel left-panel"><p class="eyebrow">3D DIGITAL MOCKUP</p><h1>정유·화학<br>공정 설비</h1><p class="desc">수직 공정탑, 작업 플랫폼, 철골 프레임과 전면 배관 헤더를 사진 비례로 재구성했습니다.</p><div class="legend"><span><i class="tower"></i>공정탑</span><span><i class="pipe"></i>배관</span><span><i class="frame"></i>철골</span></div></section>
+  <section class="panel controls"><label>표시 구역<select id="filter"><option value="all">전체 플랜트</option><option value="tower">공정탑</option><option value="pipe">배관 계통</option><option value="structure">철골 구조</option><option value="vessel">용기·펌프</option><option value="utility">후면 유틸리티</option></select></label><div class="view-buttons"><button data-view="iso" class="active">입체</button><button data-view="front">정면</button><button data-view="top">평면</button></div><button class="reset" id="reset">뷰 초기화</button></section>
+  <div class="zoom"><button id="zoomIn">+</button><button id="zoomOut">−</button></div>
+  <div class="hint">드래그 회전 · Shift+드래그 이동 · 스크롤 확대 · 설비 클릭</div>
+  <article class="info" id="info"><button id="closeInfo">×</button><small id="infoType"></small><h2 id="infoName"></h2><p id="infoText"></p></article>
+  <div class="loading" id="loading"><i></i><b>공정 모델 구성 중</b></div>
+</main>
+<script defer src="./app.bundle.js"></script>
+</body></html>

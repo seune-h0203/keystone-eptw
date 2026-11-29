@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KEYSTONE | e-PTW 통합관제</title>
+<link rel="icon" type="image/png" href="./keystone-logo.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg-primary:#060a12; --bg-secondary:#0c1119; --bg-panel:#131a24; --bg-panel2:#0f151e;
+  --bg-elevated:#182435; --bg-hover:#1a2740;
+  --border:#1c2d42; --border-soft:#141f2e; --border-active:#2a4560;
+  --text:#c8d6e5; --text-sec:#7b8fa3; --text-dim:#4a5c70;
+  --blue:#2563eb; --cyan:#0891b2;
+  --accent:#e67e22; --accent2:#d4a017;
+  --crit:#dc2626; --warn:#d97706; --info:#6b7280; --ok:#16a34a;
+  --area-active:rgba(22,163,74,.14); --area-warn:rgba(217,119,6,.22);
+  --area-crit:rgba(220,38,38,.24); --area-idle:rgba(107,114,128,.06);
+  --r:4px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:"Pretendard Variable","Pretendard",-apple-system,system-ui,sans-serif;
+  background:var(--bg-primary);color:var(--text);font-size:13px;overflow:hidden;
+  -webkit-font-smoothing:antialiased;letter-spacing:-.01em;
+}
+.mono{font-family:"JetBrains Mono","SF Mono","Cascadia Code",monospace;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";font-size:.92em;letter-spacing:-.02em}
+button{font-family:inherit;cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#223049;border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- SHELL ---------- */
+.app{display:grid;grid-template-rows:44px 1fr 26px;height:100vh}
+header.top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;background:#080d16;
+  border-bottom:1px solid var(--border);z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand .mark{width:26px;height:26px;border-radius:var(--r);background:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff}
+.brand h1{font-size:14px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#fff}
+.brand h1 strong{color:var(--accent);font-weight:800}
+.brand .sysname{color:var(--text-sec);font-size:9.5px;letter-spacing:1.5px;font-weight:600;text-transform:uppercase}
+.top-right{display:flex;align-items:center;gap:14px}
+.clock{font-size:13px;font-weight:700;color:#a0b4cc;letter-spacing:.5px;font-family:"JetBrains Mono","SF Mono",monospace}
+.clock small{color:var(--text-dim);font-weight:500;font-size:10px;margin-left:4px}
+.live-dot{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--ok);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.live-dot i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.35}}
+.bell{position:relative;width:30px;height:30px;border-radius:var(--r);background:var(--bg-panel);border:1px solid var(--border-soft);
+  display:flex;align-items:center;justify-content:center;font-size:14px}
+.bell .badge{position:absolute;top:-4px;right:-4px;background:var(--crit);color:#fff;font-size:9px;font-weight:800;
+  min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px}
+
+.body{display:grid;grid-template-columns:56px 1fr 320px;overflow:hidden}
+
+/* ---------- LEFT NAV ---------- */
+nav.side{background:#070c14;border-right:1px solid var(--border-soft);padding:8px 0;display:flex;flex-direction:column;gap:2px;align-items:center}
+.nav-item{width:42px;height:42px;border-radius:var(--r);background:transparent;border:1px solid transparent;color:var(--text-dim);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:8px;font-weight:600;transition:.12s;letter-spacing:.3px}
+.nav-item .ni{font-size:16px}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.04)}
+.nav-item.on{color:#dbe7fb;background:rgba(255,255,255,.06);border-color:var(--border)}
+.nav-sep{flex:1}
+
+/* ---------- CENTER ---------- */
+.center{overflow-y:auto;padding:10px 12px;position:relative}
+.view{display:none;animation:fade .2s}
+.view.on{display:block}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.sc{background:var(--bg-secondary);border:1px solid var(--border-soft);border-radius:var(--r);padding:10px 12px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+.sc:hover{border-color:var(--border-active);background:var(--bg-panel2)}
+.sc.active{border-color:var(--border-active);border-left:3px solid var(--accent);background:var(--bg-panel)}
+.sc .lb{font-size:10px;color:var(--text-sec);font-weight:700;display:flex;align-items:center;gap:4px;text-transform:uppercase;letter-spacing:.5px}
+.sc .v{font-size:26px;font-weight:800;margin-top:2px;line-height:1}
+.sc .ds{position:absolute;right:8px;bottom:6px;font-size:20px;opacity:.08}
+.sc.s-active .v{color:var(--ok)} .sc.s-crit .v{color:var(--crit)} .sc.s-warn .v{color:var(--warn)} .sc.s-ack .v{color:var(--accent)}
+
+.panel{background:var(--bg-secondary);border:1px solid var(--border-soft);border-radius:var(--r);overflow:hidden}
+.panel .ph{padding:8px 12px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between}
+.panel .ph h3{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.5px}
+.chip{font-size:10px;padding:2px 7px;border-radius:2px;background:var(--bg-panel);color:var(--text-sec);font-weight:600;border:1px solid var(--border-soft)}
+
+/* map */
+.map-tabs{display:flex;gap:4px;padding:8px 12px 0}
+.mt{font-size:11px;font-weight:700;padding:5px 12px;border-radius:var(--r) var(--r) 0 0;background:var(--bg-panel2);color:var(--text-dim);border:1px solid transparent;border-bottom:none;text-transform:uppercase;letter-spacing:.5px}
+.mt.on{background:var(--bg-panel);color:#dbe7fb;border-color:var(--border)}
+.floor-tabs{display:flex;gap:4px;padding:6px 12px 0}
+.ft{font-size:10px;font-weight:700;padding:4px 10px;border-radius:var(--r);background:transparent;color:var(--text-dim);border:1px solid var(--border-soft)}
+.ft.on{background:rgba(255,255,255,.06);color:#dbe7fb;border-color:var(--border)}
+.map-wrap{padding:8px 12px 12px}
+#emap{width:100%;height:auto;background:
+  linear-gradient(0deg,rgba(30,58,95,.06) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(30,58,95,.06) 1px,transparent 1px);
+  background-size:24px 24px;border:1px solid var(--border-soft);border-radius:var(--r);display:block}
+.zone-rect{transition:fill .4s;cursor:pointer}
+.zone-lbl{font-size:13px;font-weight:700;fill:#dbe7fb;pointer-events:none}
+.zone-sub{font-size:10px;fill:var(--text-dim);pointer-events:none}
+.worker{cursor:pointer}
+.worker-lbl{font-size:10px;font-weight:700;fill:#fff;pointer-events:none}
+.sensor-ic{font-size:15px;pointer-events:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--text-sec)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* event feed (right) */
+.feed-panel{background:#080d16;border-left:1px solid var(--border-soft);display:flex;flex-direction:column;overflow:hidden}
+.feed-head{padding:8px 12px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between}
+.feed-head h3{font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.5px}
+.feed-list{flex:1;overflow-y:auto;padding:6px}
+.ev{background:var(--bg-secondary);border:1px solid var(--border-soft);border-left-width:3px;border-radius:var(--r);padding:9px 11px;margin-bottom:5px;cursor:pointer;transition:.15s;animation:evin .3s}
+@keyframes evin{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.ev:hover{border-color:var(--border);background:var(--bg-panel)}
+.ev.sev-CRITICAL{border-left-color:var(--crit)} .ev.sev-WARNING{border-left-color:var(--warn)} .ev.sev-INFO{border-left-color:var(--info)}
+.ev.sev-CRITICAL.fresh{animation:pulseRed 1.2s 3}
+@keyframes pulseRed{0%,100%{background:var(--bg-secondary)}50%{background:rgba(239,68,68,.1)}}
+.ev .r1{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.sev-badge{font-size:9px;font-weight:800;padding:1px 6px;border-radius:2px;letter-spacing:.5px;text-transform:uppercase}
+.sev-badge.CRITICAL{background:rgba(239,68,68,.18);color:#fca5a5} .sev-badge.WARNING{background:rgba(245,158,11,.18);color:#fcd34d} .sev-badge.INFO{background:rgba(107,114,128,.2);color:#cbd5e1}
+.ev .tm{font-size:9px;color:var(--text-dim);font-weight:600;font-family:"JetBrains Mono",monospace}
+.ev .ti{font-size:13px;font-weight:600;color:#dbe7fb}
+.ev .mt2{font-size:10px;color:var(--text-sec);margin-top:2px;display:flex;gap:6px}
+.ev .st{font-size:9px;margin-top:4px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.st-DETECTED{color:var(--crit)} .st-ACKNOWLEDGED{color:var(--accent)} .st-RESOLVED{color:var(--ok)} .st-REAUTHORIZED{color:#a78bfa} .st-DISMISSED{color:var(--text-dim)}
+.feed-empty{text-align:center;color:var(--text-dim);padding:30px 16px;font-size:12px}
+
+/* bottom bar */
+.statusbar{display:flex;align-items:center;gap:16px;padding:0 12px;background:#070c14;border-top:1px solid var(--border-soft);font-size:10px;color:var(--text-dim);font-family:"JetBrains Mono",monospace;letter-spacing:.3px}
+.statusbar b{color:var(--text-sec);font-weight:700}
+.statusbar .sep{width:1px;height:10px;background:var(--border-soft)}
+.statusbar .right{margin-left:auto;display:flex;align-items:center;gap:5px;color:var(--ok);font-weight:600}
+
+/* permits table */
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.tbl th{text-align:left;padding:11px 14px;color:var(--text-sec);font-weight:600;font-size:12px;border-bottom:1px solid var(--border-soft);background:var(--bg-panel2)}
+table.tbl td{padding:12px 14px;border-bottom:1px solid var(--border-soft)}
+table.tbl tr{cursor:pointer;transition:.12s}
+table.tbl tbody tr:hover{background:var(--bg-panel)}
+.pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:2px;text-transform:uppercase;letter-spacing:.3px}
+.pill.ACTIVE{background:rgba(34,197,94,.16);color:#86efac} .pill.COMPLETED{background:rgba(107,114,128,.2);color:#cbd5e1}
+.pill.EXPIRED{background:rgba(245,158,11,.16);color:#fcd34d} .pill.SUSPENDED{background:rgba(239,68,68,.16);color:#fca5a5}
+.pill.DRAFT{background:rgba(120,169,255,.18);color:#bcd3ff} .pill.REJECTED{background:rgba(107,114,128,.2);color:#cbd5e1}
+tr.row-new td{background:rgba(120,169,255,.08)}
+.hist-table td.hist-time{white-space:nowrap;color:var(--text-sec)}
+.hist-table td.hist-detail{color:var(--text-sec);max-width:520px}
+.hist-action{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:var(--bg-panel2);border:1px solid var(--border-soft)}
+.hist-action.create{color:#bcd3ff;border-color:rgba(120,169,255,.4)} .hist-action.approve{color:#86efac;border-color:rgba(34,197,94,.4)}
+.hist-action.detect{color:#fcd34d;border-color:rgba(245,158,11,.4)} .hist-action.critical{color:#fca5a5;border-color:rgba(239,68,68,.45)}
+.hist-action.reauth{color:#c4b5fd;border-color:rgba(167,139,250,.5)} .hist-action.resolve{color:#86efac;border-color:rgba(34,197,94,.4)}
+.hist-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.hist-filter button{padding:4px 10px;border-radius:var(--r);border:1px solid var(--border-soft);background:var(--bg-panel2);color:var(--text-sec);font-size:11px;font-weight:600;cursor:pointer}
+.hist-filter button.on{color:#dbe7fb;border-color:var(--border-active);background:rgba(255,255,255,.06)}
+.hist-mini{margin:4px 0 8px;border:1px solid var(--border-soft);border-radius:var(--r);overflow:hidden}
+.hist-mini div{display:grid;grid-template-columns:64px 110px 1fr;gap:10px;padding:8px 12px;font-size:12px;border-bottom:1px solid var(--border-soft)}
+.hist-mini div:last-child{border-bottom:0}
+.hist-mini .mono{color:var(--text-sec)}
+
+/* demo scenario cards */
+.demo-head{margin-bottom:16px}
+.demo-head h2{font-size:20px;font-weight:800}
+.demo-head p{color:var(--text-sec);margin-top:6px;font-size:13px}
+.scn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:1300px){.scn-grid{grid-template-columns:repeat(2,1fr)}}
+.scn{background:var(--bg-secondary);border:1px solid var(--border-soft);border-radius:var(--r);padding:12px;transition:.12s;position:relative;overflow:hidden}
+.scn:hover{border-color:var(--border)}
+.scn .ic{font-size:20px;margin-bottom:6px}
+.scn h4{font-size:13px;font-weight:700}
+.scn .d{font-size:11px;color:var(--text-sec);margin:4px 0 8px;min-height:28px}
+.scn .ex{font-size:10px;color:var(--text-dim);border-top:1px solid var(--border-soft);padding-top:6px;margin-bottom:8px}
+.scn .ex b{color:var(--warn)}
+.run-btn{width:100%;padding:7px;border-radius:var(--r);border:1px solid rgba(230,126,34,.5);background:rgba(230,126,34,.12);color:var(--accent);font-weight:800;font-size:11px;transition:.12s;text-transform:uppercase;letter-spacing:.5px}
+.run-btn:hover{background:rgba(230,126,34,.2)}
+.run-btn:disabled{opacity:.3;cursor:not-allowed;filter:grayscale(1)}
+.demo-bar{display:flex;gap:8px;margin-top:12px;align-items:center}
+.btn-ghost{padding:7px 12px;border-radius:var(--r);background:var(--bg-panel);border:1px solid var(--border-soft);color:var(--text-sec);font-weight:600;font-size:11px}
+.btn-ghost:hover{border-color:var(--border)}
+.running-note{font-size:12px;color:var(--cyan);display:flex;align-items:center;gap:7px}
+.running-note i{width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:blink 1s infinite}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(3,7,16,.7);backdrop-filter:blur(4px);z-index:60;display:none;align-items:center;justify-content:center;padding:24px}
+.overlay.on{display:flex;animation:fade .2s}
+.modal{background:var(--bg-panel);border:1px solid var(--border);border-radius:6px;max-width:680px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.modal .mh{padding:12px 16px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg-secondary);z-index:2}
+.modal .mh h3{font-size:14px;font-weight:800;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.5px}
+.x{width:28px;height:28px;border-radius:var(--r);background:var(--bg-panel);border:1px solid var(--border-soft);color:var(--text-dim);font-size:14px}
+.x:hover{color:var(--text)}
+.mb{padding:14px 16px}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
+.cmp th,.cmp td{padding:10px 12px;border:1px solid var(--border-soft);text-align:left}
+.cmp th{background:var(--bg-panel2);color:var(--text-sec);font-weight:600;font-size:12px}
+.cmp .vd{font-weight:700}
+.vd.bad{color:var(--crit)} .vd.warnc{color:var(--warn)} .vd.good{color:var(--ok)}
+.sop{background:rgba(230,126,34,.06);border:1px solid rgba(230,126,34,.25);border-radius:var(--r);padding:10px 12px;margin:10px 0}
+.sop .k{font-size:10px;color:var(--accent);font-weight:700;letter-spacing:1px;margin-bottom:3px;text-transform:uppercase}
+.sop .t{font-size:12px;font-weight:600;color:var(--text)}
+.act-row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.act{padding:8px;border-radius:var(--r);border:1px solid var(--border-soft);background:var(--bg-panel);color:var(--text-sec);font-weight:700;font-size:11px;transition:.12s;text-align:center;text-transform:uppercase;letter-spacing:.3px}
+.act:hover{border-color:var(--border);background:var(--bg-panel2)}
+.act.danger{border-color:rgba(239,68,68,.4);color:#fca5a5} .act.danger:hover{background:rgba(239,68,68,.1)}
+.act.primary{border-color:rgba(230,126,34,.4);color:var(--accent)} .act.primary:hover{background:rgba(230,126,34,.1)}
+.sec-sub{font-size:12px;color:var(--text-sec);font-weight:700;margin:16px 0 8px;letter-spacing:.5px}
+
+/* toast */
+.toasts{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#120a0c;border:1px solid var(--crit);border-left-width:3px;border-radius:var(--r);padding:8px 12px;min-width:280px;
+  box-shadow:0 8px 30px rgba(239,68,68,.2);animation:tin .2s;display:flex;gap:10px;align-items:center}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.toast .ti{font-size:16px}
+.toast .tt{font-size:11px;font-weight:800;color:#fca5a5;text-transform:uppercase;letter-spacing:.3px}
+.toast .td{font-size:10px;color:var(--text-sec);margin-top:1px}
+
+/* reauth doc */
+.doc{background:#fff;color:#1a2332;border-radius:var(--r);padding:0;overflow:hidden;font-family:"Pretendard",sans-serif}
+.doc-body{padding:34px 40px}
+.doc h2{text-align:center;font-size:19px;font-weight:800;letter-spacing:2px;color:#0a2a4a;border-bottom:3px double #0a2a4a;padding-bottom:14px;margin-bottom:22px}
+.doc .sec{margin-bottom:20px}
+.doc .sec .h{font-size:13px;font-weight:800;color:#0a2a4a;background:#eef3f9;padding:7px 12px;border-left:4px solid var(--blue);margin-bottom:10px}
+.doc .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 14px;font-size:13px;padding:0 6px}
+.doc .kv .k{color:#5b6b85;font-weight:600}
+.doc table.dt{width:100%;border-collapse:collapse;font-size:12.5px;margin:0 6px}
+.doc .dt th,.doc .dt td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left}
+.doc .dt th{background:#f1f5f9;font-weight:700;color:#334155}
+.doc .sign{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:26px;font-size:13px}
+.doc .sign .row{border-top:1px solid #334155;padding-top:8px;color:#5b6b85}
+.doc-foot{background:var(--bg-panel2);padding:14px 22px;display:flex;gap:10px;justify-content:flex-end}
+.badge-i{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:5px;margin-left:8px}
+@media print{body *{visibility:hidden}.doc,.doc *{visibility:visible}.doc{position:fixed;inset:0;border-radius:0}.doc-foot{display:none}}
+.empty-hint{color:var(--text-dim);text-align:center;padding:50px;font-size:13px}
+
+/* ---------- SAFETY-ON DASHBOARD ---------- */
+.dash-top{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.dash-card{background:var(--bg-secondary);border:1px solid var(--border-soft);border-radius:var(--r);padding:10px 12px;position:relative;overflow:hidden}
+.dash-card .dc-label{font-size:9px;font-weight:700;color:var(--text-dim);letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.dash-card .dc-value{font-size:28px;font-weight:900;line-height:1.1}
+.dash-card .dc-sub{font-size:10px;color:var(--text-sec);margin-top:2px}
+.dash-card .dc-accent{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;font-size:16px}
+.dc-green .dc-value{color:var(--ok)} .dc-green .dc-accent{background:rgba(34,197,94,.12);color:var(--ok)}
+.dc-blue .dc-value{color:var(--cyan)} .dc-blue .dc-accent{background:rgba(6,182,212,.12);color:var(--cyan)}
+.dc-red .dc-value{color:var(--crit)} .dc-red .dc-accent{background:rgba(239,68,68,.12);color:var(--crit)}
+.dc-amber .dc-value{color:var(--warn)} .dc-amber .dc-accent{background:rgba(245,158,11,.12);color:var(--warn)}
+
+/* 안전 종합 지수 */
+.safety-index{background:var(--bg-secondary);border:1px solid var(--border-soft);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.si-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.si-head h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.si-score{display:flex;align-items:center;gap:10px}
+.si-score .big{font-size:32px;font-weight:900;line-height:1}
+.si-score .grade{font-size:10px;font-weight:700;padding:2px 8px;border-radius:2px}
+.grade-excellent{background:rgba(34,197,94,.14);color:#86efac}
+.grade-good{background:rgba(6,182,212,.14);color:#67e8f9}
+.grade-fair{background:rgba(245,158,11,.14);color:#fcd34d}
+.si-bars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.si-bar{text-align:center}
+.si-bar .bar-label{font-size:11px;color:var(--text-sec);font-weight:600;margin-bottom:6px}
+.si-bar .bar-track{height:6px;background:var(--bg-panel);border-radius:3px;overflow:hidden}
+.si-bar .bar-fill{height:100%;border-radius:3px;transition:width .6s}
+.si-bar .bar-val{font-size:13px;font-weight:800;margin-top:4px}
+
+/* 하단 위젯 그리드 */
+.dash-widgets{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.widget{background:var(--bg-secondary);border:1px solid var(--border-soft);border-radius:var(--r);overflow:hidden}
+.widget .wh{padding:8px 12px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;justify-content:space-between}
+.widget .wh h4{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.widget .wb{padding:10px 12px}
+
+/* 위험도 분포 */
+.risk-bars{display:flex;gap:10px;align-items:flex-end;height:100px;padding:8px 0}
+.risk-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.risk-col .bar{width:100%;border-radius:4px 4px 0 0;min-height:4px;transition:height .5s}
+.risk-col .rl{font-size:11px;color:var(--text-sec);font-weight:600}
+.risk-col .rv{font-size:14px;font-weight:800}
+
+/* 점검 캘린더 미니 */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;text-align:center}
+.cal-grid .cal-hd{color:var(--text-dim);font-weight:600;padding:4px 0}
+.cal-grid .cal-day{padding:5px 2px;border-radius:5px;font-weight:600;color:var(--text-sec);cursor:default}
+.cal-day.today{background:rgba(59,130,246,.2);color:#93c5fd;font-weight:800}
+.cal-day.done{color:var(--ok)} .cal-day.due{color:var(--warn)} .cal-day.overdue{color:var(--crit)}
+.cal-day.empty{visibility:hidden}
+
+/* 실시간 알림 */
+.alert-list{max-height:200px;overflow-y:auto}
+.al-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border-soft)}
+.al-item:last-child{border-bottom:none}
+.al-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.al-dot.urgent{background:var(--crit);box-shadow:0 0 6px var(--crit)} .al-dot.high{background:var(--warn)} .al-dot.normal{background:var(--blue)} .al-dot.low{background:var(--info)}
+.al-text{font-size:12px;font-weight:600;flex:1} .al-time{font-size:11px;color:var(--text-dim);white-space:nowrap}
+.al-grade{font-size:10px;font-weight:800;padding:2px 7px;border-radius:4px}
+.al-grade.urgent{background:rgba(239,68,68,.15);color:#fca5a5} .al-grade.high{background:rgba(245,158,11,.15);color:#fcd34d}
+.al-grade.normal{background:rgba(59,130,246,.15);color:#93c5fd} .al-grade.low{background:rgba(107,114,128,.15);color:#cbd5e1}
+
+/* 작업허가 상태 파이프라인 */
+.permit-pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pp-item{text-align:center;padding:8px 6px;border-radius:var(--r);background:var(--bg-panel);border:1px solid var(--border-soft)}
+.pp-item .pp-count{font-size:24px;font-weight:900} .pp-item .pp-label{font-size:11px;color:var(--text-sec);font-weight:600;margin-top:2px}
+.pp-item .pp-pct{font-size:11px;color:var(--text-dim)}
+
+/* 교육 이수 */
+.edu-row{display:flex;align-items:center;gap:12px;padding:6px 0}
+.edu-row .edu-label{font-size:12px;font-weight:600;width:60px;color:var(--text-sec)}
+.edu-row .edu-track{flex:1;height:8px;background:var(--bg-panel);border-radius:4px;overflow:hidden}
+.edu-row .edu-fill{height:100%;border-radius:4px}
+.edu-row .edu-val{font-size:12px;font-weight:700;width:50px;text-align:right}
+
+</style>
+<link rel="stylesheet" href="./sentinel.css">
+<link rel="stylesheet" href="./glass-console.css?v=2">
+<link rel="stylesheet" href="./glass-motion.css">
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header class="top">
+    <a class="brand" href="./" aria-label="KEYSTONE 홈">
+      <img class="mark" src="./keystone-logo.png" width="26" height="26" alt="">
+      <div>
+        <h1>KEY<strong>STONE</strong></h1>
+        <div class="sysname">e-PTW 안전작업허가 관제</div>
+      </div>
+    </a>
+    <div class="top-right">
+      <span class="demo-tag">시뮬레이션</span>
+      <div class="clock mono" id="clock">--:--:--<small id="date"></small></div>
+    </div>
+  </header>
+
+  <!-- BODY -->
+    <nav class="side" aria-label="주 메뉴"><div class="nav-caption">관제 메뉴</div>
+      <button class="nav-item on" data-view="dash"><span class="ni"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>통합 관제</span></button>
+      <button class="nav-item" data-view="twin"><span class="ni" aria-hidden="true">◇</span><span>디지털 트윈</span></button>
+      <button class="nav-item" data-view="solutions"><span class="ni" aria-hidden="true">◉</span><span>솔루션</span></button>
+      <button class="nav-item" data-view="permits"><span class="ni"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>작업허가</span></button>
+      <button class="nav-item" data-view="reauth"><span class="ni"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5m-10 6 2 2 4-4"/></svg></span><span>재허가 요청</span></button>
+      <button class="nav-item" data-view="history"><span class="ni"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>변경 이력</span></button>
+      <div class="nav-sep"></div><div class="side-note"><b>가상 여수 정유 플랜트</b><br>CDU · RFCC · NCC</div>
+      <button class="nav-item" data-view="demo"><span class="ni"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg></span><span>시나리오 데모</span></button>
+    </nav>
+
+    <!-- CENTER -->
+    <div class="center">
+      <!-- DASHBOARD -->
+
+      <section class="view on" id="view-dash">
+        <!-- SAFETY-ON 대시보드 카드 -->
+        <div class="dash-top" id="dashTop"></div>
+
+        <!-- 안전 종합 지수 -->
+        <div class="safety-index" id="safetyIndex"></div>
+
+        <!-- 이벤트 요약 카드 -->
+        <div class="summary" id="summary" aria-label="작업과 이벤트 현황"></div>
+
+        <!-- 위젯: 위험도 분포 · 점검 캘린더 · 작업허가 파이프라인 · 교육 이수 · 실시간 알림 -->
+        <div class="dash-widgets" id="dashWidgets"></div>
+
+        <section class="hero" aria-labelledby="overview-title" style="margin-bottom:16px">
+          <div class="hero-media" aria-hidden="true"></div>
+          <div class="hero-content">
+            <div class="eyebrow">KEYSTONE</div>
+            <h2 id="overview-title">현장 안전 관제</h2>
+            <p>작업허가와 현장 상태를 비교하고<br>변경을 감지해 재허가까지 이어갑니다.</p>
+            <div class="hero-actions">
+              <button class="primary-action" onclick="runScenario('complex')"><svg class="map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z"/></svg> 복합 상황 실행</button>
+              <button class="sub-action" onclick="openTwinFromMap()">3D 현장 보기</button>
+            </div>
+          </div>
+          <span class="hero-credit" id="heroCredit" hidden>가상 플랜트</span>
+        </section>
+        <div id="simProgress" role="status" hidden></div>
+        <div class="workspace">
+          <section class="panel" aria-labelledby="mapHeading">
+            <div class="map-title">
+              <div><h3 id="mapHeading"><svg class="map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg>현장 E-Map</h3><p>구역을 선택해 작업허가와 이벤트를 확인하세요.</p></div>
+              <span class="map-status" id="floorCode"></span>
+            </div>
+            <div class="map-toolbar">
+              <div class="map-tabs" id="mapTabs" aria-label="건물"></div>
+              <div class="floor-tabs" id="floorTabs" aria-label="층"></div>
+              <button class="map-layer" type="button" aria-pressed="true" onclick="toggleLayer(this,'workers')">작업자</button>
+              <button class="map-layer" type="button" aria-pressed="true" onclick="toggleLayer(this,'sensors')">센서</button>
+            </div>
+            <div class="map-wrap">
+              <svg id="emap" viewBox="0 0 820 440" preserveAspectRatio="xMidYMid meet" aria-label="층별 현장 평면도"></svg>
+              <div class="legend">
+                <span><i style="background:var(--ok)"></i>작업 중</span>
+                <span><i style="background:var(--warn)"></i>주의</span>
+                <span><i style="background:var(--crit)"></i>위험</span>
+                <span><i style="background:#64748b"></i>비활성</span>
+                <span><i style="background:var(--blue)"></i>작업자</span>
+              </div>
+            </div>
+          </section>
+          <section class="feed-panel" aria-labelledby="eventHeading">
+            <div class="feed-head">
+              <div><h3 id="eventHeading">이벤트 피드</h3><p>시뮬레이션 중 감지한 변경</p></div>
+              <span class="chip" id="feedFilter">전체</span>
+            </div>
+            <div class="feed-list" id="feedList"></div>
+          </section>
+        </div>
+      </section>
+
+<section class="view" id="view-twin">
+  <div class="page-heading"><div><h2>디지털 트윈 · CAD</h2><p>가상 플랜트의 작업 구역, 설비, 허가 상태를 확인합니다.</p></div></div>
+  <div class="twin-layout">
+    <section class="panel twin-panel" aria-label="디지털 트윈 뷰어">
+      <div class="twin-toolbar">
+        <label>건물 <select id="twinBuilding" aria-label="3D 건물"></select></label>
+        <label>층 <select id="twinFloor" aria-label="3D 층"></select></label>
+        <div class="twin-tabs" aria-label="보기 모드">
+          <button data-mode="orbit" aria-pressed="true">3D</button>
+          <button data-mode="plan" aria-pressed="false">2D 도면</button>
+          <button data-mode="walk" aria-pressed="false">1인칭</button>
+        </div>
+      </div>
+      <div class="twin-viewport twin-viewport-cad" id="twinViewport">
+        <iframe class="twin-cad-iframe" src="./plant3d/index.html" title="디지털 트윈 3D — 해안 플랜트 모델" loading="lazy"></iframe>
+        <canvas id="twinCanvas" tabindex="0" aria-label="3D 작업 도면. 좌우 화살표로 회전, 더하기와 빼기로 확대와 축소."></canvas>
+        <div class="twin-controls" aria-label="도면 조작">
+          <button id="twinZoomIn" aria-label="확대">+</button>
+          <button id="twinZoomOut" aria-label="축소">−</button>
+          <button id="twinReset" aria-label="시점 초기화">⟲</button>
+        </div>
+        <div class="walk-controls" id="walkControls" hidden>
+          <button data-walk="left" aria-label="좌회전">↶</button><button data-walk="forward" aria-label="전진">↑</button><button data-walk="back" aria-label="후진">↓</button><button data-walk="right" aria-label="우회전">↷</button>
+        </div>
+        <span id="twinHelp" class="viewer-caption">드래그로 회전 · 스크롤로 확대/축소</span>
+      </div>
+      <div class="twin-toolbar twin-footer">
+        <label><input id="twinEquipment" type="checkbox" checked> 설비</label>
+        <label><input id="twinWorkers" type="checkbox" checked> 작업자</label>
+        <label><input id="twinDimensions" type="checkbox" checked> 치수</label>
+        <div class="exports"><button class="sub-action" id="exportPlan">2D DXF</button><button class="sub-action" id="exportModel">3D DXF</button></div>
+      </div>
+    </section>
+    <aside class="panel twin-details">
+      <div class="map-title"><div><h3>작업 구역</h3><p>도면과 작업허가의 상태가 연결됩니다.</p></div></div>
+      <div id="twinZones" class="zone-list"></div>
+      <div id="twinSelection" class="selection"></div>
+    </aside>
+  </div>
+  <p class="demo-footnote">데모 도면 · 치수는 가상 설계값입니다. DXF는 밀리미터 단위로 내보냅니다.</p>
+</section>
+<section class="view" id="view-solutions">
+  <div class="page-heading"><div><h2>현장 솔루션</h2><p>가상 장치와 작업 데이터를 사용해 탐지와 대응 절차를 체험합니다.</p></div></div>
+  <div class="solutions-layout">
+    <nav id="solutionTabs" class="panel solution-tabs" aria-label="솔루션 선택"></nav>
+    <section id="solutionDetail" class="panel solution-detail"></section>
+  </div>
+</section>
+
+      <!-- PERMITS -->
+      <div class="view" id="view-permits"><div class="page-heading"><div><h2>e-PTW 작업허가</h2><p>웹에서 판단·자동입력된 허가서는 승인 대기(DRAFT)로 등록되고, 승인 후 현장 데이터와 대조됩니다.</p></div></div>
+        <div class="panel">
+          <div class="ph"><h3>작업허가 목록</h3><span class="chip" id="permitCount"></span></div>
+          <table class="tbl"><thead><tr>
+            <th>PTW 번호</th><th>작업유형</th><th>구역</th><th>협력업체</th><th>허가시간</th><th>상태</th><th>이벤트</th><th>이력</th>
+          </tr></thead><tbody id="permitRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="view" id="view-history"><div class="page-heading"><div><h2>변경 이력</h2><p>허가서 생성·승인, 불일치 감지, 조치, 재허가 요청이 시각·주체와 함께 기록됩니다. 기록은 삭제되지 않습니다.</p></div></div>
+        <div class="panel">
+          <div class="ph"><h3>e-PTW 감사 로그</h3><span class="chip" id="historyCount"></span></div>
+          <div class="hist-filter" id="historyFilter"></div>
+          <table class="tbl hist-table"><thead><tr>
+            <th>시각</th><th>PTW</th><th>행위</th><th>상세</th><th>주체</th>
+          </tr></thead><tbody id="historyRows"></tbody></table>
+        </div>
+      </div>
+
+      <!-- REAUTH -->
+      <div class="view" id="view-reauth"><div class="page-heading"><div><h2>재허가 요청</h2><p>변경된 작업 조건과 요청서 초안을 확인합니다.</p></div></div>
+        <div class="panel">
+          <div class="ph"><h3>재허가 요청</h3><span class="chip" id="reauthCount"></span></div>
+          <div id="reauthList"></div>
+        </div>
+      </div>
+
+      <!-- DEMO -->
+      <div class="view" id="view-demo">
+        <div class="demo-head">
+          <h2>시나리오 데모</h2>
+          <p>시나리오를 선택하면 현장 데이터가 순서대로 입력되고, 작업허가 조건과 다른 항목이 관제 화면에 표시됩니다.</p>
+        </div>
+        <div class="scn-grid" id="scnGrid"></div>
+        <div class="demo-bar">
+          <button class="btn-ghost" onclick="resetDemo()">데모 초기화 (웹 등록 허가서·변경 이력 포함)</button>
+          <span class="running-note" id="runNote" style="display:none"><i></i><span id="runText"></span></span>
+        </div>
+      </div>
+    </div>
+
+  <!-- STATUS BAR -->
+  <div class="statusbar">
+    <span>무재해 <b id="sbAccFree" class="mono">0</b>일</span><span class="sep"></span>
+    <span>안전지수 <b id="sbScore" class="mono">0</b></span><span class="sep"></span>
+    <span>활성 PTW <b id="sbPtw">0</b></span><span class="sep"></span>
+    <span>감지 이벤트 <b id="sbEv">0</b></span><span class="sep"></span>
+    <span>이력 <b id="sbHist">0</b></span><span class="sep"></span>
+    <span>가상 센서 <b>18</b></span><span class="sep"></span>
+    <span>가상 CCTV <b>9</b></span><span class="sep"></span>
+    <span>마지막 수신 <b class="mono" id="sbLast">--:--:--</b></span>
+    <span class="right"><span class="live-dot"><i></i></span>시뮬레이션 모드</span>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script>
+/* ============================================================
+   e-PTW 변경감지·재허가 관제 MVP (엠폴 벤치마킹)
+   - 단일 파일 데모. 백엔드 없이 프론트에서 룰 엔진까지 실행.
+   ============================================================ */
+
+/* ---------- 유틸 ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const escapeHtml = value => String(value).replace(/[&<>"']/g, char => (
+  {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]
+));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,'0');
+const hhmm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hhmmss=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+function clockTick(){const d=new Date();$('#clock').firstChild.nodeValue=hhmmss(d);
+  $('#date').textContent=` ${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`;}
+setInterval(clockTick,1000);clockTick();
+
+/* ---------- 구역/평면도 데이터 (가상 여수 정유 플랜트 공정 기준) ---------- */
+const BLDG_NAME={A:'CDU',B:'RFCC',C:'NCC'};
+const FLOOR_NAME={
+  'A-1F':'CDU-1 상압증류','A-2F':'CDU-2 감압증류','A-3F':'CDU-3 열교환기',
+  'B-1F':'RFCC-1 반응기','B-2F':'RFCC-2 분류탑','C-1F':'NCC-1 분해로'};
+const FLOORS={
+ 'A-1F':{zones:[
+   {code:'A-1F-M101',name:'D-101',sub:'상압증류탑',x:50,y:90,w:220,h:260},
+   {code:'A-1F-M102',name:'D-102',sub:'탈염기',x:300,y:90,w:220,h:260},
+   {code:'A-1F-M103',name:'D-103',sub:'원유 이송펌프',x:550,y:90,w:220,h:260}],
+   sensors:[{z:'A-1F-M102',ic:'G',x:420,y:140},{z:'A-1F-M102',ic:'V',x:470,y:140}]},
+ 'A-2F':{zones:[
+   {code:'A-2F-R201',name:'V-201',sub:'감압증류탑',x:50,y:90,w:220,h:260},
+   {code:'A-2F-R202',name:'V-202',sub:'진공시스템',x:300,y:90,w:220,h:260},
+   {code:'A-2F-R203',name:'V-203',sub:'잔사유 처리',x:550,y:90,w:220,h:260}],
+   sensors:[{z:'A-2F-R203',ic:'G',x:600,y:135},{z:'A-2F-R203',ic:'V',x:720,y:135},
+            {z:'A-2F-R203',ic:'D',x:640,y:330},{z:'A-2F-R203',ic:'L',x:700,y:300}]},
+ 'A-3F':{zones:[
+   {code:'A-3F-E301',name:'H-301',sub:'가열로',x:120,y:90,w:260,h:260},
+   {code:'A-3F-E302',name:'H-302',sub:'열교환기',x:440,y:90,w:260,h:260}],
+   sensors:[{z:'A-3F-E301',ic:'L',x:300,y:300},{z:'A-3F-E301',ic:'V',x:160,y:135}]},
+ 'B-1F':{zones:[
+   {code:'B-1F-P101',name:'R-101',sub:'라이저 반응기',x:80,y:90,w:280,h:260},
+   {code:'B-1F-P102',name:'R-102',sub:'촉매 재생탑',x:410,y:90,w:320,h:260}],
+   sensors:[{z:'B-1F-P102',ic:'G',x:470,y:135},{z:'B-1F-P102',ic:'V',x:680,y:135},{z:'B-1F-P102',ic:'T',x:470,y:310}]},
+ 'B-2F':{zones:[
+   {code:'B-2F-S201',name:'F-201',sub:'분류탑',x:80,y:90,w:300,h:260},
+   {code:'B-2F-S202',name:'F-202',sub:'가스 회수탑',x:430,y:90,w:300,h:260}],
+   sensors:[{z:'B-2F-S201',ic:'G',x:150,y:135}]},
+ 'C-1F':{zones:[
+   {code:'C-1F-W101',name:'C-101',sub:'에틸렌 분해로',x:80,y:90,w:320,h:260},
+   {code:'C-1F-W102',name:'C-102',sub:'급냉탑',x:450,y:90,w:290,h:260}],
+   sensors:[{z:'C-1F-W101',ic:'T',x:150,y:135},{z:'C-1F-W101',ic:'V',x:340,y:135}]},
+};
+const BUILDINGS={A:['A-1F','A-2F','A-3F'],B:['B-1F','B-2F'],C:['C-1F']};
+
+/* ---------- 시드: 작업허가 ---------- */
+const today=new Date();
+const atToday=(h,m)=>{const d=new Date(today);d.setHours(h,m,0,0);return d;};
+let PERMITS=[
+ {id:'p1',no:'PTW-2026-0001',status:'ACTIVE',work:'배관 용접',zone:'A-2F-R203',zname:'CDU-2 감압증류 잔사유 처리 V-203',
+  start:atToday(9,0),end:atToday(17,0),contractor:'대림산업',count:3,
+  workers:[{id:'w1',name:'김현장'},{id:'w2',name:'이안전'},{id:'w3',name:'박용접'}],
+  cond:{loto:true,gas:true,gasThr:10,fireWatch:true,ppe:['안전모','안전화','보안경','방독마스크']},by:'정관리(안전팀)'},
+ {id:'p2',no:'PTW-2026-0002',status:'ACTIVE',work:'촉매 교체',zone:'B-1F-P102',zname:'RFCC-1 촉매 재생탑 R-102',
+  start:atToday(8,0),end:atToday(16,0),contractor:'SK플랜텍',count:5,
+  workers:[{id:'w4',name:'최배관'},{id:'w5',name:'정용접'},{id:'w6',name:'강감시'},{id:'w7',name:'윤작업'},{id:'w8',name:'임설비'}],
+  cond:{loto:true,gas:true,gasThr:10,fireWatch:true,ppe:['안전모','안전화','방열장갑','방독마스크']},by:'정관리(안전팀)'},
+ {id:'p3',no:'PTW-2026-0003',status:'COMPLETED',work:'가열로 점검',zone:'A-3F-E301',zname:'CDU-3 가열로 H-301',
+  start:atToday(10,0),end:atToday(14,0),contractor:'GS EPS',count:2,
+  workers:[{id:'w9',name:'한전기'},{id:'w10',name:'서점검'}],
+  cond:{loto:true,gas:true,gasThr:10,fireWatch:false,ppe:['안전모','방열복','방독마스크']},by:'정관리(안전팀)'},
+];
+
+/* ---------- 웹(허가 판단 엔진)에서 등록된 허가서 가져오기 ---------- */
+const DRAFT_KEY='ptw.drafts', HIST_KEY='ptw.history';
+function loadStore(key){try{return JSON.parse(localStorage.getItem(key))||[];}catch{return[];}}
+function saveStore(key,v){localStorage.setItem(key,JSON.stringify(v));}
+function draftZone(d){
+  const t=`${d.location||''} ${d.text||''}`;
+  const all=Object.entries(FLOORS).flatMap(([f,fl])=>fl.zones.map(z=>({...z,floor:f})));
+  const byCode=all.find(z=>t.toUpperCase().includes(z.name));
+  if(byCode)return byCode;
+  const m=t.match(/([A-C])동\s*(\d)층/) || t.match(/(CDU|RFCC|NCC)-?(\d)/i);
+  if(m){const bk=m[1].length>1?{CDU:'A',RFCC:'B',NCC:'C'}[m[1].toUpperCase()]:m[1]; const fk=`${bk}-${m[2]}F`; if(FLOORS[fk])return {...FLOORS[fk].zones[0],floor:fk};}
+  const bySub=all.find(z=>t.includes(z.sub.replace(/\d+$/,'')));
+  return bySub||{...FLOORS['A-2F'].zones[0],floor:'A-2F'};
+}
+function permitFromDraft(d,i){
+  const z=draftZone(d);
+  const tags=d.tags||[];
+  const hot=tags.includes('HOT WORK'), confined=tags.includes('CONFINED SPACE'), electrical=tags.includes('ELECTRICAL');
+  const [b,f]=z.floor.split('-');
+  return {id:'web'+i,no:d.no,status:d.status||'DRAFT',work:(d.types||[]).map(t=>t.replace(/ 허가$/,'').replace(/\(양중\)/,'')).join(' + '),
+    zone:z.code,zname:`${b}동 ${f.replace('F','층')} ${z.sub} ${z.name}`,start:atToday(9,0),end:atToday(17,0),
+    contractor:'미지정',count:d.workers||1,workers:[],
+    cond:{loto:electrical,gas:hot||confined,gasThr:hot||confined?10:0,fireWatch:hot,ppe:['안전모','안전화'].concat(hot?['보안경','방염복']:[],electrical?['절연장갑']:[],confined?['송기마스크']:[])},
+    by:d.status==='ACTIVE'?'정관리(안전팀)':'승인 대기',draft:d,source:'web'};
+}
+loadStore(DRAFT_KEY).forEach((d,i)=>PERMITS.push(permitFromDraft(d,i)));
+function persistDraftStatus(p){
+  if(p.source!=='web')return;
+  const drafts=loadStore(DRAFT_KEY);
+  const d=drafts.find(x=>x.no===p.no);if(d){d.status=p.status;saveStore(DRAFT_KEY,drafts);}
+}
+
+/* ---------- 런타임 상태 ---------- */
+const state={
+  building:'A', floor:'A-1F', filter:'all',
+  mismatches:[],          // 감지된 불일치 이벤트
+  reauths:[],             // 재허가 요청
+  workerPos:{},           // 평면도상 작업자 위치 {wid:{zone,x,y,deviated,name}}
+  gasPpm:{},              // 구역별 가스 현재값
+  timers:[],
+  running:false,
+  history:loadStore(HIST_KEY), // 변경 이력(감사 로그) — 홈 허가서 등록 기록과 공유
+};
+let histFilter='all';
+function logHistory(action,permitNo,detail,actor='시스템',kind){
+  const entry={at:Date.now(),actor,permitNo,action,detail,kind};
+  state.history.push(entry);saveStore(HIST_KEY,state.history);
+  return entry;
+}
+function histKind(h){
+  if(h.kind)return h.kind;
+  const a=h.action||'';
+  if(a.includes('초안'))return 'create';
+  if(a.includes('승인'))return 'approve';
+  if(a.includes('CRITICAL'))return 'critical';
+  if(a.includes('감지'))return 'detect';
+  if(a.includes('재허가'))return 'reauth';
+  return 'resolve';
+}
+const fmtAt=ts=>{const d=new Date(ts);return `${pad(d.getMonth()+1)}.${pad(d.getDate())} ${hhmmss(d)}`;};
+// PTW-0001 작업자 초기 위치 (R203 내부)
+function seedWorkers(){
+  state.workerPos={
+   w1:{name:'김현장',zone:'A-2F-R203',x:600,y:230,deviated:false},
+   w2:{name:'이안전',zone:'A-2F-R203',x:660,y:260,deviated:false},
+   w3:{name:'박용접',zone:'A-2F-R203',x:700,y:220,deviated:false},
+  };
+  state.gasPpm={'A-2F-R203':8.7};
+}
+seedWorkers();
+
+/* ============================================================
+   룰 엔진 (SOP 기반) — permit + 현장데이터 → Mismatch|null
+   ============================================================ */
+const RULES={
+  // 허가 종료시간 초과
+  timeOverrun(permit,now){
+    const over=Math.round((now-permit.end)/60000);
+    if(over<=0)return null;
+    let sev='WARNING',sop='작업반장에게 연장 사유 확인, 필요 시 연장 허가';
+    if(over>60){sev='CRITICAL';sop='즉시 작업 중단, 재허가 필수';}
+    else if(over>15){sev='WARNING';sop='작업 일시중단 검토, 연장 재허가 절차 개시';}
+    return mk(permit,'TIME_OVERRUN',sev,`작업 종료시간 ${over}분 초과 (진행 중)`,[
+      ['작업 종료시간',hhmm(permit.end),`${hhmm(now)} (진행 중)`,over>60?'bad':'warnc',`${over}분 초과`],
+      ['작업 구역',permit.zone,permit.zone,'good','일치'],
+    ],sop);
+  },
+  // 허가 구역 외 작업자
+  areaDeviation(permit,worker,actualZone){
+    const sameFloor=actualZone.slice(0,4)===permit.zone.slice(0,4);
+    const sev=sameFloor?'WARNING':'CRITICAL';
+    const sop=sameFloor?'작업자 위치 확인, 의도적 이동 여부 확인':'즉시 작업 중단, 작업자 귀환 조치, 재허가 검토';
+    return mk(permit,'AREA_DEVIATION',sev,`${worker} 작업자 허가구역 이탈 (${actualZone})`,[
+      ['허가 구역',permit.zone,actualZone,'bad',sameFloor?'인접구역 이탈':'타 건물/층 이탈'],
+      ['이탈 작업자','—',worker,'warnc','확인필요'],
+    ],sop);
+  },
+  // 가스 측정 기준 초과
+  gasThreshold(permit,ppm){
+    const thr=permit.cond.gasThr||10, ratio=ppm/thr*100;
+    if(ratio<80)return null;
+    let sev,sop;
+    if(ratio>150){sev='CRITICAL';sop='즉시 대피, 가스 누출 대응 절차 가동';}
+    else if(ratio>100){sev='WARNING';sop='작업 일시중단, 환기 조치 후 재측정';}
+    else {sev='INFO';sop='측정 주기 단축, 환기 상태 확인';}
+    return mk(permit,'GAS_THRESHOLD',sev,`가스 측정값 ${ppm}ppm (기준 ${thr}ppm 대비 ${Math.round(ratio)}%)`,[
+      ['가스 기준값',`${thr}ppm 이하`,`${ppm}ppm`,sev==='CRITICAL'?'bad':sev==='WARNING'?'warnc':'warnc',`${Math.round(ratio)}%`],
+    ],sop);
+  },
+  // LOTO 미확인
+  loto(permit){
+    return mk(permit,'SAFETY_VIOLATION','CRITICAL','LOTO 미확인 상태에서 작업 진행',[
+      ['LOTO 상태','LOCKED (필수)','UNLOCKED','bad','위반'],
+    ],'즉시 작업 중단, LOTO 시행 확인 후 작업 재개');
+  },
+  // 인원 초과
+  workerCount(permit,actual){
+    if(actual<=permit.count)return null;
+    return mk(permit,'WORKER_COUNT','WARNING',`현장 인원 ${actual}명 (허가 ${permit.count}명 초과)`,[
+      ['작업 인원',`${permit.count}명`,`${actual}명`,'warnc',`${actual-permit.count}명 초과`],
+    ],'초과 인원 신원 확인, 추가 허가 필요 여부 판단');
+  },
+  // 보호구 미착용
+  ppe(permit,item){
+    return mk(permit,'SAFETY_VIOLATION','CRITICAL',`보호구 미착용 감지 (${item})`,[
+      ['필수 보호구',permit.cond.ppe.join(', '),`${item} 미착용`,'bad','위반'],
+    ],'즉시 작업 중단, 보호구 착용 확인 후 재개');
+  },
+  // 작업자 이상행동
+  workerSafety(permit,evt,worker){
+    const map={FALL:'넘어짐',NO_MOVEMENT:'장시간 무움직임',SLIP:'미끄러짐'};
+    return mk(permit,'SAFETY_VIOLATION','CRITICAL',`작업자 이상 감지: ${map[evt]||evt} (${worker})`,[
+      ['작업자 상태','정상 작업',map[evt]||evt,'bad','응급'],
+    ],'즉시 현장 확인, 응급 대응 및 119 신고 검토');
+  },
+};
+function mk(permit,type,sev,desc,evidence,sop){
+  return {id:uid(),permitId:permit.id,permitNo:permit.no,zone:permit.zone,
+    type,severity:sev,description:desc,evidence,sop,status:'DETECTED',
+    detectedAt:new Date(),ackBy:null,resolution:null};
+}
+const TYPE_KO={TIME_OVERRUN:'시간 초과',AREA_DEVIATION:'구역 이탈',GAS_THRESHOLD:'가스 기준초과',
+  SAFETY_VIOLATION:'안전 위반',WORKER_COUNT:'인원 불일치',WORK_TYPE_CHANGE:'작업유형 변경'};
+
+/* ---------- 불일치 등록 ---------- */
+function addMismatch(m){
+  // 동일 permit+type 최신화: 시간초과/가스는 갱신
+  if(['TIME_OVERRUN','GAS_THRESHOLD'].includes(m.type)){
+    const i=state.mismatches.findIndex(x=>x.permitId===m.permitId&&x.type===m.type&&x.status==='DETECTED');
+    if(i>=0){m.id=state.mismatches[i].id;state.mismatches[i]=m;}
+    else state.mismatches.unshift(m);
+  } else state.mismatches.unshift(m);
+  logHistory(m.severity==='CRITICAL'?'불일치 감지 · CRITICAL':`불일치 감지 · ${m.severity}`,m.permitNo,
+    `${TYPE_KO[m.type]} — ${m.description} / SOP: ${m.sop}`,'룰 엔진',m.severity==='CRITICAL'?'critical':'detect');
+  // 구역 상태 반영
+  if(m.severity==='CRITICAL') zoneStatus[m.zone]='crit';
+  else if(m.severity==='WARNING'&&zoneStatus[m.zone]!=='crit') zoneStatus[m.zone]='warn';
+  $('#sbLast').textContent=hhmmss(new Date());
+  if(m.severity==='CRITICAL') toast(m);
+  renderAll();
+  // 새 이벤트 강조
+  requestAnimationFrame(()=>{const el=$(`[data-ev="${m.id}"]`);if(el)el.classList.add('fresh');});
+}
+
+/* ---------- 구역 상태 계산 ---------- */
+let zoneStatus={}; // code -> 'active'|'warn'|'crit'|'idle'
+function recalcZoneBase(){
+  zoneStatus={};
+  PERMITS.forEach(p=>{if(p.status==='ACTIVE')zoneStatus[p.zone]='active';});
+  // 기존 미해결 불일치 반영
+  state.mismatches.forEach(m=>{
+    if(m.status==='DETECTED'||m.status==='ACKNOWLEDGED'){
+      if(m.severity==='CRITICAL')zoneStatus[m.zone]='crit';
+      else if(m.severity==='WARNING'&&zoneStatus[m.zone]!=='crit')zoneStatus[m.zone]='warn';
+    }
+  });
+}
+
+/* ============================================================
+   SAFETY-ON 대시보드 (엠폴 벤치마킹)
+   ============================================================ */
+const ACCIDENT_FREE_BASE=274;
+function daysFromBase(){return ACCIDENT_FREE_BASE+Math.floor((Date.now()-new Date(2026,0,1))/86400000)%30;}
+
+function renderDashTop(){
+  const accFree=daysFromBase();
+  const workers=Object.keys(state.workerPos).length;
+  const unresolved=state.mismatches.filter(m=>m.status==='DETECTED').length;
+  const accidents=0;
+  $('#dashTop').innerHTML=`
+    <div class="dash-card dc-green"><div class="dc-label">무재해 일수</div><div class="dc-value mono">${accFree}<small style="font-size:14px;font-weight:600;color:var(--text-sec)">일</small></div><div class="dc-sub">연속 무재해 지속</div><div class="dc-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="22" height="22"><path d="M12 22s7-3.5 7-10V6l-7-3-7 3v6c0 6.5 7 10 7 10Z"/></svg></div></div>
+    <div class="dash-card dc-blue"><div class="dc-label">근로자 현황</div><div class="dc-value mono">${workers+PERMITS.filter(p=>p.status==='ACTIVE').reduce((s,p)=>s+p.count,0)}<small style="font-size:14px;font-weight:600;color:var(--text-sec)">명</small></div><div class="dc-sub">금일 TBM 참석 / 명부 등록</div><div class="dc-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="22" height="22"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div></div>
+    <div class="dash-card ${unresolved?'dc-red':'dc-green'}"><div class="dc-label">위험 알림 (미조치)</div><div class="dc-value mono">${unresolved}<small style="font-size:14px;font-weight:600;color:var(--text-sec)">건</small></div><div class="dc-sub">${unresolved?'즉시 조치 필요':'모두 조치 완료'}</div><div class="dc-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="22" height="22"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div></div>
+    <div class="dash-card dc-green"><div class="dc-label">금일 사고</div><div class="dc-value mono">${accidents}<small style="font-size:14px;font-weight:600;color:var(--text-sec)">건</small></div><div class="dc-sub">안전 유지 중</div><div class="dc-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="22" height="22"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div></div>`;
+}
+
+function calcSafetyScore(){
+  const active=PERMITS.filter(p=>p.status==='ACTIVE').length;
+  const resolved=state.mismatches.filter(m=>m.status==='RESOLVED'||m.status==='DISMISSED').length;
+  const total=state.mismatches.length||1;
+  const safety=Math.min(100,80+Math.round(resolved/total*20));
+  const risk=total>0?Math.max(60,100-state.mismatches.filter(m=>m.severity==='CRITICAL').length*12):100;
+  const facility=90;const worker=active>0?81:95;const edu=68;
+  const avg=Math.round((safety+risk+facility+worker+edu)/5*10)/10;
+  return {avg,safety,risk,facility,worker,edu};
+}
+
+function renderSafetyIndex(){
+  const s=calcSafetyScore();
+  const grade=s.avg>=90?'excellent':s.avg>=75?'good':'fair';
+  const gradeKo={excellent:'우수',good:'양호',fair:'보통'}[grade];
+  const barColor={excellent:'var(--ok)',good:'var(--cyan)',fair:'var(--warn)'}[grade];
+  const items=[['안전 활동',s.safety],['위험 관리',s.risk],['시설/장비',s.facility],['근로자 참여',s.worker],['교육 이수',s.edu]];
+  $('#safetyIndex').innerHTML=`
+    <div class="si-head"><h3>안전 종합 지수</h3><div class="si-score"><span class="big mono" style="color:${barColor}">${s.avg}</span><span class="grade grade-${grade}">${gradeKo}</span></div></div>
+    <div class="si-bars">${items.map(([label,val])=>{
+      const c=val>=85?'var(--ok)':val>=70?'var(--cyan)':'var(--warn)';
+      return `<div class="si-bar"><div class="bar-label">${label}</div><div class="bar-track"><div class="bar-fill" style="width:${val}%;background:${c}"></div></div><div class="bar-val mono" style="color:${c}">${val}</div></div>`;
+    }).join('')}</div>`;
+}
+
+function renderDashWidgets(){
+  const crit=state.mismatches.filter(m=>m.severity==='CRITICAL'&&m.status!=='RESOLVED'&&m.status!=='DISMISSED').length;
+  const warn=state.mismatches.filter(m=>m.severity==='WARNING'&&m.status!=='RESOLVED'&&m.status!=='DISMISSED').length;
+  const info=state.mismatches.filter(m=>m.severity==='INFO'&&m.status!=='RESOLVED'&&m.status!=='DISMISSED').length;
+  const riskTotal=crit+warn+info||1;
+  const riskH=Math.round(crit/riskTotal*80)+10;
+  const riskM=Math.round(warn/riskTotal*80)+10;
+  const riskL=Math.round(info/riskTotal*80)+10;
+
+  const ap=PERMITS.filter(p=>p.status==='ACTIVE').length;
+  const dp=PERMITS.filter(p=>p.status==='DRAFT').length;
+  const cp=PERMITS.filter(p=>p.status==='COMPLETED').length;
+  const rp=PERMITS.filter(p=>p.status==='REJECTED'||p.status==='SUSPENDED'||p.status==='EXPIRED').length;
+  const pt=PERMITS.length||1;
+
+  const now=new Date();const y=now.getFullYear(),mo=now.getMonth();
+  const daysInMonth=new Date(y,mo+1,0).getDate();
+  const firstDay=new Date(y,mo,1).getDay();
+  const dayNames=['일','월','화','수','목','금','토'];
+  const todayDate=now.getDate();
+  const checkDone=[3,7,10,14,17,21,24];
+  const checkDue=[todayDate+1,todayDate+3].filter(d=>d<=daysInMonth);
+  const checkOverdue=[todayDate-1].filter(d=>d>0&&!checkDone.includes(d));
+  let calHtml=dayNames.map(d=>`<span class="cal-hd">${d}</span>`).join('');
+  for(let i=0;i<firstDay;i++)calHtml+='<span class="cal-day empty"></span>';
+  for(let d=1;d<=daysInMonth;d++){
+    let cls='';
+    if(d===todayDate)cls='today';
+    else if(checkDone.includes(d))cls='done';
+    else if(checkOverdue.includes(d))cls='overdue';
+    else if(checkDue.includes(d))cls='due';
+    calHtml+=`<span class="cal-day ${cls}">${d}</span>`;
+  }
+
+  const alerts=[
+    {grade:'urgent',text:'CDU-3 가열로 과열 위험 감지',time:'09:12'},
+    {grade:'high',text:'RFCC-1 촉매재생탑 압력 이상',time:'08:45'},
+    {grade:'normal',text:'NCC-1 분해로 온도 편차 감지',time:'08:30'},
+    {grade:'low',text:'탱크팜 T-401 레벨 경보',time:'08:15'},
+  ];
+  state.mismatches.filter(m=>m.status==='DETECTED').slice(0,3).forEach(m=>{
+    alerts.unshift({grade:m.severity==='CRITICAL'?'urgent':'high',text:`${TYPE_KO[m.type]} · ${m.zone}`,time:hhmmss(m.detectedAt).slice(0,5)});
+  });
+
+  $('#dashWidgets').innerHTML=`
+    <div class="widget"><div class="wh"><h4>위험도 분포</h4><span class="chip">총 ${crit+warn+info}건</span></div><div class="wb">
+      <div class="risk-bars">
+        <div class="risk-col"><div class="bar" style="height:${riskH}px;background:var(--crit)"></div><div class="rv mono" style="color:var(--crit)">${crit}</div><div class="rl">높음</div></div>
+        <div class="risk-col"><div class="bar" style="height:${riskM}px;background:var(--warn)"></div><div class="rv mono" style="color:var(--warn)">${warn}</div><div class="rl">중간</div></div>
+        <div class="risk-col"><div class="bar" style="height:${riskL}px;background:var(--info)"></div><div class="rv mono" style="color:var(--info)">${info}</div><div class="rl">낮음</div></div>
+      </div></div></div>
+    <div class="widget"><div class="wh"><h4>점검 캘린더</h4><span class="chip">${y}년 ${mo+1}월</span></div><div class="wb">
+      <div class="cal-grid">${calHtml}</div>
+      <div style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:var(--text-sec)">
+        <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--ok);margin-right:4px;vertical-align:-1px"></i>완료</span>
+        <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--warn);margin-right:4px;vertical-align:-1px"></i>예정</span>
+        <span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--crit);margin-right:4px;vertical-align:-1px"></i>지연</span>
+      </div></div></div>
+    <div class="widget"><div class="wh"><h4>작업허가 상태</h4><span class="chip">총 ${PERMITS.length}건</span></div><div class="wb">
+      <div class="permit-pipeline">
+        <div class="pp-item"><div class="pp-count mono" style="color:var(--ok)">${ap}</div><div class="pp-label">승인 완료</div><div class="pp-pct">${Math.round(ap/pt*100)}%</div></div>
+        <div class="pp-item"><div class="pp-count mono" style="color:var(--cyan)">${dp}</div><div class="pp-label">검토 중</div><div class="pp-pct">${Math.round(dp/pt*100)}%</div></div>
+        <div class="pp-item"><div class="pp-count mono" style="color:var(--text-sec)">${cp}</div><div class="pp-label">완료</div><div class="pp-pct">${Math.round(cp/pt*100)}%</div></div>
+        <div class="pp-item"><div class="pp-count mono" style="color:var(--crit)">${rp}</div><div class="pp-label">반려/취소</div><div class="pp-pct">${Math.round(rp/pt*100)}%</div></div>
+      </div></div></div>
+    <div class="widget"><div class="wh"><h4>실시간 알림</h4><span class="chip">${alerts.length}건</span></div><div class="wb">
+      <div class="alert-list">${alerts.slice(0,5).map(a=>`
+        <div class="al-item"><div class="al-dot ${a.grade}"></div><span class="al-grade ${a.grade}">${{urgent:'긴급',high:'높음',normal:'보통',low:'낮음'}[a.grade]}</span><span class="al-text">${a.text}</span><span class="al-time mono">${a.time}</span></div>`).join('')}
+      </div></div></div>
+    <div class="widget"><div class="wh"><h4>교육 이수</h4><span class="chip">총 12명</span></div><div class="wb">
+      <div class="edu-row"><span class="edu-label">이수</span><div class="edu-track"><div class="edu-fill" style="width:75%;background:var(--ok)"></div></div><span class="edu-val" style="color:var(--ok)">9명</span></div>
+      <div class="edu-row"><span class="edu-label">진행 중</span><div class="edu-track"><div class="edu-fill" style="width:17%;background:var(--cyan)"></div></div><span class="edu-val" style="color:var(--cyan)">2명</span></div>
+      <div class="edu-row"><span class="edu-label">미이수</span><div class="edu-track"><div class="edu-fill" style="width:8%;background:var(--crit)"></div></div><span class="edu-val" style="color:var(--crit)">1명</span></div>
+    </div></div>`;
+}
+
+/* ============================================================
+   렌더링
+   ============================================================ */
+function renderAll() {
+  recalcZoneBase();
+  renderDashTop();
+  renderSafetyIndex();
+  renderSummary();
+  renderDashWidgets();
+  renderMap();
+  renderFeed();
+  renderPermits();
+  renderReauth();
+  renderHistory();
+  renderStatusbar();
+  window.dispatchEvent(new Event('sentinel:update'));
+}
+
+function renderHistory(){
+  const permits=[...new Set(state.history.map(h=>h.permitNo).filter(Boolean))];
+  if(histFilter!=='all'&&!permits.includes(histFilter))histFilter='all';
+  $('#historyFilter').innerHTML=['all',...permits].map(p=>
+    `<button type="button" class="${histFilter===p?'on':''}" onclick="setHistFilter('${p}')">${p==='all'?'전체':p}</button>`).join('');
+  const rows=state.history.slice().reverse().filter(h=>histFilter==='all'||h.permitNo===histFilter);
+  $('#historyCount').textContent=`총 ${state.history.length}건`;
+  $('#historyRows').innerHTML=rows.length?rows.map(h=>{
+    const p=PERMITS.find(x=>x.no===h.permitNo);
+    return `<tr ${p?`onclick="openPermit('${p.id}')"`:''}>
+      <td class="mono hist-time">${fmtAt(h.at)}</td>
+      <td class="mono" style="font-weight:700">${escapeHtml(h.permitNo||'—')}</td>
+      <td><span class="hist-action ${histKind(h)}">${escapeHtml(h.action)}</span></td>
+      <td class="hist-detail">${escapeHtml(h.detail||'')}</td>
+      <td>${escapeHtml(h.actor||'시스템')}</td></tr>`;}).join('')
+    :`<tr><td colspan="5" class="empty-hint">기록이 없습니다. 홈의 허가 판단에서 허가서를 등록하거나 시나리오를 실행하면 기록됩니다.</td></tr>`;
+}
+function setHistFilter(p){histFilter=p;renderHistory();}
+function openHistoryFor(no){histFilter=no;showView('history');renderHistory();}
+function histRowsFor(no,limit=6){
+  const rows=state.history.filter(h=>h.permitNo===no).slice(-limit).reverse();
+  if(!rows.length)return '';
+  return `<div class="sec-sub">변경 이력 (최근 ${rows.length}건) <a href="#" onclick="event.preventDefault();closeModal();openHistoryFor('${no}')" style="color:var(--cyan);margin-left:8px;font-weight:600">전체 보기 →</a></div>
+    <div class="hist-mini">${rows.map(h=>`<div><span class="mono">${hhmmss(new Date(h.at))}</span><span class="hist-action ${histKind(h)}">${escapeHtml(h.action)}</span><span>${escapeHtml(h.detail||'')}<span style="color:var(--text-dim)"> · ${escapeHtml(h.actor||'시스템')}</span></span></div>`).join('')}</div>`;
+}
+
+function renderSummary(){
+  const active=PERMITS.filter(p=>p.status==='ACTIVE').length;
+  const crit=state.mismatches.filter(m=>m.severity==='CRITICAL'&&m.status!=='RESOLVED'&&m.status!=='DISMISSED').length;
+  const warn=state.mismatches.filter(m=>m.severity==='WARNING'&&m.status!=='RESOLVED'&&m.status!=='DISMISSED').length;
+  const un=state.mismatches.filter(m=>m.status==='DETECTED').length;
+  const cards = [
+    ['all', 's-active', '진행 중인 허가', active],
+    ['CRITICAL', 's-crit', '위험 이벤트', crit],
+    ['WARNING', 's-warn', '주의 이벤트', warn],
+    ['DETECTED', 's-ack', '미확인 이벤트', un],
+  ];
+  $('#summary').innerHTML = cards.map(([filter, style, label, count]) =>
+    `<button class="sc ${style} ${state.filter===filter?'active':''}" aria-pressed="${state.filter===filter}" onclick="setFilter('${filter}')">
+      <span class="lb"><i></i>${label}</span><span class="v mono">${count}<small>건</small></span></button>`
+  ).join('');
+}
+
+const layers = {workers: true, sensors: true};
+function toggleLayer(button, layer) {
+  layers[layer] = !layers[layer];
+  button.setAttribute('aria-pressed', layers[layer]);
+  renderMap();
+}
+
+function renderMap(){
+  $('#floorCode').textContent = state.floor;
+  // 건물 탭
+  $('#mapTabs').innerHTML=Object.keys(BUILDINGS).map(b=>
+    `<button class="mt ${state.building===b?'on':''}" onclick="setBuilding('${b}')">${BLDG_NAME[b]||b}</button>`).join('');
+  // 층 탭
+  $('#floorTabs').innerHTML=BUILDINGS[state.building].map(f=>
+    `<button class="ft ${state.floor===f?'on':''}" onclick="setFloor('${f}')">${(FLOOR_NAME[f]||f).split(' ')[0]}</button>`).join('');
+  const fl=FLOORS[state.floor]; let svg = `<defs><pattern id="facilityHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" stroke="#436786" stroke-opacity=".36"/></pattern></defs>
+    <path d="M29 76v-25h25m712 0h25v25m0 292v25h-25m-712 0H29v-25" stroke="#517496" stroke-width="1.2" fill="none"/>
+    <path d="M50 370h720M50 69h720" stroke="#3d5773" stroke-dasharray="5 6"/>
+    <text x="51" y="58" fill="#91abcb" font-family="monospace" font-size="12">YEOSU DEMO REFINERY / ${FLOOR_NAME[state.floor]||state.floor}</text>
+    <text x="765" y="387" fill="#91abcb" text-anchor="end" font-family="monospace" font-size="11">공정 연결 배관</text>`;
+  const fill={active:'var(--area-active)',warn:'var(--area-warn)',crit:'var(--area-crit)',idle:'var(--area-idle)'};
+  const stroke={active:'#4ba898',warn:'#d49559',crit:'#f4778a',idle:'#456282'};
+  fl.zones.forEach(z=>{
+    const st=zoneStatus[z.code]||'idle';
+    const crit=st==='crit';
+    svg+=`<g role="button" tabindex="0" aria-label="${z.name} ${z.sub}" onclick="zoneClick('${z.code}')" onkeydown="activateZone(event,'${z.code}')">
+      <rect class="zone-rect" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="3"
+        fill="${fill[st]}" stroke="${stroke[st]}" stroke-width="${crit?3:1.5}"
+        ${crit?'stroke-dasharray="8 4"':''}>
+        ${crit?'<animate attributeName="stroke-opacity" values="1;.3;1" dur="1s" repeatCount="indefinite"/>':''}</rect>
+      <g pointer-events="none" opacity=".65">
+        <path d="M${z.x+15} ${z.y+58}h${z.w-30}m-${z.w-30} ${z.h-85}h${z.w-30}" fill="none" stroke="${stroke[st]}" stroke-dasharray="3 4"/>
+        <rect x="${z.x+15}" y="${z.y+72}" width="30" height="${z.h-115}" fill="url(#facilityHatch)" stroke="#48647b"/>
+        <path d="M${z.x+45} ${z.y+177}h${z.w-73}v-78m-22 0h22" stroke="#48647b" stroke-width="2" fill="none"/>
+        <circle cx="${z.x+z.w/2}" cy="${z.y+130}" r="30" fill="none" stroke="#49647f"/>
+        <circle cx="${z.x+z.w/2}" cy="${z.y+130}" r="23" fill="none" stroke="#49647f" stroke-dasharray="3 3"/>
+      </g>
+      <text class="zone-lbl" x="${z.x+14}" y="${z.y+32}">${z.name}</text>
+      <text class="zone-sub" x="${z.x+14}" y="${z.y+49}">${z.sub}</text>`;
+    // 가스값 표시
+    if(state.gasPpm[z.code]!=null){
+      const thr=PERMITS.find(p=>p.zone===z.code)?.cond.gasThr||10;
+      const r=state.gasPpm[z.code]/thr*100;
+      const c=r>150?'#ef4444':r>100?'#f59e0b':r>80?'#fcd34d':'#86efac';
+      svg+=`<text x="${z.x+z.w-14}" y="${z.y+28}" text-anchor="end" font-size="12" font-weight="700" fill="${c}">💨 ${state.gasPpm[z.code]}ppm</text>`;
+    }
+    svg+=`</g>`;
+  });
+  // 센서
+  if (layers.sensors) fl.sensors.forEach(s=>{svg+=`<text class="sensor-ic" x="${s.x}" y="${s.y}" text-anchor="middle">${s.ic}</text>`;});
+  // 작업자 점 (현재 층에 있는)
+  if (layers.workers) Object.entries(state.workerPos).forEach(([wid,w])=>{
+    if(w.zone.slice(0,4)!==state.floor.slice(0,4)&&!w.deviated)return;
+    if(!onThisFloor(w))return;
+    const col=w.deviated?'#ff7486':'#8ab9ff';
+    svg+=`<g class="worker" onclick="alert('작업자: ${w.name}')">
+      ${w.deviated?`<circle cx="${w.x}" cy="${w.y}" r="16" fill="none" stroke="#ef4444" stroke-width="2"><animate attributeName="r" values="12;22;12" dur="1.2s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="1;0;1" dur="1.2s" repeatCount="indefinite"/></circle>`:''}
+      <circle cx="${w.x}" cy="${w.y}" r="8" fill="${col}" stroke="#fff" stroke-width="2"/>
+      <text class="worker-lbl" x="${w.x}" y="${w.y-13}" text-anchor="middle">${w.name}</text></g>`;
+  });
+  // 이벤트 마커 (현재 층의 미해결 불일치)
+  state.mismatches.filter(m=>m.status==='DETECTED'&&m.zone.slice(0,4)===state.floor.slice(0,4)).forEach(m=>{
+    const z=fl.zones.find(z=>z.code===m.zone);if(!z)return;
+    svg+=`<g><text x="${z.x+z.w-22}" y="${z.y+z.h-16}" font-size="12" fill="${m.severity==='CRITICAL'?'#ff4d4f':'#faad14'}" font-weight="700">${m.severity}
+      <animate attributeName="opacity" values="1;.3;1" dur="1s" repeatCount="indefinite"/></text></g>`;
+  });
+  $('#emap').innerHTML=svg;
+}
+function onThisFloor(w){
+  const fl=FLOORS[state.floor];
+  return fl.zones.some(z=>z.code===w.zone);
+}
+
+function renderFeed(){
+  let list=state.mismatches.slice().sort((a,b)=>b.detectedAt-a.detectedAt);
+  if(state.filter==='CRITICAL')list=list.filter(m=>m.severity==='CRITICAL');
+  else if(state.filter==='WARNING')list=list.filter(m=>m.severity==='WARNING');
+  else if(state.filter==='DETECTED')list=list.filter(m=>m.status==='DETECTED');
+  $('#feedFilter').textContent={all:'전체',CRITICAL:'CRITICAL',WARNING:'WARNING',DETECTED:'미확인'}[state.filter];
+  if (!list.length) {
+    const message = state.filter === 'all'
+      ? `<strong>아직 감지된 이벤트가 없습니다</strong>복합 상황을 실행해 이벤트를 확인하세요.<br><button class="sub-action" onclick="runScenario('complex')">복합 상황 실행</button>`
+      : `<strong>이 조건에 맞는 이벤트가 없습니다</strong><button class="sub-action" onclick="setFilter('all')">전체 이벤트 보기</button>`;
+    $('#feedList').innerHTML = `<div class="feed-empty"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/><circle cx="12" cy="12" r="10"/></svg>${message}</div>`;
+    return;
+  }
+  $('#feedList').innerHTML=list.map(m=>`
+    <button class="ev sev-${m.severity}" data-ev="${m.id}" onclick="openMismatch('${m.id}')">
+      <div class="r1"><span class="sev-badge ${m.severity}">${m.severity}</span><span class="tm mono">${hhmmss(m.detectedAt)}</span></div>
+      <div class="ti">${TYPE_KO[m.type]}</div>
+      <div class="mt2"><span class="mono">${m.permitNo}</span><span>· ${m.zone}</span></div>
+      <div class="st st-${m.status}">${statusKo(m.status)}</div>
+    </button>`).join('');
+}
+function statusKo(s){return {DETECTED:'● 미확인',ACKNOWLEDGED:'✓ 확인됨',RESOLVED:'✓ 조치완료',REAUTHORIZED:'↻ 재허가 진행',DISMISSED:'— 정상판단'}[s];}
+
+function renderPermits(){
+  $('#permitCount').textContent=`총 ${PERMITS.length}건`;
+  $('#permitRows').innerHTML=PERMITS.map(p=>{
+    const evc=state.mismatches.filter(m=>m.permitId===p.id&&m.status!=='DISMISSED'&&m.status!=='RESOLVED').length;
+    const hc=state.history.filter(h=>h.permitNo===p.no).length;
+    return `<tr class="${p.status==='DRAFT'?'row-new':''}" onclick="openPermit('${p.id}')">
+      <td class="mono" style="font-weight:700">${p.no}${p.source==='web'?' <span class="chip" style="margin-left:4px">웹 등록</span>':''}</td><td>${escapeHtml(p.work)}</td>
+      <td><span class="mono" style="color:var(--text-sec)">${p.zone}</span></td>
+      <td>${p.contractor}</td><td class="mono">${hhmm(p.start)}~${hhmm(p.end)}</td>
+      <td><span class="pill ${p.status}">${p.status==='DRAFT'?'승인 대기':p.status}</span></td>
+      <td>${evc?`<span style="color:var(--crit);font-weight:700">${evc}</span>`:'<span style="color:var(--text-dim)">0</span>'}</td>
+      <td>${hc?`<a href="#" onclick="event.preventDefault();event.stopPropagation();openHistoryFor('${p.no}')" style="color:var(--cyan);font-weight:700">${hc}건 →</a>`:'<span style="color:var(--text-dim)">0</span>'}</td></tr>`;
+  }).join('');
+}
+
+function renderReauth(){
+  $('#reauthCount').textContent=`총 ${state.reauths.length}건`;
+  if(!state.reauths.length){$('#reauthList').innerHTML='<div class="empty-hint">재허가 요청이 없습니다.<br>불일치 상세에서 「재허가 요청」을 실행하면 요청서가 생성됩니다.</div>';return;}
+  $('#reauthList').innerHTML='<table class="tbl"><thead><tr><th>PTW</th><th>사유</th><th>생성</th><th>상태</th><th></th></tr></thead><tbody>'+
+    state.reauths.map(r=>`<tr onclick="openReauthDoc('${r.id}')">
+      <td class="mono" style="font-weight:700">${r.permitNo}</td><td>${r.reason}</td>
+      <td class="mono">${hhmmss(r.createdAt)}</td><td><span class="pill ${r.status==='DRAFT'?'EXPIRED':'ACTIVE'}">${r.status}</span></td>
+      <td style="color:var(--cyan);font-weight:700">문서 보기 →</td></tr>`).join('')+'</tbody></table>';
+}
+
+function renderStatusbar(){
+  $('#sbAccFree').textContent=daysFromBase();
+  $('#sbScore').textContent=calcSafetyScore().avg;
+  $('#sbPtw').textContent=PERMITS.filter(p=>p.status==='ACTIVE').length;
+  $('#sbEv').textContent=state.mismatches.length;
+  $('#sbHist').textContent=state.history.length;
+}
+
+/* ============================================================
+   인터랙션
+   ============================================================ */
+function setFilter(f){state.filter=state.filter===f?'all':f;renderSummary();renderFeed();}
+function setBuilding(b){state.building=b;state.floor=BUILDINGS[b][0];renderMap();}
+function setFloor(f){state.floor=f;renderMap();}
+function activateZone(event, code) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    zoneClick(code);
+  }
+}
+function zoneClick(code){
+  const p=PERMITS.find(x=>x.zone===code);
+  const ms=state.mismatches.filter(m=>m.zone===code&&m.status!=='DISMISSED');
+  if(!p&&!ms.length){showModal(`<div class="mh"><h3>${code}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">이 구역에 등록된 작업허가와 이벤트가 없습니다.</div>`);return;}
+  let html=`<div class="mh"><h3>📍 ${code}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">`;
+  if(p){html+=`<div class="sec-sub">작업허가</div>
+    <table class="cmp"><tr><td style="width:40%">PTW</td><td class="mono">${p.no} <span class="pill ${p.status}">${p.status}</span></td></tr>
+    <tr><td>작업유형</td><td>${p.work}</td></tr><tr><td>협력업체</td><td>${p.contractor}</td></tr>
+    <tr><td>허가시간</td><td class="mono">${hhmm(p.start)}~${hhmm(p.end)}</td></tr>
+    <tr><td>작업인원</td><td>${p.count}명 (${p.workers.map(w=>w.name).join(', ')})</td></tr></table>`;}
+  if(ms.length){html+=`<div class="sec-sub">감지 이벤트 ${ms.length}건</div>`+
+    ms.map(m=>`<div class="ev sev-${m.severity}" style="margin-bottom:8px" onclick="openMismatch('${m.id}')">
+      <div class="r1"><span class="sev-badge ${m.severity}">${m.severity}</span><span class="tm mono">${hhmmss(m.detectedAt)}</span></div>
+      <div class="ti">${TYPE_KO[m.type]}</div></div>`).join('');}
+  html+='</div>';
+  showModal(html);
+}
+
+function openPermit(id){
+  const p=PERMITS.find(x=>x.id===id);
+  const ms=state.mismatches.filter(m=>m.permitId===id);
+  const cond=p.cond;
+  const condRow=(ok,label,val)=>`<tr><td style="width:45%">${label}</td><td>${val}</td><td style="width:60px;text-align:center">${ok}</td></tr>`;
+  let html=`<div class="mh"><h3>${p.no}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">
+    <table class="cmp"><tr><td style="width:40%">상태</td><td><span class="pill ${p.status}">${p.status}</span></td></tr>
+    <tr><td>작업유형 / 구역</td><td>${p.work} · <span class="mono">${p.zname}</span></td></tr>
+    <tr><td>허가시간</td><td class="mono">${hhmm(p.start)} ~ ${hhmm(p.end)}</td></tr>
+    <tr><td>협력업체 / 인원</td><td>${p.contractor} · ${p.count}명</td></tr>
+    <tr><td>승인자</td><td>${p.by}</td></tr></table>
+    <div class="sec-sub">허가 안전조건 · 현재 충족상태</div>
+    <table class="cmp"><tr><th>조건</th><th>내용</th><th>상태</th></tr>
+    ${condRow(hasType(id,'SAFETY_VIOLATION')?'이탈':'정상','LOTO',cond.loto?'필수':'해당없음')}
+    ${condRow(hasType(id,'GAS_THRESHOLD')?'이탈':'정상','가스측정',cond.gas?`${cond.gasThr}ppm 이하`:'해당없음')}
+    ${condRow(hasType(id,'TIME_OVERRUN')?'이탈':'정상','작업시간',`${hhmm(p.start)}~${hhmm(p.end)}`)}
+    ${condRow(hasType(id,'WORKER_COUNT')?'이탈':'정상','작업인원',`${p.count}명`)}
+    ${condRow('정상','보호구',cond.ppe.join(', '))}</table>`;
+  if(p.draft){
+    const d=p.draft;
+    html+=`<div class="sec-sub">웹 허가 판단 엔진 자동입력 내용</div>
+    <table class="cmp"><tr><td style="width:30%">작업명</td><td>${escapeHtml(d.title||'')}</td></tr>
+    <tr><td>허가 유형</td><td>${(d.types||[]).map(escapeHtml).join(', ')}</td></tr>
+    <tr><td>위험요인</td><td>${(d.hazards||[]).map(escapeHtml).join(' · ')}</td></tr>
+    <tr><td>안전조치</td><td>${(d.measures||[]).map(m=>`· ${escapeHtml(m)}`).join('<br>')}</td></tr>
+    <tr><td>관련 기준</td><td>${(d.basis||[]).map(escapeHtml).join('<br>')}</td></tr></table>`;
+    if(p.status==='DRAFT'){
+      html+=`<div class="sec-sub">허가권자 판정</div><div class="act-row">
+        <button class="act primary" onclick="decidePermit('${p.id}','approve')">승인 · 작업 개시 허용</button>
+        <button class="act danger" onclick="decidePermit('${p.id}','reject')">반려 · 보완 요청</button></div>`;
+    }
+  }
+  if(ms.length){html+=`<div class="sec-sub">감지 이벤트 타임라인 (${ms.length})</div>`+
+    ms.slice().reverse().map(m=>`<div class="ev sev-${m.severity}" style="margin-bottom:8px" onclick="openMismatch('${m.id}')">
+      <div class="r1"><span class="sev-badge ${m.severity}">${m.severity}</span><span class="tm mono">${hhmmss(m.detectedAt)}</span></div>
+      <div class="ti">${TYPE_KO[m.type]} · ${m.description}</div></div>`).join('');}
+  html+=histRowsFor(p.no);
+  html+='</div>';
+  showModal(html);
+}
+function decidePermit(id,act){
+  const p=PERMITS.find(x=>x.id===id);if(!p)return;
+  if(act==='approve'){
+    p.status='ACTIVE';p.by='정관리(안전팀)';
+    logHistory('허가 승인',p.no,`${p.work} · ${p.zname} · ${hhmm(p.start)}~${hhmm(p.end)} · 안전조건 ${p.cond.gas?`가스 ${p.cond.gasThr}ppm 이하`:'가스측정 해당없음'}, LOTO ${p.cond.loto?'필수':'해당없음'}`,'정관리(안전팀)','approve');
+  } else {
+    const r=prompt('반려 사유를 입력하세요:','작업 장소·인원 미기재, 보완 후 재신청');if(r===null)return;
+    p.status='REJECTED';p.by='정관리(안전팀)';
+    logHistory('허가 반려',p.no,`사유: ${r}`,'정관리(안전팀)','resolve');
+  }
+  persistDraftStatus(p);
+  renderAll();openPermit(id);
+}
+function hasType(pid,t){return state.mismatches.some(m=>m.permitId===pid&&m.type===t&&m.status!=='DISMISSED'&&m.status!=='RESOLVED');}
+
+function openMismatch(id){
+  const m=state.mismatches.find(x=>x.id===id);if(!m)return;
+  const p=PERMITS.find(x=>x.id===m.permitId);
+  let html=`<div class="mh"><h3><span class="sev-badge ${m.severity}">${m.severity}</span> ${TYPE_KO[m.type]}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">
+    <table class="cmp"><tr><td style="width:35%">PTW</td><td class="mono">${m.permitNo} · ${m.zone}</td></tr>
+    <tr><td>감지 시각</td><td class="mono">${hhmmss(m.detectedAt)}</td></tr>
+    <tr><td>현재 상태</td><td class="st st-${m.status}">${statusKo(m.status)}</td></tr></table>
+    <div class="sec-sub">판단 근거 (허가 조건 vs 현장 데이터)</div>
+    <table class="cmp"><tr><th>항목</th><th>허가 조건</th><th>현장 데이터</th><th>판정</th></tr>
+    ${m.evidence.map(([k,a,b,cls,vd])=>`<tr><td>${k}</td><td class="mono">${a}</td><td class="mono">${b}</td><td class="vd ${cls}">${vd}</td></tr>`).join('')}</table>
+    <div class="sop"><div class="k">SOP 권고 조치</div><div class="t">${m.sop}</div></div>`;
+  if(m.status==='DETECTED'||m.status==='ACKNOWLEDGED'){
+    html+=`<div class="sec-sub">조치</div><div class="act-row">
+      <button class="act" onclick="actMismatch('${id}','ack')">✓ 확인</button>
+      <button class="act" onclick="actMismatch('${id}','dismiss')">정상으로 확인</button>
+      <button class="act danger" onclick="actMismatch('${id}','stop')">작업 중지 지시</button>
+      <button class="act primary" onclick="actMismatch('${id}','reauth')">↻ 재허가 요청</button></div>`;
+  } else {
+    html+=`<div class="sop" style="background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.3)"><div class="k" style="color:var(--ok)">조치 완료</div><div class="t">${escapeHtml(m.resolution||statusKo(m.status))}</div></div>`;
+  }
+  html+='</div>';
+  showModal(html);
+}
+function actMismatch(id,act){
+  const m=state.mismatches.find(x=>x.id===id);
+  if (!m) return;
+  const who='정관리(안전팀)', what=`${TYPE_KO[m.type]} — ${m.description}`;
+  if(act==='ack'){m.status='ACKNOWLEDGED';m.ackBy='정관리';logHistory('이벤트 확인',m.permitNo,what,who,'resolve');}
+  else if(act==='dismiss'){const r=prompt('정상으로 확인 사유를 입력하세요:','오탐 — 허용 범위 내');if(r===null)return;m.status='DISMISSED';m.resolution='정상으로 확인: '+r;logHistory('정상으로 확인',m.permitNo,`${what} / 사유: ${r}`,who,'resolve');}
+  else if(act==='stop'){const r=prompt('작업 중지 지시 사유:','안전 미확보로 작업 중단 지시');if(r===null)return;m.status='RESOLVED';m.resolution='작업 중지 지시: '+r;logHistory('작업 중지 지시',m.permitNo,`${what} / 사유: ${r}`,who,'resolve');}
+  else if(act==='reauth'){createReauth(m);return;}
+  renderAll();openMismatch(id);
+}
+
+/* ---------- 재허가 요청 생성 ---------- */
+function createReauth(m){
+  const p=PERMITS.find(x=>x.id===m.permitId);
+  const changes=buildChanges(m,p);
+  const r={id:uid(),permitId:p.id,permitNo:p.no,reason:TYPE_KO[m.type],mismatch:m,
+    changes,createdAt:new Date(),by:'정관리(안전관리팀)',status:'DRAFT'};
+  state.reauths.unshift(r);
+  m.status='REAUTHORIZED';m.resolution='재허가 요청서 생성됨';
+  logHistory('재허가 요청서 생성',p.no,`사유: ${TYPE_KO[m.type]} · 변경: ${changes.map(([k,a,b])=>`${k} ${a} → ${b}`).join(', ')}`,r.by,'reauth');
+  renderAll();openReauthDoc(r.id);
+}
+function buildChanges(m,p){
+  const C=[];
+  if(m.type==='TIME_OVERRUN'){C.push(['작업 종료시간',hhmm(p.end),hhmm(new Date(p.end.getTime()+90*60000))]);C.push(['작업구역',p.zone,'변동 없음']);C.push(['작업인원',p.count+'명','변동 없음']);}
+  else if(m.type==='AREA_DEVIATION'){C.push(['작업구역',p.zone,m.evidence[0][2]]);C.push(['작업시간',`${hhmm(p.start)}~${hhmm(p.end)}`,'변동 없음']);}
+  else if(m.type==='GAS_THRESHOLD'){C.push(['가스 기준',`${p.cond.gasThr}ppm`,`${p.cond.gasThr}ppm (환기강화)`]);C.push(['측정주기','1시간','30분']);}
+  else if(m.type==='WORKER_COUNT'){C.push(['작업인원',p.count+'명',m.evidence[0][2]]);}
+  else {C.push(['안전조건',m.evidence[0][0],'재확인 필요']);}
+  return C;
+}
+function openReauthDoc(id){
+  const r=state.reauths.find(x=>x.id===id);const p=PERMITS.find(x=>x.id===r.permitId);const m=r.mismatch;
+  const html=`<div class="mh"><h3>재허가 요청서</h3><button class="x" onclick="closeModal()">✕</button></div>
+  <div class="doc"><div class="doc-body">
+    <h2>작업허가 변경 및 재허가 요청서</h2>
+    <div class="sec"><div class="h">■ 기본 정보</div><div class="kv">
+      <span class="k">PTW 번호</span><span class="mono">${p.no}</span>
+      <span class="k">원 허가일</span><span class="mono">${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}</span>
+      <span class="k">요청일시</span><span class="mono">${hhmmss(r.createdAt)}</span>
+      <span class="k">요청자</span><span>${r.by}</span>
+      <span class="k">작업구역</span><span>${p.zname}</span></div></div>
+    <div class="sec"><div class="h">■ 변경 사유</div><div class="kv">
+      <span class="k">감지 불일치</span><span>${TYPE_KO[m.type]}<span class="badge-i" style="background:rgba(239,68,68,.15);color:#dc2626">${m.severity}</span></span>
+      <span class="k">감지 시각</span><span class="mono">${hhmmss(m.detectedAt)}</span>
+      <span class="k">판단 근거</span><span>${m.description}</span>
+      <span class="k">SOP 권고</span><span>${m.sop}</span></div></div>
+    <div class="sec"><div class="h">■ 변경 전/후 비교</div>
+      <table class="dt"><tr><th>항목</th><th>변경 전</th><th>변경 후</th></tr>
+      ${r.changes.map(([k,a,b])=>`<tr><td>${k}</td><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div>
+    <div class="sec"><div class="h">■ 관련 현장 데이터 (판단 근거)</div>
+      <table class="dt"><tr><th>항목</th><th>허가 조건</th><th>현장 데이터</th><th>판정</th></tr>
+      ${m.evidence.map(([k,a,b,,vd])=>`<tr><td>${k}</td><td>${a}</td><td>${b}</td><td>${vd}</td></tr>`).join('')}</table></div>
+    <div class="sign">
+      <div class="row">요청자: ${r.by}　서명 __________</div>
+      <div class="row">승인자: ________________　서명 __________</div></div>
+  </div>
+  <div class="doc-foot">
+    <button class="btn-ghost" onclick="closeModal()">닫기</button>
+    <button class="run-btn" style="width:auto;padding:9px 20px" onclick="window.print()">🖨️ PDF로 저장 / 인쇄</button>
+  </div></div>`;
+  showModal(html);
+}
+
+/* ---------- 모달/토스트 ---------- */
+function showModal(h){$('#modal').innerHTML=h;$('#overlay').classList.add('on');}
+function closeModal(){$('#overlay').classList.remove('on');}
+$('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal();});
+function toast(m){
+  const t=document.createElement('div');t.className='toast';
+  t.innerHTML=`<span class="ti sev-badge CRITICAL">C</span><div><div class="tt">CRITICAL · ${TYPE_KO[m.type]}</div><div class="td">${m.permitNo} · ${m.zone} — ${m.description}</div></div>`;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{t.style.transition='.4s';t.style.opacity='0';t.style.transform='translateY(-10px)';setTimeout(()=>t.remove(),400);},4200);
+}
+
+/* ---------- 뷰 전환 ---------- */
+function showView(name) {
+  $$('.nav-item').forEach(button => {
+    const selected = button.dataset.view === name;
+    button.classList.toggle('on', selected);
+    if (selected) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  $$('.view').forEach(view => view.classList.toggle('on', view.id === 'view-' + name));
+  window.scrollTo(0, 0);
+  window.dispatchEvent(new CustomEvent('sentinel:view', {detail:name}));
+}
+$$('.nav-item').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+
+/* ============================================================
+   데모 시뮬레이터
+   ============================================================ */
+const P1=()=>PERMITS.find(p=>p.id==='p1');
+const SCENARIOS=[
+ {id:'normal',ic:'',t:'정상 작업',d:'CDU-2 감압증류 V-203 배관용접 — 모든 조건 충족.',ex:'발생 이벤트: <b>없음</b>',
+  steps:[
+   {n:'09:05 출입: 작업자 3명 V-203 진입',run(){goFloor('A-2F');}},
+   {n:'09:15 가스 측정 3.2ppm (정상)',run(){state.gasPpm['A-2F-R203']=3.2;}},
+   {n:'12:00 가스 측정 4.1ppm (정상)',run(){state.gasPpm['A-2F-R203']=4.1;}},
+  ]},
+ {id:'time',ic:'',t:'시간 초과',d:'허가 종료시간(17:00)을 초과해 감압증류탑 용접이 지속됩니다.',ex:'WARNING → 60분 초과 시 <b>CRITICAL</b>',
+  steps:[
+   {n:'17:30 출입기록: 3명 V-203 체류',run(){goFloor('A-2F');addMismatch(RULES.timeOverrun(P1(),atToday(17,30)));}},
+   {n:'18:05 출입기록: 3명 체류 (65분 초과)',run(){addMismatch(RULES.timeOverrun(P1(),atToday(18,5)));}},
+  ]},
+ {id:'area',ic:'',t:'구역 이탈',d:'작업자가 CDU-2에서 RFCC 촉매재생탑으로 무단 이동합니다.',ex:'인접 WARNING → 타 공정 <b>CRITICAL</b>',
+  steps:[
+   {n:'작업자 김현장 V-203→V-202 이동',run(){goFloor('A-2F');moveWorker('w1','A-2F-R202',360,230);addMismatch(RULES.areaDeviation(P1(),'김현장','A-2F-R202'));}},
+   {n:'작업자 김현장 RFCC R-102로 이탈',run(){state.workerPos.w1.deviated=true;state.workerPos.w1.zone='B-1F-P102';addMismatch(RULES.areaDeviation(P1(),'김현장','B-1F-P102'));}},
+  ]},
+ {id:'gas',ic:'',t:'가스 농도 기준 초과',d:'감압증류탑 잔사유 처리 구역 H2S 농도 상승. (기준 10ppm)',ex:'INFO(87%)→WARNING(110%)→<b>CRITICAL(160%)</b>',
+  steps:[
+   {n:'가스 8.7ppm (기준 87%)',run(){goFloor('A-2F');state.gasPpm['A-2F-R203']=8.7;addMismatch(RULES.gasThreshold(P1(),8.7));}},
+   {n:'가스 11.0ppm (기준 110%)',run(){state.gasPpm['A-2F-R203']=11.0;addMismatch(RULES.gasThreshold(P1(),11.0));}},
+   {n:'가스 16.0ppm (기준 160%)',run(){state.gasPpm['A-2F-R203']=16.0;addMismatch(RULES.gasThreshold(P1(),16.0));}},
+  ]},
+ {id:'loto',ic:'',t:'LOTO 미확인',d:'감압증류탑 밸브 LOTO 미시행 상태에서 용접이 시작됩니다.',ex:'<b>CRITICAL</b> — 즉시 작업 중지',
+  steps:[{n:'LOTO UNLOCKED 상태 작업 감지',run(){goFloor('A-2F');addMismatch(RULES.loto(P1()));}}]},
+ {id:'count',ic:'',t:'인원 초과',d:'허가 인원 3명인데 5명이 V-203 구역에 출입합니다.',ex:'<b>WARNING</b> — 2명 초과',
+  steps:[{n:'출입기록: 5명 V-203 진입 (허가 3명)',run(){goFloor('A-2F');addMismatch(RULES.workerCount(P1(),5));}}]},
+ {id:'ppe',ic:'',t:'보호구 미착용',d:'CCTV AI 영상분석에서 방독마스크 미착용 감지.',ex:'<b>CRITICAL</b> — 즉시 작업 중지',
+  steps:[{n:'CCTV 이벤트: 안전모 미착용',run(){goFloor('A-2F');addMismatch(RULES.ppe(P1(),'안전모'));}}]},
+ {id:'fall',ic:'',t:'작업자 쓰러짐',d:'CCTV Skeleton AI가 증류탑 플랫폼에서 넘어짐 감지.',ex:'<b>CRITICAL</b> — 응급 대응',
+  steps:[{n:'CCTV 이벤트: 넘어짐 감지 (박용접)',run(){goFloor('A-2F');addMismatch(RULES.workerSafety(P1(),'FALL','박용접'));}}]},
+ {id:'complex',ic:'',t:'복합 시나리오',d:'감압증류 구역 시간초과 + 구역이탈 + H2S 가스상승 복합.',ex:'<b>다중 CRITICAL</b>',
+  steps:[
+   {n:'17:30 시간 초과 감지',run(){goFloor('A-2F');addMismatch(RULES.timeOverrun(P1(),atToday(17,30)));}},
+   {n:'가스 11.0ppm 상승',run(){state.gasPpm['A-2F-R203']=11.0;addMismatch(RULES.gasThreshold(P1(),11.0));}},
+   {n:'작업자 R202 이탈',run(){moveWorker('w2','A-2F-R202',360,260);addMismatch(RULES.areaDeviation(P1(),'이안전','A-2F-R202'));}},
+   {n:'18:10 시간초과 CRITICAL',run(){addMismatch(RULES.timeOverrun(P1(),atToday(18,10)));}},
+   {n:'가스 17.0ppm CRITICAL',run(){state.gasPpm['A-2F-R203']=17.0;addMismatch(RULES.gasThreshold(P1(),17.0));}},
+  ]},
+];
+function goFloor(f){const b=f.split('-')[0];state.building=b;state.floor=f;renderMap();}
+function moveWorker(wid,zone,x,y){const w=state.workerPos[wid];if(!w)return;w.zone=zone;w.x=x;w.y=y;renderMap();}
+
+function renderScenarios(){
+  $('#scnGrid').innerHTML=SCENARIOS.map(s=>`
+    <div class="scn"><div class="ic">${s.ic}</div><h4>${s.t}</h4><div class="d">${s.d}</div>
+    <div class="ex">${s.ex}</div>
+    <button class="run-btn" data-run="${s.id}" onclick="runScenario('${s.id}')">▶ 실행</button></div>`).join('');
+}
+function runScenario(id){
+  if(state.running)return;
+  const s=SCENARIOS.find(x=>x.id===id);
+  state.running=true;
+  $$('.run-btn').forEach(b=>b.disabled=true);
+  $('#runNote').style.display='flex';
+  // 데모 뷰에서 실행해도 관제 화면 결과를 보도록, 자동으로 관제 탭으로 이동
+  showView('dash');
+  state.filter = 'all';
+  renderSummary();
+  renderFeed();
+  $('#simProgress').hidden = false;
+  $('#view-dash .primary-action').disabled = true;
+  let i=0;
+  const step=()=>{
+    if (i >= s.steps.length) {
+      state.running = false;
+      $('#view-dash .primary-action').disabled = false;
+      $$('.run-btn').forEach(b => b.disabled = false);
+      $('#runNote').style.display = 'none';
+      $('#simProgress').textContent = s.t + ' 완료 · 이벤트 피드에서 결과를 확인하세요.';
+      return;
+    }
+    const st=s.steps[i];$('#simProgress').textContent = `${s.t} · ${i + 1}/${s.steps.length} · ${st.n}`;$('#runText').textContent=`[${s.t}] ${st.n}`;st.run();$('#sbLast').textContent=hhmmss(new Date());i++;
+    const tm=setTimeout(step,1300);state.timers.push(tm);
+  };
+  step();
+}
+function resetDemo(){
+  state.timers.forEach(clearTimeout);state.timers=[];state.running=false;
+  state.mismatches=[];state.reauths=[];state.filter='all';
+  PERMITS=PERMITS.filter(p=>p.source!=='web');
+  state.history=[];histFilter='all';
+  localStorage.removeItem(DRAFT_KEY);localStorage.removeItem(HIST_KEY);
+  $('#simProgress').hidden = true;
+  $('#view-dash .primary-action').disabled = false;
+  seedWorkers();recalcZoneBase();
+  $$('.run-btn').forEach(b=>b.disabled=false);$('#runNote').style.display='none';
+  $('#toasts').innerHTML='';
+  renderAll();
+}
+
+/* ---------- 부팅 ---------- */
+renderScenarios();
+renderAll();
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+const plantImage = new Image();
+plantImage.onload = () => {
+  $('.hero').style.setProperty('--plant-image', 'url("./plant.webp")');
+  $('#heroCredit').hidden = false;
+};
+plantImage.src = './plant.webp';
+</script>
+<script src="./twin.js"></script>
+<script src="./solutions.js?v=3"></script>
+<script src="./console-entry.js"></script>
+</body>
+</html>

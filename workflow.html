@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060B12">
+<title>통합 워크플로우 데모 | KEYSTONE</title>
+<link rel="icon" type="image/png" href="./keystone-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="./glass-tokens.css">
+<link rel="stylesheet" href="./workflow.css">
+</head>
+<body>
+  <header class="wf-top">
+    <a class="wf-brand" href="./"><img class="mark" src="./keystone-logo.png" width="28" height="28" alt=""><span>KEY<b>STONE</b></span></a>
+    <div class="wf-top-title">통합 워크플로우 <span>작업자 등록 → 재허가 · 원청 승인</span></div>
+    <div class="wf-top-actions">
+      <button type="button" class="wf-btn-ghost" id="wfReset">데모 초기화</button>
+      <a class="wf-btn-ghost" href="./console.html">관제 콘솔</a>
+    </div>
+  </header>
+
+  <div class="wf-progress" id="wfProgress" aria-label="데모 진행 단계"></div>
+
+  <div class="wf-shell">
+    <aside class="wf-steps" id="wfSteps" aria-label="단계 이동"></aside>
+
+    <main class="wf-main" id="wfMain">
+      <!-- STEP 01 작업자 등록 -->
+      <section class="wf-step" data-step="1">
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 01 — WORKER ONBOARDING</span><h2>작업자 등록</h2>
+          <p>현장 투입 전, 작업자의 자격·교육·건강·PPE를 등록하고 투입 가능 여부를 판정합니다.</p></div>
+        <div class="wf-split">
+          <form class="wf-form" id="workerForm">
+            <div class="wf-grid">
+              <label>이름<input name="name" required placeholder="김현장"></label>
+              <label>소속 업체<input name="company" required placeholder="대한플랜트"></label>
+              <label>직종<input name="job" placeholder="배관 용접공"></label>
+              <label>담당 업무<input name="task" placeholder="배관 플랜지 용접"></label>
+              <label>자격증<input name="license" placeholder="용접기능사"></label>
+              <label>자격 만료일<input name="licenseExp" type="date"></label>
+              <label>근무조<select name="shift"><option>주간 (08–17)</option><option>2교대 (14–22)</option><option>야간 (22–06)</option></select></label>
+              <label>비콘/출입카드 ID<input name="beacon" placeholder="BEACON-A2"></label>
+              <label class="wf-check"><input type="checkbox" name="edu" checked> 안전교육 이수</label>
+              <label class="wf-check"><input type="checkbox" name="health" checked> 건강 적합</label>
+            </div>
+            <fieldset class="wf-fieldset"><legend>투입 가능 공정</legend>
+              <label class="wf-chip-check"><input type="checkbox" name="proc" value="CDU-2 / V-203" checked> CDU-2 / V-203</label>
+              <label class="wf-chip-check"><input type="checkbox" name="proc" value="RFCC"> RFCC</label>
+              <label class="wf-chip-check"><input type="checkbox" name="proc" value="터미널"> 터미널</label>
+            </fieldset>
+            <fieldset class="wf-fieldset"><legend>필수 PPE</legend>
+              <label class="wf-chip-check"><input type="checkbox" name="ppe" value="안전모" checked> 안전모</label>
+              <label class="wf-chip-check"><input type="checkbox" name="ppe" value="안전대" checked> 안전대</label>
+              <label class="wf-chip-check"><input type="checkbox" name="ppe" value="방독마스크" checked> 방독마스크</label>
+              <label class="wf-chip-check"><input type="checkbox" name="ppe" value="내열장갑"> 내열장갑</label>
+            </fieldset>
+            <div class="wf-actions"><button type="submit" class="wf-btn">작업자 등록</button></div>
+          </form>
+          <aside class="wf-side">
+            <h3>등록된 작업자 <span id="workerCount" class="mono">0</span></h3>
+            <div id="workerList" class="wf-list"></div>
+          </aside>
+        </div>
+        <div class="wf-next"><button type="button" class="wf-btn-next" data-goto="2">다음 — 공정·설비 등록 →</button></div>
+      </section>
+
+      <!-- STEP 02 공정·설비 등록 -->
+      <section class="wf-step" data-step="2" hidden>
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 02 — ASSET MASTER</span><h2>공정·설비 등록</h2>
+          <p>사업장 → 플랜트 → 공정 → 구역 → 설비 계층으로 등록하면 센서·허가 규칙·담당자가 연결됩니다.</p></div>
+        <div class="wf-split">
+          <form class="wf-form" id="processForm">
+            <div class="wf-grid">
+              <label>공정명<input name="name" required placeholder="감압증류탑 배관부"></label>
+              <label>설비 태그<input name="tag" required placeholder="V-203"></label>
+              <label>사업장<input name="site" value="가상 여수 정유 플랜트"></label>
+              <label>플랜트<input name="plant" value="CDU-2"></label>
+              <label>구역<input name="zone" placeholder="A동 2F · R203"></label>
+              <label>CAD 객체 ID<input name="cadId" placeholder="V-203"></label>
+              <label>취급 물질<input name="material" placeholder="원유 · H₂S 함유"></label>
+              <label>LOTO 차단점<input name="loto" placeholder="입측 차단밸브 2점"></label>
+              <label>공정 담당자<input name="owner" placeholder="공정 1팀"></label>
+              <label>안전관리자<input name="safetyMgr" placeholder="안전관리팀"></label>
+              <label>원청 승인자<input name="client" placeholder="플랜트 공무팀"></label>
+              <label>비상대피로<input name="escape" placeholder="A동 북측 비상계단"></label>
+            </div>
+            <fieldset class="wf-fieldset"><legend>주요 위험요인</legend>
+              <label class="wf-chip-check"><input type="checkbox" name="hz" value="H₂S 중독" checked> H₂S 중독</label>
+              <label class="wf-chip-check"><input type="checkbox" name="hz" value="화재·폭발" checked> 화재·폭발</label>
+              <label class="wf-chip-check"><input type="checkbox" name="hz" value="고소 추락"> 고소 추락</label>
+            </fieldset>
+            <fieldset class="wf-fieldset"><legend>필요 작업허가</legend>
+              <label class="wf-chip-check"><input type="checkbox" name="pt" value="화기작업" checked> 화기작업</label>
+              <label class="wf-chip-check"><input type="checkbox" name="pt" value="고소작업"> 고소작업</label>
+              <label class="wf-chip-check"><input type="checkbox" name="pt" value="밀폐공간"> 밀폐공간</label>
+            </fieldset>
+            <div class="wf-actions"><button type="submit" class="wf-btn">공정·설비 등록</button></div>
+          </form>
+          <aside class="wf-side">
+            <h3>등록된 공정 <span id="processCount" class="mono">0</span></h3>
+            <div id="processList" class="wf-list"></div>
+          </aside>
+        </div>
+        <div class="wf-next"><button type="button" class="wf-btn-next" data-goto="3">다음 — 문서 자동 등록 →</button></div>
+      </section>
+
+      <!-- STEP 03–07 placeholders wired to existing features -->
+      <section class="wf-step" data-step="3" hidden>
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 03 — DOCUMENT OCR</span><h2>카메라 문서 등록</h2>
+          <p>작업지시서·기존 허가서를 촬영/업로드하면 OCR로 업체·작업자·설비·시간·내용을 추출합니다.</p></div>
+        <div class="wf-placeholder"><p>다음 단계에서 구현됩니다. 지금은 콘솔의 문서 자동 등록 화면으로 이어집니다.</p>
+          <a class="wf-btn" href="./console.html">콘솔에서 이어보기</a></div>
+        <div class="wf-next"><button type="button" class="wf-btn-next" data-goto="4">다음 — 허가서 자동 작성 →</button></div>
+      </section>
+      <section class="wf-step" data-step="4" hidden>
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 04 — PERMIT DRAFTING</span><h2>허가서 자동 작성</h2>
+          <p>자연어 작업내용을 화기·밀폐·고소·전기·굴착·양중으로 분류하고 5개 섹션 허가서 초안을 생성합니다.</p></div>
+        <div class="wf-placeholder"><p>판정 엔진은 이미 가동 중입니다. 콘솔 작업허가 화면에서 초안을 생성·승인합니다.</p>
+          <a class="wf-btn" href="./console.html?view=permits">작업허가 화면 열기</a></div>
+        <div class="wf-next"><button type="button" class="wf-btn-next" data-goto="5">다음 — 실시간 대조 →</button></div>
+      </section>
+      <section class="wf-step" data-step="5" hidden>
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 05 — LIVE RECONCILE</span><h2>실시간 현장 대조</h2>
+          <p>허가 승인 후 시간·구역·작업자·가스·온도·LOTO·PPE·CCTV를 10초 주기로 비교합니다.</p></div>
+        <div class="wf-placeholder"><p>관제 콘솔에서 실시간 대조가 가동됩니다.</p>
+          <a class="wf-btn" href="./console.html">통합 관제 열기</a></div>
+        <div class="wf-next"><button type="button" class="wf-btn-next" data-goto="6">다음 — 이상 감지 →</button></div>
+      </section>
+      <section class="wf-step" data-step="6" hidden>
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 06 — ANOMALY</span><h2>이상 감지 · 작업 중지</h2>
+          <p>시간 초과·구역 이탈·H₂S 17ppm·PPE 미착용 복합 불일치를 재생하고 증거를 묶습니다.</p></div>
+        <div class="wf-placeholder"><p>복합 시나리오는 콘솔에서 재생됩니다. V-203 구역이 적색으로 강조됩니다.</p>
+          <a class="wf-btn" href="./console.html?scenario=complex">복합 시나리오 실행</a></div>
+        <div class="wf-next"><button type="button" class="wf-btn-next" data-goto="7">다음 — 재허가·원청 →</button></div>
+      </section>
+      <section class="wf-step" data-step="7" hidden>
+        <div class="wf-step-head"><span class="wf-eyebrow">STEP 07 — REAUTH · HANDOVER</span><h2>재허가와 원청 전달</h2>
+          <p>변경 전후를 diff로 비교하고, 현장→안전→원청 승인 흐름으로 작업을 재개합니다.</p></div>
+        <div class="wf-placeholder"><p>재허가·원청 승인 모달은 다음 단계에서 구현됩니다.</p>
+          <a class="wf-btn" href="./console.html?view=twin">관제에서 이어보기</a></div>
+        <div class="wf-done" id="wfDone" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./ptw-data.js"></script>
+  <script src="./workflow.js"></script>
+</body>
+</html>

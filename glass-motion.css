@@ -1,0 +1,425 @@
+/* glass-motion.css — additive motion layer. No DOM changes. */
+
+/* ═══════════════════════════════════════════
+   1. LIVE STATUS PULSE INDICATORS
+   ═══════════════════════════════════════════ */
+
+/* teal pulse — simulation / active / ok status dots */
+@keyframes gm-pulse-teal {
+  0%   { box-shadow: 0 0 0 0 rgba(0, 191, 165, 0.35); }
+  70%  { box-shadow: 0 0 0 5px rgba(0, 191, 165, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 191, 165, 0); }
+}
+
+/* sky pulse — info / twin mode */
+@keyframes gm-pulse-sky {
+  0%   { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.35); }
+  70%  { box-shadow: 0 0 0 5px rgba(56, 189, 248, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+}
+
+/* warn pulse — amber status */
+@keyframes gm-pulse-warn {
+  0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+  70%  { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+
+/* crit pulse — red alarm */
+@keyframes gm-pulse-crit {
+  0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); }
+  70%  { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+/* override site.css statusPulse with teal for dark theme */
+.signal-top i,
+.command-online i,
+.simulation i,
+.inspector-live i {
+  animation: gm-pulse-teal 2s ease-in-out infinite;
+}
+
+/* running note (console scenario) */
+.running-note i {
+  animation: gm-pulse-sky 2s ease-in-out infinite;
+}
+
+/* alarm tags */
+.alarm-tag i {
+  animation: gm-pulse-crit 2s ease-in-out infinite;
+}
+.alarm-tag.normal i {
+  animation: gm-pulse-teal 2s ease-in-out infinite;
+}
+
+/* view-mode badge glow pulse */
+body:has(#view-twin.on) .demo-tag {
+  animation: gm-badge-twin 3s ease-in-out infinite;
+}
+body:has(#view-demo.on) .demo-tag {
+  animation: gm-badge-demo 3s ease-in-out infinite;
+}
+body:has(#simProgress:not([hidden])) .demo-tag {
+  animation: gm-badge-scenario 3s ease-in-out infinite;
+}
+
+@keyframes gm-badge-twin {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12); }
+  50%      { box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.22), 0 0 16px rgba(56, 189, 248, 0.10); }
+}
+@keyframes gm-badge-demo {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(0, 191, 165, 0.12); }
+  50%      { box-shadow: 0 0 0 5px rgba(0, 191, 165, 0.22), 0 0 16px rgba(0, 191, 165, 0.10); }
+}
+@keyframes gm-badge-scenario {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14); }
+  50%      { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.24), 0 0 16px rgba(245, 158, 11, 0.12); }
+}
+
+
+/* ═══════════════════════════════════════════
+   2. CARD & BUTTON HOVER INTERACTIONS
+   Linear-style: subtle lift + border glow
+   ═══════════════════════════════════════════ */
+
+/* landing — solution cards */
+.solution-grid .solution-card {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease, background 0.18s ease;
+}
+.solution-grid .solution-card:hover {
+  transform: translateY(-2px);
+}
+
+/* landing — flow step buttons */
+.flow-steps button {
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+.flow-steps button:hover {
+  transform: translateX(2px);
+}
+
+/* landing — CTA buttons */
+.button-accent, .button-glass, .header-cta {
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease, transform 0.15s ease;
+}
+.button-accent:hover, .button-glass:hover, .header-cta:hover {
+  transform: translateY(-1px);
+}
+.button-accent:active, .button-glass:active, .header-cta:active {
+  transform: translateY(0);
+  transition-duration: 0.06s;
+}
+
+/* console — dash cards */
+.dash-card, .sc, .widget, .scn, .pp-item {
+  transition: transform 0.18s ease, border-color 0.15s ease, box-shadow 0.22s ease, background-color 0.15s ease;
+}
+.dash-card:hover, .sc:hover, .widget:hover, .scn:hover, .pp-item:hover {
+  transform: translateY(-2px);
+}
+
+/* console — action buttons */
+.primary-action, .sub-action, .run-btn, .btn-ghost {
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease, color 0.15s ease, transform 0.15s ease;
+}
+.primary-action:hover, .run-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -8px rgba(0, 191, 165, 0.35);
+}
+.primary-action:active, .run-btn:active {
+  transform: translateY(0);
+  transition-duration: 0.06s;
+}
+
+/* experience — metrics */
+.metric {
+  transition: transform 0.18s ease, border-color 0.15s ease, box-shadow 0.22s ease;
+}
+.metric:hover {
+  transform: translateY(-2px);
+}
+
+/* experience — scenario items */
+.scenario {
+  transition: transform 0.18s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.scenario:hover {
+  transform: translateX(2px);
+}
+
+/* experience — permit card */
+.permit-card {
+  transition: transform 0.18s ease, border-color 0.15s ease, box-shadow 0.22s ease;
+}
+.permit-card:hover {
+  transform: translateY(-2px);
+}
+
+/* experience — action buttons */
+.primary-action:hover, .secondary-action:hover {
+  transform: translateY(-1px);
+}
+
+/* console — nav items */
+.nav-item {
+  transition: color 0.15s ease, background 0.18s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* console — feed events */
+.ev {
+  transition: background 0.18s ease, border-color 0.15s ease, box-shadow 0.22s ease, transform 0.15s ease;
+}
+.ev:hover {
+  transform: translateX(3px);
+}
+
+/* console — table row hover */
+table.tbl tbody tr {
+  transition: background 0.15s ease;
+}
+
+/* top-actions links */
+.top-actions a {
+  transition: border-color 0.15s ease, background 0.18s ease, transform 0.15s ease;
+}
+.top-actions a:hover {
+  transform: translateY(-1px);
+}
+
+/* zone list buttons */
+.zone-list button {
+  transition: border-color 0.15s ease, box-shadow 0.22s ease, transform 0.15s ease;
+}
+.zone-list button:hover {
+  transform: translateY(-1px);
+}
+
+
+/* ═══════════════════════════════════════════
+   3. RADAR · SCAN · DATA FLOW ANIMATIONS
+   ═══════════════════════════════════════════ */
+
+/* radar sweep — recolor for dark theme */
+@keyframes gm-radar-sweep {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.radar b {
+  animation: gm-radar-sweep 4s linear infinite;
+  transform-origin: center left;
+}
+
+/* scan line — override with teal for dark theme */
+.scan-line {
+  background: linear-gradient(90deg, transparent, rgba(0, 191, 165, 0.35), transparent) !important;
+  box-shadow: 0 0 10px rgba(0, 191, 165, 0.2) !important;
+}
+
+/* xray scan indicator */
+.xray-visual i {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+/* data-strip shimmer on hover */
+@keyframes gm-shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.data-strip > div:hover {
+  background-image: linear-gradient(90deg, transparent 30%, rgba(56, 189, 248, 0.08) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: gm-shimmer 1.5s ease-in-out;
+}
+
+/* hero grid subtle drift */
+@keyframes gm-grid-drift {
+  0%   { background-position: 0 0; }
+  100% { background-position: 48px 48px; }
+}
+.hero-grid {
+  animation: gm-grid-drift 20s linear infinite;
+}
+
+/* loader spinner */
+.loader {
+  animation: gm-spin 0.8s linear infinite;
+}
+@keyframes gm-spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* ═══════════════════════════════════════════
+   4. SCENARIO TRANSITION FEEDBACK
+   ═══════════════════════════════════════════ */
+
+/* scenario badge flash on state change */
+@keyframes gm-badge-flash {
+  0%   { filter: brightness(1); }
+  15%  { filter: brightness(1.4); }
+  100% { filter: brightness(1); }
+}
+
+/* pill status highlight */
+.pill, .sev-badge {
+  transition: background 0.25s ease, color 0.25s ease, transform 0.15s ease;
+}
+
+/* alarm tag entrance — subtle scale */
+@keyframes gm-alarm-enter {
+  0%   { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.alarm-tag {
+  animation: gm-alarm-enter 0.3s ease-out;
+}
+
+/* feed event new row highlight */
+@keyframes gm-row-new {
+  0%   { background: rgba(56, 189, 248, 0.16); }
+  100% { background: transparent; }
+}
+tr.row-new td {
+  animation: gm-row-new 1.5s ease-out;
+}
+
+/* simProgress bar pulse */
+#simProgress {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* scenario card active state transition */
+.sc.active {
+  transition: background 0.25s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+}
+
+/* modal entrance */
+@keyframes gm-modal-enter {
+  0%   { opacity: 0; transform: translateY(12px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal {
+  animation: gm-modal-enter 0.25s ease-out;
+}
+
+/* overlay fade */
+@keyframes gm-overlay-fade {
+  0%   { opacity: 0; }
+  100% { opacity: 1; }
+}
+.overlay {
+  animation: gm-overlay-fade 0.2s ease-out;
+}
+
+/* toast slide in */
+@keyframes gm-toast-in {
+  0%   { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.toast {
+  animation: gm-toast-in 0.3s ease-out;
+}
+
+/* incident list item stagger-ready */
+.incident-list > div {
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+.incident-list > div:hover {
+  transform: translateX(3px);
+}
+
+
+/* ═══════════════════════════════════════════
+   5. HEADER & NAV POLISH
+   ═══════════════════════════════════════════ */
+
+/* sticky header glass entrance */
+.header, header.top, .topbar {
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* brand hover */
+.brand {
+  transition: opacity 0.15s ease;
+}
+.brand:hover {
+  opacity: 0.85;
+}
+
+/* nav links underline grow */
+.nav a {
+  position: relative;
+  transition: color 0.15s ease;
+}
+.nav a::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 0;
+  height: 1px;
+  background: var(--g-teal-hi, #2DD4BF);
+  transition: width 0.2s ease, left 0.2s ease;
+}
+.nav a:hover::after {
+  width: 100%;
+  left: 0;
+}
+
+/* mobile nav slide */
+@media (max-width: 780px) {
+  .nav {
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+}
+
+
+/* ═══════════════════════════════════════════
+   6. SCROLL-LINKED FADE-IN (CSS-only)
+   ═══════════════════════════════════════════ */
+
+@keyframes gm-fade-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* sections get a subtle entrance */
+.section,
+.twin-section,
+.solutions-section,
+.demo-band,
+.operations {
+  animation: gm-fade-up 0.5s ease-out both;
+  animation-timeline: view();
+  animation-range: entry 0% entry 30%;
+}
+
+
+/* ═══════════════════════════════════════════
+   7. FOCUS RING ANIMATION
+   ═══════════════════════════════════════════ */
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--g-sky, #38BDF8);
+  outline-offset: 2px;
+  transition: outline-offset 0.15s ease;
+}
+
+
+/* ═══════════════════════════════════════════
+   ACCESSIBILITY — REDUCED MOTION
+   ═══════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

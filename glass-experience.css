@@ -1,0 +1,240 @@
+@import url("./glass-tokens.css");
+
+/* logo */
+img.mark, .brand img { object-fit: contain; }
+
+/* ═══════════════════════════════════════════
+   3D EXPERIENCE — Cesium Sandcastle reference
+   Compact glass HUD, canvas-first, 1px borders
+   ═══════════════════════════════════════════ */
+
+/* Floating HUD panels — translucent, 14px blur */
+.viewport-corner.tl, .viewport-loading, .gesture, .br button,
+.alarm-tag, .hero-signal, .asset-image {
+  background: var(--g-glass) !important;
+  border: 1px solid var(--g-bd-strong) !important;
+  backdrop-filter: var(--g-blur);
+  -webkit-backdrop-filter: var(--g-blur);
+}
+
+/* View mode buttons — Cesium toggle group */
+.mode, .view-actions button, .data-strip button {
+  background: var(--g-glass) !important;
+  border: 1px solid var(--g-bd-strong) !important;
+  color: var(--g-text-2) !important;
+  padding: 7px 14px !important;
+  border-radius: var(--r-sm) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: background var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+  backdrop-filter: var(--g-blur);
+  -webkit-backdrop-filter: var(--g-blur);
+}
+.mode:hover, .view-actions button:hover {
+  background: rgba(56, 189, 248, 0.08) !important;
+  border-color: var(--g-sky) !important;
+  color: var(--g-text) !important;
+}
+.mode.active, .mode[aria-pressed="true"] {
+  background: var(--g-teal) !important;
+  color: var(--g-teal-on) !important;
+  border-color: var(--g-teal-hi) !important;
+  box-shadow: 0 0 0 3px rgba(0, 191, 165, 0.14);
+}
+
+/* Inspector panel — Cesium right rail */
+.inspector {
+  background: rgba(15, 23, 42, 0.78) !important;
+  border-left: var(--g-border) !important;
+  backdrop-filter: var(--g-blur);
+  -webkit-backdrop-filter: var(--g-blur);
+}
+
+/* Data strip — telemetry bottom bar */
+.data-strip {
+  background: rgba(15, 23, 42, 0.82) !important;
+  border-top: var(--g-border) !important;
+  backdrop-filter: var(--g-blur);
+  -webkit-backdrop-filter: var(--g-blur);
+}
+.data-strip > div {
+  border-right: var(--g-hairline) !important;
+}
+.data-strip strong {
+  font-family: var(--g-mono) !important;
+  color: var(--g-text) !important;
+  font-weight: 600 !important;
+}
+
+/* Alarm tag — crit edge glow (subtle, not neon) */
+.alarm-tag {
+  border-color: rgba(239, 68, 68, 0.6) !important;
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.15),
+              0 12px 32px -14px rgba(239, 68, 68, 0.3) !important;
+}
+.alarm-tag i {
+  background: var(--g-crit) !important;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18) !important;
+}
+
+/* Viewport — crisp edge */
+.viewport {
+  border: 1px solid var(--g-bd-strong) !important;
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.viewport::after {
+  border: var(--g-border) !important;
+  box-shadow: inset 0 0 60px rgba(7, 11, 20, 0.6) !important;
+}
+
+/* Primary action — on-brand teal */
+.primary-action, .secondary-action {
+  padding: 10px 16px !important;
+  border-radius: var(--r-sm) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  transition: background var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
+}
+.primary-action {
+  background: var(--g-teal) !important;
+  color: var(--g-teal-on) !important;
+  border: 1px solid rgba(45, 212, 191, 0.5) !important;
+  box-shadow: 0 0 0 1px rgba(0, 191, 165, 0.14);
+}
+.primary-action:hover {
+  background: var(--g-teal-hi) !important;
+}
+.secondary-action {
+  background: var(--g-glass) !important;
+  color: var(--g-text) !important;
+  border: 1px solid var(--g-bd-strong) !important;
+  backdrop-filter: var(--g-blur);
+}
+.secondary-action:hover {
+  border-color: var(--g-sky) !important;
+}
+
+/* experience.html — 3D site HUD. Colour, type and surface only. */
+:root { font-family: var(--g-font); color: var(--g-text); background: var(--g-bg); }
+body { background: var(--g-page); }
+button:focus-visible, a:focus-visible { outline-color: var(--g-sky); }
+.metric strong, .data-strip strong, .sensor-row b, .permit-card em, .asset-image > span, .asset-image > small, .corner-index, .axis i {
+  font-family: var(--g-mono); font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+}
+.data-strip strong { letter-spacing: -0.03em; }
+
+.topbar { background: rgba(7, 11, 20, 0.72); border-bottom: var(--g-border); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); }
+.brand { letter-spacing: .18em; text-transform: uppercase; }
+.brand strong { color: var(--g-teal-hi); }
+.top-center { color: var(--g-text-3); }
+.top-rule { border-color: var(--g-teal); }
+.top-actions a { border: 1px solid var(--g-bd-strong); background: rgba(148, 163, 184, 0.06); }
+.top-actions a:hover { border-color: var(--g-hover-bd); background: rgba(56, 189, 248, 0.12); }
+.top-actions a span { color: var(--g-sky); }
+.simulation { color: var(--g-ok-text); }
+.simulation i, .inspector-live i { background: var(--g-ok); box-shadow: 0 0 6px rgba(16, 185, 129, 0.4); }
+
+.sidebar { border-right: var(--g-border); background: rgba(10, 16, 29, 0.78); }
+.side-head { border-bottom: var(--g-border); }
+.side-head > span, .side-label, .inspector-top, .section-title, .viewport-corner small { color: var(--g-text-3); }
+.side-head p { color: var(--g-text-2); }
+.side-label span { color: var(--g-ok-text); }
+.metric { border: var(--g-border); border-radius: 10px; background: var(--g-sheen), var(--g-card); transition: border-color .15s, box-shadow .15s; }
+.metric:hover { border-color: var(--g-hover-bd); box-shadow: var(--g-hover-shadow); }
+.metric::before { background: var(--g-sky); border-radius: 10px 0 0 10px; }
+.metric.alert::before { background: var(--g-crit); }
+.metric span { color: var(--g-text-2); }
+.metric strong { color: #F8FAFC; }
+.metric.alert strong { color: var(--g-crit-text); }
+.metric small { color: var(--g-text-3); }
+.scenario { color: var(--g-text); border-radius: 10px; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.scenario:hover, .scenario.active { background: var(--g-card-2); border-color: var(--g-bd-strong); }
+.scenario:hover { border-color: var(--g-hover-bd); box-shadow: var(--g-hover-shadow); }
+.scenario.active { border-color: rgba(0, 191, 165, 0.55); background: rgba(0, 191, 165, 0.10); box-shadow: inset 3px 0 0 var(--g-teal); }
+.scenario small { color: var(--g-text-3); }
+.scenario em { color: var(--g-text-2); }
+.red { background: var(--g-crit); } .orange { background: var(--g-warn); } .cyan { background: var(--g-sky); } .green { background: var(--g-ok); }
+.side-note { color: var(--g-text-3); }
+
+.main { background: transparent; }
+.viewport-head { background: rgba(15, 23, 42, 0.6); border-bottom: var(--g-border); }
+.overline { color: var(--g-teal-hi); }
+.viewport-head p { color: var(--g-text-2); }
+.mode { border: 1px solid var(--g-bd-strong); border-radius: 8px; background: rgba(148, 163, 184, 0.06); color: var(--g-text-2); }
+.mode:hover { border-color: var(--g-hover-bd); color: var(--g-text); }
+.mode.active { background: var(--g-teal); border-color: var(--g-teal-hi); color: var(--g-teal-on); box-shadow: 0 0 0 3px rgba(0, 191, 165, 0.16); }
+
+.viewport { background: radial-gradient(circle at 51% 47%, #10263B, #070B14 76%); }
+.viewport::after { border-color: rgba(148, 163, 184, 0.14); box-shadow: inset 0 0 80px #05080F; }
+.viewport-loading, .gesture, .br button, .alarm-tag, .viewport-corner.tl {
+  background: var(--g-glass); border: var(--g-border); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur);
+}
+.viewport-loading { border-radius: 10px; color: var(--g-text); }
+.loader { border-color: rgba(148, 163, 184, 0.3); border-top-color: var(--g-teal); }
+.viewport-corner { color: var(--g-text); }
+.viewport-corner.tl { padding: 9px 12px 9px 11px; border-left: 2px solid var(--g-teal); border-radius: 0 8px 8px 0; }
+.corner-index { color: var(--g-teal-hi); }
+.axis i { border-color: var(--g-bd-strong); background: var(--g-glass); }
+.axis-x { color: var(--g-crit-text); } .axis-y { color: var(--g-ok-text); } .axis-z { color: #7DD3FC; }
+.gesture { color: var(--g-text-2); border-radius: 6px; }
+.br button { color: var(--g-text); border-radius: 6px; }
+.br button:hover { border-color: var(--g-hover-bd); background: rgba(56, 189, 248, 0.16); }
+.br span { color: var(--g-text-3); }
+.alarm-tag { border-color: rgba(239, 68, 68, 0.75); border-radius: 8px; box-shadow: 0 0 24px rgba(239, 68, 68, 0.3); }
+.alarm-tag::before { border-color: var(--g-crit); }
+.alarm-tag i { background: var(--g-crit); border-color: #FECACA; box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.22); }
+.alarm-tag b { color: var(--g-crit-text); }
+.alarm-tag small { color: var(--g-text-2); }
+.alarm-tag.normal { border-color: rgba(16, 185, 129, 0.75); box-shadow: 0 0 24px rgba(16, 185, 129, 0.28); }
+.alarm-tag.normal::before { border-color: var(--g-ok); }
+.alarm-tag.normal i { background: var(--g-ok); border-color: #D1FAE5; box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.22); }
+.alarm-tag.normal b { color: var(--g-ok-text); }
+
+.data-strip { border-top: var(--g-border); background: rgba(15, 23, 42, 0.72); }
+.data-strip > div { border-right: var(--g-border); transition: background-color .15s; }
+.data-strip > div:hover { background: rgba(56, 189, 248, 0.06); }
+.data-strip span { color: var(--g-text-3); }
+.data-strip em { color: var(--g-warn-text); }
+.data-strip .strip-action { color: var(--g-teal-hi); }
+
+.inspector { border-left: var(--g-border); background: rgba(15, 23, 42, 0.72); }
+.inspector-top { color: var(--g-text-2); }
+.inspector-live { color: var(--g-ok-text); }
+.asset-image { border: var(--g-border); border-radius: 10px; background: radial-gradient(circle at 50% 55%, rgba(56, 189, 248, 0.22), #10203A 65%, #0F172A); }
+.asset-image::before { background-image: linear-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px); }
+.asset-shape { color: var(--g-teal-hi); text-shadow: 0 0 30px var(--g-teal); }
+.asset-image > span { color: var(--g-text); }
+.asset-image > small { color: var(--g-text-3); }
+.asset-title, .inspector-section { border-bottom-color: rgba(148, 163, 184, 0.14); }
+.asset-title > span { color: var(--g-sky); }
+.asset-title p { color: var(--g-text-2); }
+.section-title { color: var(--g-text-2); }
+.section-title span { color: var(--g-text-3); }
+.sensor-row { color: var(--g-text-2); }
+.sensor-row b { color: var(--g-text); }
+.sensor-row:first-of-type b { color: var(--g-crit-text); }
+.permit-card { border: var(--g-border); background: var(--g-card-2); border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+.permit-card:hover { border-color: var(--g-hover-bd); box-shadow: var(--g-hover-shadow); }
+.permit-card small { color: var(--g-text-2); }
+.permit-card em { color: var(--g-warn-text); }
+.decision p { color: var(--g-text-2); }
+.primary-action { background: var(--g-teal); color: var(--g-teal-on); border-radius: 8px; box-shadow: 0 4px 12px -6px rgba(0, 191, 165, 0.35); }
+.primary-action:hover { background: var(--g-teal-hi); }
+.secondary-action { border: 1px solid var(--g-bd-strong); border-radius: 8px; color: var(--g-text); }
+.secondary-action:hover { border-color: var(--g-hover-bd); background: rgba(56, 189, 248, 0.10); }
+.asset-quick button { border: var(--g-border); border-radius: 6px; background: var(--g-card-2); color: var(--g-text-2); }
+.asset-quick button:hover { border-color: var(--g-hover-bd); color: #fff; }
+@media (max-width: 700px) {
+  .sidebar { border-bottom: var(--g-border); }
+  .inspector-section { border-bottom: var(--g-border); }
+}
+
+/* ═══ Process Unit 3D CAD — replaces glb model ═══ */
+.viewport-cad-host #plantCanvas{display:none!important}
+.viewport-cad-host .viewport-loading{z-index:1}
+.viewport-cad{position:absolute;inset:0;width:100%;height:100%;border:none;z-index:2;background:var(--g-bg);display:block}
+.viewport-cad-host .viewport-corner,.viewport-cad-host .alarm-tag{z-index:4}

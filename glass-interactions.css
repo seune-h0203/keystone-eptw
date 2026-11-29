@@ -1,0 +1,78 @@
+/* ──────────────────────────────────────────────────────────
+   KEYSTONE Interactions — restrained industrial control room
+   - Removed: Aurora, Meteors, 3D Card tilt/glare, shiny text sweep
+   - Kept: subtle scroll reveal, nav underline, live pulse dots
+   ────────────────────────────────────────────────────────── */
+
+/* ═══ 1. SCROLL REVEAL — fade + 16px rise ═══════════════════ */
+.g-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.g-reveal.g-in {
+  opacity: 1;
+  transform: none;
+}
+.g-reveal.g-stagger > * { opacity: 0; transform: translateY(12px); }
+.g-reveal.g-in.g-stagger > * {
+  opacity: 1; transform: none;
+  transition: opacity 450ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.g-reveal.g-in.g-stagger > *:nth-child(2) { transition-delay: 60ms; }
+.g-reveal.g-in.g-stagger > *:nth-child(3) { transition-delay: 120ms; }
+.g-reveal.g-in.g-stagger > *:nth-child(4) { transition-delay: 180ms; }
+.g-reveal.g-in.g-stagger > *:nth-child(5) { transition-delay: 240ms; }
+
+/* ═══ 2. BUTTON TRANSITIONS ════════════════════════════════════ */
+.button-accent, .button-glass, .header-cta {
+  transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ═══ 3. NAV LINK UNDERLINE ════════════════════════════════════ */
+.mega-trigger { position: relative; }
+.mega-trigger::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 8px;
+  height: 1.5px; background: var(--g-teal);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mega-item:hover .mega-trigger::after,
+.mega-trigger.active::after { transform: scaleX(1); }
+
+/* ═══ 4. LIVE PULSE DOTS ════════════════════════════════════════ */
+.signal-top i, .command-online i, .simulation i { position: relative; }
+.signal-top i::after, .command-online i::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: inherit;
+  animation: g-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes g-ping {
+  0%   { transform: scale(1); opacity: 0.5; }
+  75%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* ═══ 5. FIELD CARD — hover only (no 3D tilt) ═════════════════ */
+.field-card {
+  transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.field-card:hover {
+  transform: translateY(-2px);
+}
+
+/* ═══ ACCESSIBILITY ══════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  .g-reveal, .g-reveal.g-stagger > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .signal-top i::after, .command-online i::after { animation: none !important; }
+  .field-card { transform: none !important; transition: none !important; }
+}

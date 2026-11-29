@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07141f">
+<meta name="description" content="KEYSTONE 3D 디지털 트윈 기반 작업허가 관제 체험. 가상 여수 정유 플랜트 가상 현장 데이터입니다.">
+<title>3D 현장 관제 | KEYSTONE</title>
+<link rel="icon" href="./keystone-logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('embed')</script>
+<link rel="stylesheet" href="./experience.css">
+<link rel="stylesheet" href="./glass-experience.css?v=2">
+<link rel="stylesheet" href="./glass-motion.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="./experience.js?v=dark2"></script>
+</head>
+<body>
+<a class="skip" href="#viewport">현장 화면으로 건너뛰기</a>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="./"><img class="mark" src="./keystone-logo.png" alt="" width="30" height="30"><span>KEY<strong>STONE</strong></span></a>
+    <div class="top-center"><span class="top-rule"></span> COASTAL REFINERY <span class="top-rule"></span> DIGITAL TWIN / CONTROL ROOM</div>
+    <div class="top-actions"><span class="simulation"><i></i> SIMULATION</span><a href="./console.html?scenario=complex">허가 업무 보기 <span>↗</span></a></div>
+  </header>
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="side-head"><h1>현장 관제</h1><p>정유 공정 가상 설비</p></div>
+      <div class="side-label">현장 상태 <span>LIVE DEMO</span></div>
+      <div class="metric"><span>활성 작업허가</span><strong>03</strong><small>2건 정상 · 1건 검토</small></div>
+      <div class="metric alert"><span>조건 불일치</span><strong id="mismatch-count">03</strong><small id="mismatch-type">시간 · 위치 · 가스</small></div>
+      <div class="metric"><span>현장 인원</span><strong>12</strong><small>작업자 10 · 감독자 2</small></div>
+      <div class="side-label scenario-label">시나리오 <span>SELECT</span></div>
+      <div class="scenario-list" role="group" aria-label="가상 상황 선택">
+        <button class="scenario active" data-scenario="complex"><i class="scenario-dot red"></i><span><b>복합 위험</b><small>시간 · 위치 · 가스</small></span><em>03</em></button>
+        <button class="scenario" data-scenario="gas"><i class="scenario-dot orange"></i><span><b>가스 기준 초과</b><small>R203 · 17 ppm</small></span><em>01</em></button>
+        <button class="scenario" data-scenario="location"><i class="scenario-dot cyan"></i><span><b>작업자의 허가 구역 이탈</b><small>작업자 1명 · R202</small></span><em>01</em></button>
+        <button class="scenario" data-scenario="normal"><i class="scenario-dot green"></i><span><b>정상 상태</b><small>허가 조건 충족</small></span><em>00</em></button>
+      </div>
+      <p class="side-note">이 화면은 가상 모델과 예시 데이터로 동작하는 브라우저 데모입니다.</p>
+    </aside>
+    <main class="main">
+      <div class="viewport-head">
+        <div><span class="overline">현장 전체 현황</span><h2>현장 전체 상황을 한눈에 확인합니다.</h2><p>설비를 선택하면 연결된 작업허가와 센서 정보를 확인할 수 있습니다.</p></div>
+        <div class="view-actions"><button class="mode active" data-mode="solid" aria-pressed="true">3D 모델</button><button class="mode" data-mode="wire" aria-pressed="false">도면 모드</button><button class="mode" data-mode="risk" aria-pressed="false">위험 강조</button></div>
+      </div>
+      <div class="viewport viewport-cad-host" id="viewport">
+        <iframe class="viewport-cad" src="./processunit/index.html?embed=1" title="정유 공정 유닛 3D CAD 모델" loading="lazy"></iframe>
+        <canvas id="plantCanvas" aria-label="회전, 확대, 설비 선택이 가능한 가상 정유 설비 3D 모델"></canvas>
+        <div class="viewport-loading" id="loading"><span class="loader"></span> 설비 모델을 불러오는 중</div>
+        <div class="viewport-corner tl"><span class="corner-index">PLANT / UNIT 01</span><b>정유 공정 유닛</b><small>3D MODEL · 44 × 30 M</small></div>
+        <div class="viewport-corner tr"><span class="axis"><i class="axis-x">X</i><i class="axis-y">Y</i><i class="axis-z">Z</i></span></div>
+        <div class="viewport-corner bl"><span class="gesture">⟲ 드래그 회전</span><span class="gesture">＋ 스크롤 확대</span><span class="gesture">◎ 클릭 선택</span></div>
+        <div class="viewport-corner br"><button id="reset" title="시점 초기화">시점 초기화 ↺</button><span>MODEL: CC0 · TEVY</span></div>
+        <div class="alarm-tag" id="alarm-tag"><i></i><span><b>R203 · GAS DETECTION</b><small>허가 10 ppm / 측정 17 ppm</small></span></div>
+      </div>
+      <div class="data-strip">
+        <div><span>가스 농도</span><strong id="strip-gas">17 <small>ppm</small></strong><em id="strip-gas-state">허가 기준 초과</em></div>
+        <div><span>작업 구역</span><strong id="strip-zone">R203 → R202</strong><em id="strip-zone-state">작업자의 허가 구역 이탈</em></div>
+        <div><span>허가 시간</span><strong id="strip-time">+70 <small>분</small></strong><em id="strip-time-state">허가 시간 초과</em></div>
+        <div><span>권고 조치</span><strong class="strip-action" id="strip-action">작업 일시 중지</strong><em>현장 확인 · 재허가 검토</em></div>
+      </div>
+    </main>
+    <aside class="inspector">
+      <div class="inspector-top"><span>설비 정보</span><span class="inspector-live"><i></i> 연결됨</span></div>
+      <div class="asset-image"><div class="asset-shape">◎</div><span id="asset-code">P-301</span><small>선택한 설비</small></div>
+      <div class="asset-title"><span id="asset-category">PROCESS / PIPELINE</span><h2 id="asset-name">배관 랙</h2><p id="asset-subtitle">허가 구역과 가스 센서가 연결된 설비</p></div>
+      <div class="asset-quick" role="group" aria-label="설비 바로 선택"><button type="button" data-asset="column_a">T-201 증류탑</button><button type="button" data-asset="pipe_rack">P-301 배관</button><button type="button" data-asset="heat_exchangers">E-401 열교환기</button></div>
+      <div class="inspector-section"><div class="section-title">실시간 상태 <span>예시 데이터</span></div>
+        <div class="sensor-row"><span>가스 농도</span><b id="inspector-gas">17 ppm</b></div>
+        <div class="sensor-row"><span>허가 기준</span><b>≤ 10 ppm</b></div>
+        <div class="sensor-row"><span>작업 구역</span><b id="inspector-zone">A동 2F · R203</b></div>
+      </div>
+      <div class="inspector-section"><div class="section-title">연결된 작업허가</div>
+        <a class="permit-card" href="./console.html?view=permits"><span><b>PTW-2026-0001</b><small>용접 · 열작업 · A동 2F</small></span><em>↗</em></a>
+      </div>
+      <div class="inspector-section decision"><div class="section-title">판단 근거</div><p id="decision-copy">허가 범위를 벗어난 시간·위치·가스 조건이 동시에 확인됐습니다. 작업을 중지하고 현장 상태를 재확인하세요.</p></div>
+      <a class="primary-action" href="./console.html?scenario=complex">조치 및 재허가 열기 <span>↗</span></a>
+      <a class="secondary-action" href="./console.html?view=twin">2D CAD 도면 보기</a>
+    </aside>
+  </div>
+</div>
+</body>
+</html>
+

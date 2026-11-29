@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="KEYSTONE — 정유 플랜트 e-PTW 안전작업허가 관제. 허가 조건과 현장 데이터의 불일치를 즉시 감지하고 재허가까지 한 흐름으로 처리합니다.">
+  <meta name="theme-color" content="#070f1b">
+  <title>KEYSTONE — 산업안전 작업허가 관제</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="preload" as="image" href="./plant-twin-v2.png">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./company.css">
+  <script src="./site.js" defer></script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+  <script type="module" src="./hero-twin.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+
+  <!-- ————————————————————————————
+       NAVIGATION
+       ———————————————————————————— -->
+  <header class="header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="KEYSTONE 홈">
+        <img src="./mark.svg" width="32" height="32" alt="">
+        <span>KEY<span class="brand-light">STONE</span></span>
+      </a>
+      <button class="menu" aria-label="메뉴 열기" aria-controls="site-nav" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+      <nav class="nav" id="site-nav" role="list" aria-label="주 메뉴">
+        <a href="#core" role="listitem">허가 판단</a>
+        <a href="#workflow" role="listitem">재허가</a>
+        <a href="#digital-twin" role="listitem">트윈</a>
+        <a href="#solutions" role="listitem">솔루션</a>
+      </nav>
+      <a class="header-cta" href="./experience.html">3D 관제 열기</a>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ————————————————————————————
+         HERO
+         ———————————————————————————— -->
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-image" src="./plant-twin-v2.png"
+           alt="" width="1776" height="897" fetchpriority="high">
+      <canvas class="hero-twin" id="heroTwin"
+              aria-label="회전하고 확대할 수 있는 가상 플랜트 3D 모델"></canvas>
+      <div class="hero-shade"></div>
+      <div class="hero-grid" aria-hidden="true"></div>
+
+      <div class="wrap hero-inner">
+        <!-- Left: headline -->
+        <div class="hero-content">
+          <p class="eyebrow">가상 여수 정유 플랜트 · e-PTW 디지털 안전관제</p>
+          <h1 id="hero-title">KEYSTONE</h1>
+          <p class="hero-sub">빠지면 무너지는 그 한 조각.</p>
+          <p class="hero-copy">
+            허가 조건이 현장과 맞지 않으면 작업은 멈춰야 합니다.<br class="wide">
+            KEYSTONE은 그 판단을 사람 대신 데이터로 합니다.
+          </p>
+          <div class="actions">
+            <a class="button button-accent" href="#core">체험하기</a>
+            <a class="button button-glass" href="./console.html">관제 화면 보기</a>
+          </div>
+        </div>
+
+        <!-- Right: live signal card (glassmorphism) -->
+        <aside class="hero-signal" aria-label="실시간 감지 이벤트 예시">
+          <div class="signal-top">
+            <span class="signal-live">
+              <i></i>실시간 감지
+            </span>
+            <span id="live-clock">--:--:--</span>
+          </div>
+          <p class="signal-location">
+            CDU-2 · V-203
+            <span>PTW-2026-0001</span>
+          </p>
+          <strong>H2S 가스 허가 기준 초과</strong>
+          <div class="signal-values">
+            <div>
+              <span>허가 기준</span>
+              <b>10 <small>ppm</small></b>
+            </div>
+            <div>
+              <span>현장 측정</span>
+              <b>17 <small>ppm</small></b>
+            </div>
+          </div>
+          <a href="#workflow">판단 근거와 재허가 흐름 보기</a>
+        </aside>
+      </div>
+
+      <!-- Spatial UI overlays -->
+      <div class="hero-spatial-ui" aria-label="3D 표시 방식">
+        <div class="hero-asset-hud">
+          <span>설비 선택 · 모델 클릭</span>
+          <b id="hero-asset-label">정유 설비 디지털 트윈</b>
+          <small id="hero-asset-state">설비를 클릭해 상태 확인</small>
+        </div>
+        <div class="hero-view-controls">
+          <button type="button" class="selected" data-hero-mode="solid" aria-pressed="true">공간</button>
+          <button type="button" data-hero-mode="wire" aria-pressed="false">도면</button>
+          <button type="button" data-hero-mode="sensors" aria-pressed="false">센서</button>
+        </div>
+      </div>
+
+      <div class="hero-caption">
+        <span>가상 여수 정유 플랜트</span>
+        <span>드래그 회전 · 스크롤 확대</span>
+      </div>
+    </section>
+
+    <!-- ————————————————————————————
+         OVERVIEW BAR
+         ———————————————————————————— -->
+    <div class="overview-bar" role="region" aria-label="현장 현황">
+      <div class="wrap overview-inner">
+        <span><b>2</b> CDU 상압·감압증류</span>
+        <span><b>1</b> RFCC 유동층촉매분해</span>
+        <span><b>0</b> NCC 납사분해</span>
+        <span class="overview-caption">활성 허가 현황 — 시뮬레이션</span>
+      </div>
+    </div>
+
+    <!-- ————————————————————————————
+         CORE FEATURE: 허가 판단
+         ———————————————————————————— -->
+    <section class="section wrap" id="core" aria-labelledby="core-title">
+      <div class="section-intro core-intro">
+        <div>
+          <p class="eyebrow">허가 판단</p>
+          <h2 id="core-title">작업을 말하면<br>허가가 나온다.</h2>
+        </div>
+        <p>작업 내용에서 위험 요소를 잡아내고 KOSHA 기준으로 허가 유형을 결정합니다. 허가서 초안까지 한 번에.</p>
+      </div>
+
+      <div class="core-demo">
+        <div class="core-input-area">
+          <textarea class="core-textarea" id="coreInput"
+            placeholder="예: A동 2층 반응기실 배관 플랜지 용접 작업, 작업자 3명, 높이 3.5m"
+            rows="4"></textarea>
+          <div class="core-chips" id="coreChips">
+            <button type="button" data-example="집수조 내부 슬러지 제거 작업, 작업자 2명 진입">집수조 내부 청소</button>
+            <button type="button" data-example="A동 MCC실 차단기 교체 및 케이블 단자 재체결">차단기 교체</button>
+            <button type="button" data-example="우수관 매설을 위한 굴착 작업, 깊이 2m, 굴착기 사용">우수관 굴착</button>
+            <button type="button" data-example="회의실 책상 재배치 작업">회의실 재배치</button>
+          </div>
+        </div>
+        <div class="core-output" id="coreOutput">
+          <div class="core-placeholder">작업 내용을 입력하거나 예시를 선택하면 판단 결과가 표시됩니다.</div>
+        </div>
+      </div>
+
+      <div class="permit-preview-wrap" id="permitPreviewWrap" hidden>
+        <div class="permit-preview-head">
+          <p class="eyebrow">문서 자동입력</p>
+          <h3>허가서가 알아서 채워진다</h3>
+          <p>작업명, 허가 유형, 위험요인, 안전조치까지. 검토하고 승인만 하면 됩니다.</p>
+        </div>
+        <div class="permit-doc" id="permitDoc"></div>
+      </div>
+    </section>
+
+    <!-- ————————————————————————————
+         OPERATIONS: 현장 관제
+         ———————————————————————————— -->
+    <section class="operations" aria-labelledby="operations-title">
+      <div class="wrap operations-heading">
+        <div>
+          <p class="eyebrow">현장 관제</p>
+          <h2 id="operations-title">허가 조건과 현장이<br>다르면 바로 안다.</h2>
+        </div>
+        <p>허가서에 쓴 조건과 실제 현장 데이터를 대조합니다. 시간, 구역, 가스 — 하나라도 어긋나면 화면에 뜹니다.</p>
+      </div>
+
+      <div class="wrap command-shell" aria-label="가상 통합 관제 화면">
+        <div class="command-top">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>KEYSTONE / YEOSU DEMO REFINERY</span>
+          <span class="command-online"><i></i>시뮬레이션 가동 중</span>
+        </div>
+        <div class="command-body">
+          <aside class="command-rail" aria-label="현장 상태">
+            <div class="rail-brand"><img src="./mark.svg" width="26" height="26" alt=""><b>KEYSTONE</b></div>
+            <div class="rail-stat active"><span>활성 허가</span><b>03</b><small>건</small></div>
+            <div class="rail-stat"><span>현장 인원</span><b>12</b><small>명</small></div>
+            <div class="rail-stat danger"><span>확인 필요</span><b>03</b><small>건</small></div>
+            <div class="rail-shift"><span>2교대</span><b>14:00–22:00</b></div>
+          </aside>
+          <div class="command-map">
+            <div class="map-toolbar">
+              <span>YEOSU DEMO REFINERY / CDU-2</span>
+              <div>
+                <button type="button" class="map-chip selected" data-map-mode="3d" aria-pressed="true">3D</button>
+                <button type="button" class="map-chip" data-map-mode="2d" aria-pressed="false">2D</button>
+              </div>
+            </div>
+            <iframe class="command-3d" src="./experience.html?embed=1"
+                    title="정유 설비 3D 모델" loading="lazy"></iframe>
+            <svg class="plant-map" viewBox="0 0 760 430" role="img" aria-label="가상 플랜트 작업 구역 지도">
+              <defs>
+                <linearGradient id="floorFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop stop-color="#193a52"/>
+                  <stop offset="1" stop-color="#10283b"/>
+                </linearGradient>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="4" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <g class="iso-grid" stroke="#31536a" stroke-width="1" opacity=".42">
+                <path d="M78 351 357 183 684 320 399 401Z" fill="url(#floorFill)"/>
+                <path d="M78 351 399 401M128 321 450 371M178 291 501 342M228 261 552 312M278 231 603 282M328 201 654 252"/>
+                <path d="M78 351 357 183M132 365 411 197M186 378 465 210M240 392 519 224M294 405 573 237M348 418 627 251M402 401 681 266"/>
+              </g>
+              <g class="iso-rooms" stroke="#79a4bd" stroke-width="2">
+                <path d="M170 317 317 230 435 279 286 367Z" fill="#17374c"/>
+                <path d="M317 230v-51l118 48v52" fill="#1d4860"/>
+                <path d="M170 317v-49l147-89v51" fill="#214b60"/>
+                <path d="M446 292 543 234 632 271 533 330Z" fill="#17374c"/>
+                <path d="M543 234v-42l89 36v43" fill="#1d4860"/>
+                <path d="M446 292v-42l97-58v42" fill="#214b60"/>
+                <path d="M255 218 337 169 403 196 320 246Z" fill="#17374c"/>
+                <path d="M337 169v-35l66 27v35" fill="#1d4860"/>
+                <path d="M255 218v-35l82-49v35" fill="#214b60"/>
+              </g>
+              <g fill="none" stroke="#75a4bc" stroke-width="7" stroke-linecap="round">
+                <path d="M205 286 302 228 387 263"/>
+                <path d="M471 269 535 230 602 257"/>
+              </g>
+              <g class="map-marker safe" transform="translate(262 281)">
+                <circle r="15"/><circle r="4"/>
+                <text y="-24">V-202 · NORMAL</text>
+              </g>
+              <g class="map-marker alert" transform="translate(480 250)">
+                <circle r="19"/><circle r="5"/>
+                <text x="0" y="-28">V-203 · H2S 17 PPM</text>
+              </g>
+              <g class="map-worker" transform="translate(372 246)">
+                <circle r="8"/>
+                <path d="M0 9v18m-11-7h22M0 27l-9 14m9-14 9 14"/>
+              </g>
+              <path class="worker-path" d="M294 292C339 264 364 258 415 261"/>
+              <g class="map-label">
+                <rect x="92" y="77" width="184" height="58" rx="5"/>
+                <text x="111" y="101">PTW-2026-0001</text>
+                <text x="111" y="121">배관 용접 / V-203</text>
+              </g>
+            </svg>
+            <div class="scan-line" aria-hidden="true"></div>
+            <div class="map-legend">
+              <span><i class="legend-worker"></i>작업자</span>
+              <span><i class="legend-permit"></i>허가 작업</span>
+              <span><i class="legend-alert"></i>이탈 감지</span>
+            </div>
+          </div>
+          <aside class="incident-panel" aria-label="복합 불일치 이벤트">
+            <div class="incident-heading"><span>복합 불일치</span><b>검토 필요</b></div>
+            <h3>허가 조건 3건 이탈</h3>
+            <div class="incident-list">
+              <div><i></i><span><b>시간 초과</b><small>17:00 → 18:10</small></span><em>+70m</em></div>
+              <div><i></i><span><b>구역 이탈</b><small>V-203 → V-202</small></span><em>14m</em></div>
+              <div><i></i><span><b>가스 상승</b><small>허가 10 ppm 이하</small></span><em>17 ppm</em></div>
+            </div>
+            <div class="incident-action">
+              <span>권고 조치</span>
+              <b>작업 일시 중지 · 환기 후 재측정</b>
+            </div>
+            <a href="./console.html?scenario=complex">판단 근거와 재허가 초안 열기</a>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ————————————————————————————
+         WORKFLOW: 재허가 절차
+         ———————————————————————————— -->
+    <section class="section wrap" id="workflow" aria-labelledby="flow-title">
+      <div class="section-intro flow-intro">
+        <div>
+          <p class="eyebrow">재허가 절차</p>
+          <h2 id="flow-title">어긋난 조건,<br>재허가까지 한 흐름.</h2>
+        </div>
+        <p>조건 대조에서 불일치 판단, 현장 조치 기록, 재허가 초안 생성까지. 중간에 끊기지 않습니다.</p>
+      </div>
+
+      <div class="flow">
+        <div class="flow-steps" role="tablist" aria-label="작업 변경 대응 단계" aria-orientation="vertical">
+          <button role="tab" id="flow-tab-compare" data-step="compare"
+                  aria-selected="true" aria-controls="flow-panel">
+            <span class="step-icon" aria-hidden="true">≡</span>
+            <span>
+              <strong>허가 조건 대조</strong>
+              <small>시간 · 구역 · 인원 · 안전조건</small>
+            </span>
+          </button>
+          <button role="tab" id="flow-tab-detect" data-step="detect"
+                  aria-selected="false" aria-controls="flow-panel" tabindex="-1">
+            <span class="step-icon" aria-hidden="true">⌁</span>
+            <span>
+              <strong>불일치 판단</strong>
+              <small>심각도 · 판단 근거 · SOP</small>
+            </span>
+          </button>
+          <button role="tab" id="flow-tab-action" data-step="action"
+                  aria-selected="false" aria-controls="flow-panel" tabindex="-1">
+            <span class="step-icon" aria-hidden="true">✓</span>
+            <span>
+              <strong>현장 조치 기록</strong>
+              <small>확인 · 정상으로 확인 · 작업 중지 기록</small>
+            </span>
+          </button>
+          <button role="tab" id="flow-tab-draft" data-step="draft"
+                  aria-selected="false" aria-controls="flow-panel" tabindex="-1">
+            <span class="step-icon" aria-hidden="true">▤</span>
+            <span>
+              <strong>재허가 초안</strong>
+              <small>변경 전후 비교 · PDF 저장</small>
+            </span>
+          </button>
+        </div>
+        <div class="flow-panel" id="flow-panel" role="tabpanel"
+             aria-labelledby="flow-tab-compare" tabindex="0">
+          <div class="flow-panel-top">
+            <span>PTW-2026-0001 <span class="flow-dot">·</span> CDU-2 감압증류 V-203</span>
+            <span class="flow-sample">가상 여수 정유 플랜트</span>
+          </div>
+          <div id="flow-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ————————————————————————————
+         DIGITAL TWIN
+         ———————————————————————————— -->
+    <section class="twin-section" id="digital-twin" aria-labelledby="twin-title">
+      <div class="twin-layout">
+        <div class="twin-copy">
+          <p class="eyebrow">디지털 트윈</p>
+          <h2 id="twin-title">현장을 화면에서<br>그대로 본다.</h2>
+          <p>설비, 작업자, 허가 구역을 3D와 2D 도면으로 확인합니다. 작업 구역을 클릭하면 연결된 허가서가 뜹니다.</p>
+          <a class="button button-accent" href="./console.html?view=twin">도면 열기</a>
+        </div>
+        <div class="twin-preview">
+          <div class="preview-top">
+            <span><i></i>현장 모델 미리보기</span>
+            <span>가상 플랜트</span>
+          </div>
+          <iframe src="./console.html?embed=twin"
+                  title="회전 가능한 디지털 트윈 미리보기"
+                  loading="lazy" width="750" height="400"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ————————————————————————————
+         SOLUTIONS
+         ———————————————————————————— -->
+    <section class="solutions-section" id="solutions" aria-labelledby="solution-title">
+      <div class="wrap">
+        <div class="section-intro solutions-intro">
+          <div>
+            <p class="eyebrow">솔루션</p>
+            <h2 id="solution-title">센서, 영상, 위치.<br>전부 허가와 묶인다.</h2>
+          </div>
+          <p>각 모듈을 가상 데이터로 직접 돌려볼 수 있습니다.</p>
+        </div>
+
+        <div class="solution-grid">
+          <!-- Featured: 2-wide -->
+          <a class="solution-card twin-card" href="./console.html?view=twin">
+            <span class="solution-kicker">디지털 트윈</span>
+            <h3>CAD 도면 · 작업 구역</h3>
+            <p>건물·층별 모델과 작업허가를 같은 좌표에서 확인합니다.</p>
+            <div class="mini-blueprint" aria-hidden="true">
+              <span></span><span></span><span></span><i></i><b>R203</b>
+            </div>
+            <span class="solution-open">3D 모델 열기</span>
+          </a>
+
+          <a class="solution-card video-card" href="./console.html?view=solutions&module=video">
+            <span class="solution-kicker">영상 분석</span>
+            <h3>CCTV 보호구·쓰러짐 감지</h3>
+            <p>보호구 미착용, 쓰러짐, 움직임 없음 이벤트를 검토합니다.</p>
+            <div class="camera-feed" aria-hidden="true">
+              <span class="camera-tag">CAM 04 · LIVE</span>
+              <i class="person p1"></i>
+              <i class="person p2"></i>
+              <b class="vision-box">보호구 확인</b>
+            </div>
+            <span class="solution-open">영상 분석 열기</span>
+          </a>
+
+          <!-- Normal: 1-wide -->
+          <a class="solution-card worker-card" href="./console.html?view=solutions&module=workers">
+            <span class="solution-kicker">작업자 위치</span>
+            <h3>비콘 위치 · 구역 이탈</h3>
+            <p>비콘 기반 위치 추적과 허가 구역 이탈을 감지합니다.</p>
+            <div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+            <span class="solution-open">위치 데모</span>
+          </a>
+
+          <a class="solution-card xray-card" href="./console.html?view=solutions&module=xray">
+            <span class="solution-kicker">X-ray 판독</span>
+            <h3>반입물 검사</h3>
+            <p>공구·전자기기 탐지 결과를 검토합니다.</p>
+            <div class="xray-visual" aria-hidden="true"><i></i><b></b><span>검출 02</span></div>
+            <span class="solution-open">판독 데모</span>
+          </a>
+
+          <!-- Compact: 1-wide -->
+          <a class="solution-card compact-card" href="./console.html?view=solutions&module=imp">
+            <span class="solution-icon" aria-hidden="true">⌁</span>
+            <span>
+              <span class="solution-kicker">통합 방재</span>
+              <h3>화재·연기 감지</h3>
+              <p>LiDAR · 열화상 · 화재/연기</p>
+            </span>
+          </a>
+
+          <a class="solution-card compact-card" href="./console.html?view=solutions&module=vehicles">
+            <span class="solution-icon" aria-hidden="true">⇋</span>
+            <span>
+              <span class="solution-kicker">차량 관리</span>
+              <h3>차량 추적</h3>
+              <p>입출차 · 동선 · 과속 기록</p>
+            </span>
+          </a>
+
+          <a class="solution-card compact-card" href="./console.html?view=solutions&module=integrations">
+            <span class="solution-icon" aria-hidden="true">⊕</span>
+            <span>
+              <span class="solution-kicker">시스템 연동</span>
+              <h3>장치 통합</h3>
+              <p>센서 · 출입 장치 · 수신 로그</p>
+            </span>
+          </a>
+
+          <a class="solution-card compact-card" href="./console.html?view=solutions&module=safety">
+            <span class="solution-icon" aria-hidden="true">✓</span>
+            <span>
+              <span class="solution-kicker">안전관리</span>
+              <h3>점검 · 체크인</h3>
+              <p>점검 · 체크인 · 위험 신고</p>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ————————————————————————————
+         DEMO CTA BAND
+         ———————————————————————————— -->
+    <section class="demo-band" aria-labelledby="demo-title">
+      <div class="wrap demo-inner">
+        <div>
+          <p class="eyebrow">시나리오</p>
+          <h2 id="demo-title">세 가지가 동시에 터지면?</h2>
+          <p>시간 초과, 구역 이탈, 가스 상승. 허가 한 건에 전부 걸리는 상황.</p>
+        </div>
+        <a class="button button-accent" href="./console.html?scenario=complex">실행</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ————————————————————————————
+       FOOTER
+       ———————————————————————————— -->
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#top">
+        <img src="./mark.svg" width="28" height="28" alt="">
+        <span>KEY<span class="brand-light">STONE</span></span>
+      </a>
+      <p>모든 데이터와 설비 배치는 시연용 시뮬레이션입니다.</p>
+      <a href="./console.html">관제 화면</a>
+    </div>
+  </footer>
+
+</body>
+</html>

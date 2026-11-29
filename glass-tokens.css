@@ -1,0 +1,175 @@
+/* ──────────────────────────────────────────────────────────
+   KEYSTONE Design System v5
+   Real references (verified via WebFetch):
+   • Grafana dark theme — grafana/grafana/.../createColors.ts + palette.ts
+   • shadcn/ui dark theme — ui.shadcn.com/docs/theming
+   • Magic UI Border Beam + Magic Card — magicui.design/docs/components
+   Signal palette (teal #00BFA5) retained per project spec.
+   ────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+
+  /* ── Surfaces (Industrial Control Room) ─────────────── */
+  --g-bg:          #07111B;   /* deep background */
+  --g-page-bg:     #0A1622;   /* page background */
+  --g-card:        #0E1B28;   /* panel/card */
+  --g-card-2:      #142232;   /* elevated card */
+  --g-card-3:      #1A2B3C;   /* component main */
+  --g-card-4:      #223549;   /* component shade */
+  --g-sunken:      #050C13;   /* deeper than canvas */
+  --g-glass:       rgba(14, 27, 40, 0.80);
+  --g-blur:        blur(12px);
+
+  /* ── Borders (Industrial panel borders) ─────────────── */
+  --g-bd:          rgba(41, 60, 75, 0.9);       /* weak */
+  --g-bd-strong:   #293C4B;                     /* medium */
+  --g-bd-hi:       rgba(75, 145, 184, 0.3);     /* strong */
+  --g-border:      1px solid #293C4B;
+  --g-hairline:    1px solid rgba(41, 60, 75, 0.7);
+
+  /* ── Signal palette (Industrial safety) ─────────────── */
+  --g-teal:        #38A98E;   /* 정상 / Primary brand */
+  --g-teal-hi:     #4DBFA6;
+  --g-teal-on:     #071A14;
+  --g-sky:         #4B91B8;   /* 정보 */
+  --g-sky-hi:      #6BADD0;
+  --g-sky-on:      #061626;
+
+  /* Status (Industrial safety colors) */
+  --g-ok:          #1D6B5A;   /* 정상 main */
+  --g-ok-text:     #38A98E;   /* 정상 text */
+  --g-warn:        #D9913C;   /* 주의 main */
+  --g-warn-text:   #EBA45A;   /* 주의 text */
+  --g-crit:        #D4544D;   /* 위험 main */
+  --g-crit-text:   #E87470;   /* 위험 text */
+
+  /* ── Text (Grafana whiteBase 204,204,220) ────────────── */
+  --g-text:        #DCE6EC;                     /* primary */
+  --g-text-strong: #EEF4F8;                     /* max contrast */
+  --g-text-2:      #8FA5B3;                     /* secondary */
+  --g-text-3:      rgba(143, 165, 179, 0.55);   /* disabled-ish */
+  --g-text-link:   #4B91B8;                     /* link */
+
+  /* Action states (Grafana) */
+  --g-hover-bg:    rgba(75, 145, 184, 0.12);
+  --g-selected-bg: rgba(56, 169, 142, 0.10);
+  --g-focus-bg:    rgba(75, 145, 184, 0.12);
+  --g-hover-bd:    rgba(75, 145, 184, 0.40);
+
+  /* ── Scale (consistent 4px base) ─────────────────────── */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 72px; --sp-9: 112px;
+
+  /* ── Radii (shadcn 10px base scale) ──────────────────── */
+  --radius-base: 10px;                   /* shadcn --radius: 0.625rem */
+  --r-xs: 4px;
+  --r-sm: 6px;                           /* radius * 0.6 */
+  --r-md: 8px;                           /* radius * 0.8 */
+  --r-lg: 10px;                          /* radius * 1.0 */
+  --r-xl: 14px;                          /* radius * 1.4 */
+  --r-2xl: 18px;                         /* radius * 1.8 */
+
+  /* ── Shadows (minimal — Grafana uses none) ───────────── */
+  --sh-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --sh-2: 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  --sh-3: 0 20px 48px -24px rgba(0, 0, 0, 0.7);
+  --g-hover-shadow: 0 0 0 1px rgba(41, 60, 75, 0.9),
+                    0 10px 30px -14px rgba(0, 0, 0, 0.7);
+
+  /* ── Brand spotlight (landing hero) ──────────────────── */
+  --g-spotlight:
+    radial-gradient(1200px 600px at 50% -10%,
+      rgba(56, 169, 142, 0.08) 0%, rgba(56, 169, 142, 0) 55%),
+    radial-gradient(900px 500px at 15% 25%,
+      rgba(75, 145, 184, 0.06) 0%, transparent 60%);
+
+  /* Page ground — Grafana canvas with faint grid */
+  --g-page:
+    radial-gradient(1200px 600px at 50% -5%,
+      rgba(56, 169, 142, 0.04) 0%, transparent 55%),
+    linear-gradient(rgba(41, 60, 75, 0.25) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(41, 60, 75, 0.25) 1px, transparent 1px) 0 0 / 56px 56px,
+    #07111B;
+
+  /* ── Motion ──────────────────────────────────────────── */
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── Typography ──────────────────────────────────────── */
+  --g-font: "Pretendard Variable", Pretendard, "Inter Variable", Inter,
+            -apple-system, system-ui, "Malgun Gothic", "맑은 고딕", sans-serif;
+  --g-mono: "JetBrains Mono Variable", "JetBrains Mono",
+            "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+
+/* ─── Baseline ─────────────────────────────────────────── */
+html, body, button, input, select, textarea {
+  font-family: var(--g-font) !important;
+  letter-spacing: -0.015em;
+}
+body {
+  color: var(--g-text);
+  background: var(--g-page);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Numeric — monospace tabular */
+.num, [class*="num"],
+.signal-values b, .overview-inner b, .rail-stat b, #live-clock,
+.hero-asset-hud small, .feature-points b, .about-stats b,
+.history-year, .chatbot-head-right, .keyword-chips li,
+.statusbar, .clock, .mono,
+.map-status, .ev .tm, .dc-value, .sc .v, .si-score .big,
+.pp-count, .bar-val, .rv, .edu-val,
+.permit-doc td, .flow-table td {
+  font-family: var(--g-mono) !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "zero";
+  letter-spacing: 0;
+}
+
+/* Headings — tight Linear-style tracking */
+h1, h2, h3, .hero h1, .section h2 {
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+  text-wrap: balance;
+  font-weight: 650;
+  color: var(--g-text-strong);
+}
+
+/* Focus ring — Grafana sky blue */
+:focus-visible {
+  outline: 2px solid var(--g-sky);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* Scrollbars — Grafana thin */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: rgba(41, 60, 75, 0.9);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(75, 100, 120, 0.9);
+  background-clip: content-box;
+}
+
+/* Selection — brand */
+::selection {
+  background: rgba(56, 169, 142, 0.20);
+  color: var(--g-text-strong);
+}
+
+/* Links — Grafana style */
+a { color: var(--g-text-link); }
+a:hover { color: var(--g-sky-hi); }

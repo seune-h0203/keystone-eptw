@@ -1,0 +1,70 @@
+:root{color-scheme:dark;--bg:#07101d;--panel:#101b2c;--line:#263850;--ink:#edf5ff;--muted:#8ca7c3;--cyan:#35bdf4;--mint:#16d4b5;--orange:#ff9c08}
+.app-shell-embed{grid-template-columns:1fr !important;padding:0 !important;height:100vh !important;gap:0 !important}
+.app-shell-embed .viewer-card{height:100vh !important;max-height:none !important;border-radius:0 !important;border:none !important;box-shadow:none !important}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#07101d;color:var(--ink);font-family:Inter,Pretendard,"Noto Sans KR",system-ui,sans-serif}body{overflow:hidden;background:radial-gradient(circle at 70% 32%,#14304a 0,#091525 38%,#060d17 72%)}button,select{font:inherit}.app-shell{height:100vh;display:grid;grid-template-columns:minmax(330px,34vw) 1fr;gap:3vw;align-items:center;padding:4vh 4.6vw}.intro{max-width:520px}.kicker{font-size:.92rem;font-weight:850;letter-spacing:.08em;color:var(--mint)}h1{font-size:clamp(2.8rem,4.8vw,5.8rem);line-height:1.04;letter-spacing:-.055em;margin:1.35rem 0 1.5rem}h1 em{font-style:normal;color:#fff;text-shadow:0 0 34px #2ecaff38}.intro>p{max-width:475px;color:#9bb1ca;font-size:clamp(1rem,1.18vw,1.25rem);line-height:1.75}.metrics{display:flex;gap:2.4rem;margin:2.3rem 0}.metrics div{display:grid;gap:.28rem}.metrics b{font-size:1.6rem}.metrics span{color:#7894b2;font-size:.8rem}.reference-button{border:1px solid #2c4966;background:#0d1d31;color:#bed0e4;padding:.85rem 1.1rem;border-radius:10px;cursor:pointer;font-weight:750}.reference-button:hover{border-color:var(--cyan)}.viewer-card{height:min(850px,91vh);min-height:620px;background:#101b2c;border:1px solid #2a3a52;border-radius:24px;overflow:hidden;display:grid;grid-template-rows:76px 86px 1fr;box-shadow:0 35px 100px #000a}.viewer-card>header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1px solid var(--line)}.viewer-card>header b{font-size:1.05rem}.live-dot{display:inline-block;width:11px;height:11px;background:var(--orange);border-radius:50%;margin-right:12px;box-shadow:0 0 18px #ff9c0877}.site-name{color:#94abc5;font-size:.9rem}.toolbar{display:flex;align-items:center;gap:11px;padding:14px 27px;background:#121e31;border-bottom:1px solid #1b2d43}.toolbar label{font-size:.88rem;font-weight:800;color:#92abc6}.toolbar select,.toolbar button{height:47px;border-radius:11px;border:1px solid #2a3b53;background:#0b1524;color:#eaf3ff;font-weight:750;padding:0 17px;cursor:pointer}.toolbar select{min-width:150px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#95abc3 50%),linear-gradient(135deg,#95abc3 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 12px) 20px;background-size:6px 6px;background-repeat:no-repeat;padding-right:38px}.toolbar button.active{color:#05121d;background:var(--cyan);border-color:var(--cyan)}.viewport{position:relative;min-height:0;overflow:hidden;background:linear-gradient(#0a2436,#071828)}#scene{width:100%;height:100%;display:block;cursor:grab}#scene.dragging{cursor:grabbing}#labels{position:absolute;inset:0;pointer-events:none}.model-label{position:absolute;transform:translate(-50%,-100%);font-size:.72rem;font-weight:800;color:#edf7ff;background:#101d2ddd;border:1px solid #3b5570;padding:5px 8px;border-radius:5px;white-space:nowrap;box-shadow:0 5px 15px #0006}.model-label:after{content:"";position:absolute;width:1px;height:14px;background:#8fb2cf;left:50%;top:100%}.scene-status{position:absolute;left:20px;top:18px;background:#0a1727dc;border:1px solid #2b4661;border-radius:11px;padding:10px 14px;display:grid;gap:4px}.scene-status strong{font-size:.86rem}.scene-status span{font-size:.72rem;color:#819ab6}.view-actions{position:absolute;right:18px;top:18px;display:grid;gap:9px}.view-actions button{width:50px;height:50px;border:1px solid #2c425e;border-radius:12px;background:#0d1829e8;color:white;font-size:1.5rem;cursor:pointer;box-shadow:0 7px 20px #0006}.help{position:absolute;left:20px;bottom:17px;background:#0a1524df;border:1px solid #2a405b;border-radius:10px;padding:9px 13px;color:#ccdaea;font-size:.75rem}.compass{position:absolute;right:24px;bottom:20px;width:52px;height:52px;border:1px solid #3c536d;border-radius:50%;display:grid;place-items:center;color:#f25b4f;font-size:.68rem;font-weight:900}.compass i{position:absolute;width:1px;height:32px;background:linear-gradient(#f25b4f 50%,#b1c2d4 50%)}.compass span{position:absolute;top:-16px}.equipment-card{position:absolute;left:20px;bottom:58px;width:255px;padding:17px;background:#0d1a2bea;border:1px solid #375473;border-radius:14px;display:none;box-shadow:0 18px 50px #0008}.equipment-card.on{display:block}.equipment-card>button{position:absolute;right:8px;top:6px;border:0;background:none;color:#8ea6c0;font-size:1.3rem;cursor:pointer}.equipment-card small{color:var(--mint);font-weight:800;letter-spacing:.08em}.equipment-card h2{font-size:1.18rem;margin:.35rem 0 .7rem}.equipment-card #eqInfo{font-size:.76rem;color:#9bb0c7;line-height:1.65}.reference-modal{position:absolute;inset:0;background:#02070edb;display:none;place-items:center;z-index:10}.reference-modal.on{display:grid}.reference-modal>div{position:relative;width:min(92%,760px)}.reference-modal img{display:block;width:100%;border-radius:14px;border:1px solid #3b5068}.reference-modal p{font-weight:800}.reference-modal button{position:absolute;right:8px;top:3px;background:#101a29;border:1px solid #40536a;border-radius:50%;width:36px;height:36px;color:white;font-size:1.2rem;cursor:pointer}.loading{position:absolute;inset:0;z-index:9;background:#071827;display:grid;place-content:center;justify-items:center;gap:16px;transition:.45s}.loading.hidden{opacity:0;pointer-events:none}.loading span{width:44px;height:44px;border:3px solid #23445f;border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}.loading b{font-size:.84rem;color:#a8bed4}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1050px){body{overflow:auto}.app-shell{height:auto;min-height:100vh;grid-template-columns:1fr;padding:24px}.intro{max-width:none}.intro h1{font-size:3.2rem}.intro p{margin-bottom:0}.metrics{margin:1rem 0}.viewer-card{height:760px}}@media(max-width:650px){.app-shell{padding:12px}.intro p,.metrics{display:none}.intro h1{font-size:2.4rem;margin:.8rem 0}.viewer-card{height:690px;min-height:590px}.viewer-card>header{padding:0 16px}.site-name,.toolbar label{display:none}.toolbar{padding:12px;gap:7px}.toolbar select{min-width:130px}.toolbar select,.toolbar button{padding:0 11px;height:42px;font-size:.78rem}.help{display:none}}
+
+/* ═══ Thermal camera toolbar button ═══ */
+.toolbar-sep{width:1px;height:28px;background:#2a3b53;margin:0 4px;display:inline-block}
+.thermal-btn{position:relative}
+.thermal-btn[aria-pressed="true"]{background:#d94a28!important;border-color:#ff7a3c!important;color:#fff!important;box-shadow:0 0 0 3px rgba(217,74,40,.22)}
+
+/* ═══ Thermal overlay layer ═══ */
+.thermal-layer{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .4s ease}
+.viewport.thermal-on .thermal-layer{opacity:1}
+.viewport.thermal-on #scene{filter:grayscale(1) contrast(1.45) brightness(.82)}
+/* iron-palette tint via blended gradient */
+.thermal-tint{position:absolute;inset:0;mix-blend-mode:screen;opacity:.72;
+  background:
+    radial-gradient(60% 55% at 52% 60%, rgba(255,90,30,.5), rgba(120,20,140,.32) 45%, rgba(10,30,90,.4) 72%, rgba(2,6,20,.55) 100%),
+    linear-gradient(180deg, rgba(10,20,70,.4), rgba(2,6,22,.6))}
+.thermal-scan{position:absolute;left:0;right:0;height:26%;top:-26%;
+  background:linear-gradient(180deg, transparent, rgba(255,160,60,.14), transparent);
+  animation:thermal-scan 3.6s linear infinite}
+@keyframes thermal-scan{0%{top:-26%}100%{top:100%}}
+
+/* HUD */
+.thermal-hud{position:absolute;top:18px;left:20px;display:flex;align-items:center;gap:8px;
+  font:600 12px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;color:#ffd9a8;
+  background:rgba(8,14,22,.72);border:1px solid rgba(255,140,60,.4);border-radius:8px;padding:8px 12px;backdrop-filter:blur(8px)}
+.thermal-hud b{color:#ff7a3c}
+.thermal-hud-dot{width:8px;height:8px;border-radius:50%;background:#ff5a1e;box-shadow:0 0 10px #ff5a1e;animation:thermal-blink 1.2s ease-in-out infinite}
+@keyframes thermal-blink{0%,100%{opacity:1}50%{opacity:.3}}
+.thermal-hud-sep{color:#6a5a4a}
+.thermal-hud-time{color:#ffcf9a}
+
+/* temperature scale */
+.thermal-scale{position:absolute;right:18px;top:78px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  font:600 10px/1 "JetBrains Mono",monospace;color:#ffd9a8}
+.thermal-scale-bar{width:10px;height:150px;border-radius:5px;border:1px solid rgba(255,160,80,.4);
+  background:linear-gradient(180deg,#fff7d6,#ffd24a,#ff7a2e,#d6248a,#4b2a9c,#0a1e5a,#05102e)}
+
+/* hotspot markers */
+.thermal-spots{position:absolute;inset:0}
+.thermal-spot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.thermal-spot .ring{width:40px;height:40px;border-radius:50%;border:2px solid currentColor;
+  box-shadow:0 0 18px currentColor, inset 0 0 12px currentColor;animation:thermal-pulse 1.8s ease-out infinite}
+.thermal-spot .lbl{font:600 11px/1 "JetBrains Mono",monospace;color:#fff;background:rgba(8,12,20,.82);
+  border:1px solid currentColor;border-radius:5px;padding:4px 7px;white-space:nowrap}
+.thermal-spot.warn{color:#ffb547}
+.thermal-spot.crit{color:#ff5a3c}
+.thermal-spot.ok{color:#5ad1b0}
+@keyframes thermal-pulse{0%{transform:scale(.75);opacity:1}100%{transform:scale(1.8);opacity:0}}
+
+/* alert banner */
+.thermal-alert{position:absolute;left:20px;bottom:64px;display:flex;align-items:center;gap:10px;
+  background:rgba(40,10,10,.86);border:1px solid #ff5a3c;border-left:3px solid #ff5a3c;border-radius:9px;padding:11px 15px;
+  box-shadow:0 10px 30px rgba(255,60,40,.22);animation:thermal-alert-in .4s ease-out;max-width:300px}
+.thermal-alert-dot{width:10px;height:10px;border-radius:50%;background:#ff5a3c;box-shadow:0 0 0 0 rgba(255,90,60,.6);animation:thermal-ping 1.6s ease-out infinite;flex-shrink:0}
+@keyframes thermal-ping{0%{box-shadow:0 0 0 0 rgba(255,90,60,.55)}70%{box-shadow:0 0 0 12px rgba(255,90,60,0)}100%{box-shadow:0 0 0 0 rgba(255,90,60,0)}}
+@keyframes thermal-alert-in{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.thermal-alert b{display:block;font-size:13px;color:#ffd0c4}
+.thermal-alert small{color:#ffab9e;font-size:12px}
+
+/* idle scene animations (non-thermal) — subtle pipe flow + live dot */
+@keyframes plant-flow{0%{background-position:0 0}100%{background-position:40px 0}}
+.live-dot{animation:thermal-blink 2s ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce){
+  .thermal-scan,.thermal-hud-dot,.thermal-spot .ring,.thermal-alert-dot{animation:none!important}
+}

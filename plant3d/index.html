@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coastal Terminal Digital Twin</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app-shell app-shell-embed">
+    <button class="reference-button" id="referenceButton" hidden aria-hidden="true" tabindex="-1">원본 사진과 비교</button>
+    <section class="viewer-card">
+      <header><div><span class="live-dot"></span><b>현장 모델 미리보기</b></div><span class="site-name">가상 해안 플랜트</span></header>
+      <nav class="toolbar">
+        <label for="zoneSelect">구역</label>
+        <select id="zoneSelect"><option value="all">전체 현장</option><option value="tank">탱크팜</option><option value="process">공정 구역</option><option value="utility">유틸리티</option><option value="jetty">부두·선박</option></select>
+        <button data-view="orbit" class="active">3D</button><button data-view="top">2D 도면</button><button data-view="walk">1인칭</button>
+        <span class="toolbar-sep" aria-hidden="true"></span>
+        <button id="thermalToggle" type="button" class="thermal-btn" aria-pressed="false">열화상</button>
+      </nav>
+      <div class="viewport" id="viewport">
+        <canvas id="scene"></canvas>
+        <div id="labels"></div>
+        <div class="scene-status"><strong id="sceneTitle">전체 현장 · 3D</strong><span id="sceneCount">모델 불러오는 중</span></div>
+        <div class="view-actions"><button id="zoomIn" aria-label="확대">+</button><button id="zoomOut" aria-label="축소">−</button><button id="resetView" aria-label="초기화">↻</button></div>
+        <div class="compass"><span>N</span><i></i></div>
+        <div class="help">드래그 회전 · Shift+드래그 이동 · 스크롤 확대 · 설비 클릭</div>
+        <article class="equipment-card" id="equipmentCard"><button id="closeCard">×</button><small id="eqZone">TANK FARM</small><h2 id="eqName">TK-101</h2><div id="eqInfo"></div></article>
+        <div class="reference-modal" id="referenceModal"><div><button id="closeReference">×</button><p>모델링 기준 원본</p><img src="./reference-plant.png" alt="모델링 기준 해안 플랜트 항공사진"></div></div>
+        <div class="loading" id="loading"><span></span><b>고해상도 플랜트 모델 구성 중</b></div>
+
+        <!-- 열화상 카메라 오버레이 (IR thermal) -->
+        <div class="thermal-layer" id="thermalLayer" aria-hidden="true">
+          <div class="thermal-tint"></div>
+          <div class="thermal-scan"></div>
+          <div class="thermal-hud">
+            <span class="thermal-hud-dot"></span>
+            <b>THERMAL IR</b>
+            <span class="thermal-hud-sep">·</span>
+            <span id="thermalClock" class="thermal-hud-time">--:--:--</span>
+            <span class="thermal-hud-sep">·</span>
+            <span>FLIR-A203</span>
+          </div>
+          <div class="thermal-scale">
+            <span>120°C</span>
+            <i class="thermal-scale-bar"></i>
+            <span>20°C</span>
+          </div>
+          <div class="thermal-spots" id="thermalSpots"></div>
+          <div class="thermal-alert" id="thermalAlert" hidden>
+            <span class="thermal-alert-dot"></span>
+            <div>
+              <b id="thermalAlertTitle">고온 감지</b>
+              <small id="thermalAlertDesc">V-203 배관 표면 온도 상승</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script defer src="./app.bundle.js?v=dark1"></script>
+  <script defer src="./thermal.js?v=2"></script>
+</body>
+</html>
