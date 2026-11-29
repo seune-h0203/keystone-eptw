@@ -506,13 +506,29 @@
         includes: "배관 용접, 비파괴검사", excludes: "밸브 교체, 배관 절단",
         clause: "작업범위는 V-203 하부 배관 플랜지 용접과 용접부 검사로 한정한다. (가상 문구)",
         hazards: "잔류 가연성 가스, H2S, 화재", measures: "가스 측정 후 착수, 화재감시인 배치, 불티 비산 방지포",
-        h2s: "10", lel: "10", o2min: "18"
+        h2s: "10", lel: "10", co: "25", o2min: "18", o2max: "23.5", temp: "60"
       },
       workerIds: crew.map(function (w) { return w.id; })
     };
   }
 
+  /* made-up TBM that leaves the scope on purpose, offered only for the example process before its first
+     TBM. Like the process text, it only fills the inputs. */
+  function sampleTbm(db, p) {
+    if (!p || p.closed || String(p.name).indexOf("[예시]") !== 0 || latestTbm(db, p.id)) return null;
+    var zone = p.zone === "V-202" ? "V-203" : "V-202", item = words(p.excludes)[0] || "밸브 교체";
+    var from = String(p.start), to = String(p.end);
+    return {
+      fields: {
+        date: from.slice(0, 10), start: from.slice(11, 16), end: to.slice(0, 10) === from.slice(0, 10) ? to.slice(11, 16) : "23:59",
+        zone: zone, workType: p.workType, by: "예시 협력업체 담당자", items: item, content: zone + " " + item + " 작업 예정 (가상 예시)"
+      },
+      workerIds: (p.workerIds || []).slice()
+    };
+  }
+
   var api = {
+    sampleTbm: sampleTbm,
     sampleDraft: sampleDraft,
     seedRoster: seedRoster,
     words: words, compareScope: compareScope, latestTbm: latestTbm, scopeDiff: scopeDiff, diffText: diffText,

@@ -300,7 +300,7 @@
     var locked = k.status === "원청 전달" || k.status === "승인";
     var fields = PERMIT_FIELDS.filter(function (f) { return k.kind === "rework" || ["reason", "basis", "records", "actions"].indexOf(f[0]) < 0; });
     box.innerHTML = '<form id="permitForm" class="card doc" novalidate><div class="permit-meta"><h2>' + esc(k.no) + " " + (k.kind === "rework" ? "재작업 허가서" : "작업허가서") + '</h2><span class="pill info">' + esc(k.status) + "</span></div>" +
-      (k.kind === "rework" && !locked ? '<p class="sub">새 작업 시간과 재개 전 조치 사항은 자동으로 채우지 않습니다. 담당자가 직접 정해 입력하세요.</p>' : "") +
+      (k.kind === "rework" && !locked ? '<p class="sub">점선으로 표시한 새 작업 시간과 재개 전 조치 사항은 예시입니다. 담당자가 확인해 실제 내용으로 고친 뒤 저장하세요.</p>' : "") +
       (k.rejectReason && k.status === "반려" ? '<div class="result bad">반려 사유: ' + esc(k.rejectReason) + "</div>" : "") +
       '<div class="grid">' + fields.map(function (f) {
         var v = k.fields[f[0]] || "", attrs = 'data-field="' + f[0] + '"' + (locked ? " disabled" : "");
@@ -315,6 +315,12 @@
         setTimeout(function () { el.value = v; el.classList.add("filled"); }, 120 + i * 110);
       });
       box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    var p = proc(k.processId);
+    if (k.kind === "rework" && !locked && p) {
+      example($('[data-field="start"]', box), p.start);
+      example($('[data-field="end"]', box), p.end);
+      example($('[data-field="actions"]', box), "예시: 환기 후 가스 재측정, 작업구역 재확인");
     }
   }
 
@@ -461,6 +467,7 @@
       '<button type="button" data-act="doc-print">인쇄·PDF</button></div><div class="doc-body">' +
       docHtml(d, shots, saved ? { no: saved.no, by: saved.by, at: saved.at } : { no: "WR-" + stamp + "-" + d.workerId }, fresh) + "</div>";
     if (!saved && typed) box.querySelector("[name=docBy]").value = typed;
+    if (!saved) example(box.querySelector("[name=docBy]"), typed || "예시 확인자");
     var body = $(".doc-body", box);
     var newLine = Object.keys(fresh).filter(function (k) { return k.indexOf("l:") === 0; });
     body.scrollTop = top;
@@ -518,6 +525,24 @@
     }));
   }
 
+  var TBM_KEYS = ["date", "start", "end", "zone", "workType", "by", "items", "content"], tbmSampleFor = null;
+  function prefillTbm(p) {
+    var f = $("#tbmForm"), note = $("#tbmSampleNote");
+    if (tbmSampleFor && (!p || p.id !== tbmSampleFor)) {
+      TBM_KEYS.forEach(function (k) { f.elements[k].value = ""; });
+      $$("#tbmWorkers input").forEach(function (i) { i.checked = false; });
+      tbmSampleFor = null;
+    }
+    var sample = F.sampleTbm(db, p);
+    if (!sample) { tbmSampleFor = null; note.hidden = true; return; }
+    /* never write over something a person has already typed or ticked */
+    if (tbmSampleFor || checked($("#tbmWorkers")).length || TBM_KEYS.some(function (k) { return f.elements[k].value; })) return;
+    TBM_KEYS.forEach(function (k) { f.elements[k].value = sample.fields[k]; });
+    workerChecks($("#tbmWorkers"), sample.workerIds);
+    tbmSampleFor = p.id;
+    note.hidden = false;
+  }
+
   function renderTbm() {
     var list = activeProcesses(), sel = $("#tbmForm [name=processId]");
     var before = sel.value;
@@ -527,6 +552,7 @@
     var p = sel.value ? proc(sel.value) : null;
     $("#tbmScope").innerHTML = p ? scopeSummary(p) : empty(list.length ? "대조할 작업범위를 선택하세요." : "2단계에서 공정과 작업범위를 먼저 등록하세요.");
     workerChecks($("#tbmWorkers"));
+    prefillTbm(p);
     var t = p && F.latestTbm(db, p.id);
     if (!t) { $("#tbmResult").innerHTML = ""; }
     else {
@@ -743,7 +769,7 @@
     deliver: renderDeliver,
     camera: function () { renderCamera(false); }
   };
-  function refresh() { RENDER[current](); renderChrome(); }
+  function refresh() { RENDER[current](); fillExamples(); renderChrome(); }
 
   function runScan(announce) {
     var r = F.scan(db, Date.now());
@@ -777,7 +803,9 @@
 
   function resetForm(form) { form.reset(); if (form.elements.id) form.elements.id.value = ""; ok(form); }
   function fillForm(form, data) {
+    unmark(form);
     Object.keys(data).forEach(function (k) { var el = form.elements[k]; if (el && typeof data[k] !== "object") el.value = data[k]; });
+    showLegend();
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -789,6 +817,100 @@
     $("#sampleNote").hidden = false;
     renderHints();
   }
+
+  /* ── example text ──────────────────────────────────────── */
+  /* Empty inputs get made-up example text so each step can be tried with one click. It only fills the
+     inputs: nothing is saved, sent or decided until a person presses the button. */
+  function example(el, value) {
+    if (!el || el.disabled || value === "" || (el.value !== "" && el.value !== value)) return;
+    el.value = value;
+    if (el.value !== value) return; /* a list without that choice stays empty */
+    el.dataset.example = value;
+    el.classList.add("eg");
+  }
+  /* a form is filled only while none of these were typed in, so examples never mix with a person's entry */
+  function exampleForm(form, fields) {
+    var els = Object.keys(fields).map(function (k) { return [form.elements[k], fields[k]]; });
+    if (els.some(function (x) { return x[0].tagName !== "SELECT" && x[0].value !== "" && !x[0].classList.contains("eg"); })) return false;
+    els.forEach(function (x) { example(x[0], x[1]); });
+    return true;
+  }
+  function exampleEach(selector, value) { $$(selector).forEach(function (el) { example(el, value); }); }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+
+  var EXAMPLES = {
+    workers: function () {
+      var f = $("#workerForm"), n = 1, card = 900001;
+      if (f.elements.id.value) return;
+      while (db.workers.some(function (w) { return w.name === "예시 작업자 " + n; })) n++;
+      while (F.workerByCard(db, "KS-" + card)) card++;
+      exampleForm(f, { name: "예시 작업자 " + n, company: "예시 협력업체", trade: "용접", phone: "010-0000-0000", quals: "화기작업교육, 특별안전교육", card: "KS-" + card });
+    },
+    client: function () {
+      var f = $("#reqForm");
+      function has(c) { return db.requirements.some(function (r) { return r.category === "재작업" && r.criterion === c; }); }
+      var next = !has("h2s") ? ["h2s", "10", "H2S 10 ppm 초과 시 작업 중지 후 책임자 검토 (가상 예시)"] : !has("zone") ? ["zone", "", "허가 구역을 벗어나면 책임자 검토 (가상 예시)"] : null;
+      if (f.elements.id.value || !next || f.elements.note.value || f.elements.value.value) return;
+      example(f.elements.client, "가상원청");
+      f.elements.category.value = "재작업"; f.elements.criterion.value = next[0]; reqValueMode();
+      example(f.elements.value, next[1]);
+      example(f.elements.note, next[2]);
+    },
+    monitor: function () {
+      var p = activeProcesses()[0], zone = p ? p.zone : "V-203", open = F.openSessions(db);
+      var free = db.workers.filter(function (w) { return !open.some(function (t) { return t.workerId === w.id; }); })[0];
+      example($("#readerZone"), zone === "V-202" ? "V-203" : "V-202");
+      if (free) example($("#tagForm [name=card]"), free.card);
+      var f = $("#readingForm");
+      if (!f.elements.value.value) {
+        example(f.elements.zone, zone); example(f.elements.metric, "h2s"); example(f.elements.value, "17");
+      }
+    },
+    record: function () {
+      var p = activeProcesses()[0], zone = p ? p.zone : "V-203", w = db.workers[0];
+      var date = p ? String(p.start).slice(0, 10) : today();
+      example($("#ocrText"), ["작업자: " + (w ? w.name : "예시 작업자"), "작업위치: " + zone, "작업일자: " + date, "작업시간: 09:00 ~ 12:00", "작업내용: 배관 용접 (예시)"].join("\n"));
+      var f = $("#recordForm");
+      if (exampleForm(f, { date: date, start: "09:00", end: "12:00", content: "배관 용접 (예시)" })) {
+        example(f.elements.zone, zone);
+        var boxes = $$("#recordWorkers input");
+        if (boxes.length && !checked($("#recordWorkers")).length) boxes[0].checked = true;
+      }
+    },
+    camera: function () {
+      var f = $("#logForm"), first = $$("option", f.elements.workerId).filter(function (o) { return o.value; })[0];
+      if (first) example(f.elements.workerId, f.elements.workerId.value || first.value);
+      example(f.elements.content, "플랜지 용접 진행 중 (예시)");
+    },
+    judge: function () {
+      exampleEach('#judgeList [data-who]', "예시 책임자");
+      exampleEach('#judgeList [data-why]', "예시: 현장과 원청 절차 확인 후 결정");
+    },
+    deliver: function () {
+      exampleEach("#outbox [data-who]", "예시 현장책임자");
+      exampleEach("#inbox [data-who]", "예시 원청담당자");
+      exampleEach("#inbox [data-why]", "예시: 안전조치 보완 필요");
+    },
+    alerts: function () { example($("#ackName"), "예시 관리감독자"); },
+    change: function () {
+      [["who-", "예시 협력업체 담당자"], ["why-", "예시: 현장 확인 결과 작업 변경 필요"], ["decider-", "예시 관리감독자"], ["reject-", "예시: 계약 범위 확인 필요"], ["resume-", "예시 현장책임자"]].forEach(function (x) {
+        exampleEach('[data-view=change] input[data-key^="' + x[0] + '"]', x[1]);
+      });
+    }
+  };
+  function fillExamples() {
+    if (EXAMPLES[current]) EXAMPLES[current]();
+    showLegend();
+  }
+  function showLegend() { $("#egNote").hidden = !$("[data-view=" + current + "] .eg"); }
+  function unmark(root) { $$(".eg", root).forEach(function (el) { el.classList.remove("eg"); delete el.dataset.example; }); }
+  /* selecting the whole example means typing, or a card reader, replaces it instead of adding to it */
+  document.addEventListener("focusin", function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.example && el.value === el.dataset.example && el.select) el.select();
+  });
+  document.addEventListener("input", function (e) { if (e.target.classList && e.target.classList.contains("eg")) { e.target.classList.remove("eg"); delete e.target.dataset.example; } });
+  document.addEventListener("reset", function (e) { unmark(e.target); });
 
   /* ── forms ─────────────────────────────────────────────── */
   $("#workerForm").addEventListener("submit", function (e) {
@@ -1247,6 +1369,6 @@
   /* time-based conditions (permit overrun) need a periodic check; only redraw read-only views */
   setInterval(function () {
     var r = runScan(true);
-    if (r.changed) { if (current === "monitor") renderMonitor(); if (current === "camera") renderCamera(false); if (current === "judge") renderJudge(); if (current === "alerts") renderAlerts(); renderChrome(); }
+    if (r.changed) { if (current === "monitor") renderMonitor(); if (current === "camera") renderCamera(false); if (current === "judge") renderJudge(); if (current === "alerts") renderAlerts(); fillExamples(); renderChrome(); }
   }, 5000);
 })();
