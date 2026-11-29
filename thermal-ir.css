@@ -188,3 +188,7 @@ body.embed .zoom { z-index: 6; }
 
 .ir-modes { width: max-content; max-width: calc(100% - 20px); overflow-x: auto; scrollbar-width: none; }
 .ir-modes button { flex: none; white-space: nowrap; }
+
+/* CAD views hold still: no scan sweep, grain, blinking, pulsing or fade effects */
+.ir-root *, .ir-root *::before, .ir-root *::after { animation: none !important; transition: none !important; }
+.ir-root .ir-grain, .ir-root .ir-sweep, .ir-root .cad-flash { display: none !important; }

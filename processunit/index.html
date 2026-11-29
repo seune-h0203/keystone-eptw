@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Process Unit 3D Model</title><link rel="stylesheet" href="./styles.css?v=ir4"><link rel="stylesheet" href="../thermal-ir.css?v=10"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Process Unit 3D Model</title><link rel="stylesheet" href="./styles.css?v=ir4"><link rel="stylesheet" href="../thermal-ir.css?v=11"></head>
 <body>
 <script>if(location.search.includes('embed'))document.body.classList.add('embed')</script>
 <main class="viewer">
@@ -16,12 +16,10 @@
 <script>
 window.IR_CONFIG = {
   root: ".viewer", orbitMode: "iso", topMode: "top", minBase: 0.02, groundY: 1, unitM: 1,
-  alarmDesc: "인접 화기작업 PTW-2026-0001 일시 중지 권고 — 최종 판단은 안전관리자",
+  alarmDesc: "해당 설비 구역의 작업 확인 권고 — 최종 판단은 안전관리자",
   plan: { cx: -5, cz: 100, sx: 412, sz: 296, maxH: 130 },
   drawing: { title: "CDU-2 공정 배치 평면도", no: "KS-PU-A101", scale: "1:1500", site: "CDU-2 PROCESS UNIT" },
   planKinds: function (M) { return [[M.concrete, 1]]; },
-  permits: [{ id: "PTW-2026-0001", kind: "화기작업", p: [40, -24], r: 16 }],
-  workers: [{ id: "W-03", p: [35, -27] }, { id: "W-05", p: [45, -19] }, { id: "W-08", p: [41, -31] }],
   base: function (M, P) {
     var b = [[M.accent, .80], [M.pipe2, .62], [M.pipe, .44], [M.steel, .30], [M.light, .34], [M.dark, .26], [M.frame, .20], [M.floor, .16], [M.concrete, .02], [M.glass, .22]];
     if (P.flame) b.push([P.flame.material, 1.05]);
@@ -41,5 +39,5 @@ window.IR_CONFIG = {
 };
 </script>
 <script defer src="./app.bundle.js?v=ir1"></script>
-<script defer src="../thermal-ir.js?v=9"></script>
+<script defer src="../thermal-ir.js?v=11"></script>
 </body></html>

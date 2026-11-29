@@ -231,3 +231,8 @@
     transform: none !important;
   }
 }
+
+/* CAD frames stay still: no glow cycling or scan line around the 3D views */
+.command-shell.g-cmd-entered, .twin-preview-v2.g-twin-active { animation: none; }
+.command-map .scan-line { display: none !important; }
+.command-map .map-chip::after, .command-map.touring::after { animation: none !important; }

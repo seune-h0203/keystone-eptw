@@ -17,11 +17,11 @@
   <link rel="stylesheet" href="./site.css">
   <link rel="stylesheet" href="./glass-landing.css?v=ir5">
   <link rel="stylesheet" href="./glass-motion.css">
-  <link rel="stylesheet" href="./glass-interactions.css?v=2">
+  <link rel="stylesheet" href="./glass-interactions.css?v=3">
   <script src="./interactions.js?v=2" defer></script>
   <link rel="stylesheet" href="./story.css?v=3">
   <script src="./story.js?v=1" defer></script>
-  <script src="./site.js?v=ir3" defer></script>
+  <script src="./site.js?v=f3" defer></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <script type="module" src="./hero-twin.js"></script>
 </head>
@@ -120,6 +120,7 @@
           <div class="actions">
             <a class="button button-accent" href="#digital-twin">디지털 트윈 보기</a>
             <a class="button button-glass" href="./console.html">관제 화면 보기</a>
+            <a class="button button-glass" href="./field.html">현장 업무 시작</a>
           </div>
         </div>
         <aside class="hero-signal" aria-label="감지 이벤트 예시">
@@ -218,9 +219,7 @@
           </aside>
           <div class="command-map">
             <div class="map-toolbar"><span>COASTAL TERMINAL / V-203 구역</span><div><button type="button" class="map-chip selected" data-map-mode="visible" aria-pressed="true">3D</button><button type="button" class="map-chip" data-map-mode="plan" aria-pressed="false">2D 도면</button><button type="button" class="map-chip" data-map-mode="aerial" aria-pressed="false">항공</button><button type="button" class="map-chip" data-map-mode="thermal" aria-pressed="false">열화상</button></div></div>
-            <iframe class="command-3d" id="opsFrame" src="./plant3d/index.html?v=nocam2&amp;embed=1&amp;ui=0" title="해안 플랜트 CAD — 3D·평면도·항공·열화상"></iframe>
-            <div class="map-legend"><span><i class="legend-worker"></i>작업자</span><span><i class="legend-permit"></i>허가 작업</span><span><i class="legend-alert"></i>이탈 감지</span></div>
-          </div>
+            <iframe class="command-3d" id="opsFrame" src="./plant3d/index.html?v=f3&amp;embed=1&amp;ui=0" title="해안 플랜트 CAD — 3D·평면도·항공·열화상"></iframe>          </div>
           <aside class="incident-panel" aria-label="복합 불일치 이벤트">
             <div class="incident-heading"><span>복합 불일치</span><b>검토 필요</b></div>
             <h3>허가 조건 3개 항목 불일치</h3>
@@ -269,7 +268,7 @@
       <div class="wrap twin-header">
         <p class="eyebrow">03 — 디지털 트윈 · CAD 도면</p>
         <h2 id="twin-title">설비를 선택하면 연결된 허가서와 센서값을 바로 확인합니다.</h2>
-        <p class="twin-header-desc">자체 구현한 CAD 기반 3D 도면 위에 작업자 위치·허가 구역·센서 측정값이 겹쳐 표시됩니다. 클릭하면 해당 설비의 활성 허가서와 주변 작업자 명단이 사이드 패널에 뜹니다.</p>
+        <p class="twin-header-desc">자체 구현한 CAD 기반 3D 모델입니다. 설비를 클릭하면 설비 정보가 표시되며, 직접 등록한 작업 구역과 측정값은 현장 업무 화면에서 이 모델과 함께 확인합니다.</p>
       </div>
       <div class="twin-showcase">
         <div class="twin-preview twin-preview-v2">
@@ -277,13 +276,13 @@
             <span><i></i>Coastal Terminal v2 · 3D 디지털 트윈</span>
             <span>저장탱크 24기 · 공정 트레인 2기 · 부두 접안 설비</span>
           </div>
-          <iframe src="./plant3d/index.html?v=nocam2" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
+          <iframe src="./plant3d/index.html?v=f3" title="실시간 3D 디지털 트윈 — 해안 플랜트" loading="lazy" width="100%" height="600"></iframe>
         </div>
         <ul class="twin-facts">
           <li><b>Three.js</b><span>WebGL 기반 실시간 3D 렌더링, 드래그 회전·줌</span></li>
           <li><b>CAD 연동</b><span>설비·배관·플랫폼 모델 — 내부 구현 CAD 도면 기반</span></li>
           <li><b>열화상 IR</b><span>가시광·열화상·분할 비교 전환, 커서 지점 표면 온도 측정</span></li>
-          <li><b>선택 조회</b><span>설비 클릭 → 허가서·측정값·작업자 명단 즉시 표시</span></li>
+          <li><b>선택 조회</b><span>설비 클릭 → 설비 유형과 제원 표시</span></li>
         </ul>
         <div class="twin-cta-row">
           <a class="button button-accent" href="./console.html?view=twin">트윈 화면 전체 열기</a>
@@ -297,7 +296,7 @@
       <div class="wrap emap-header">
         <p class="eyebrow">e-MAP · CAD 연동</p>
         <h2 id="emap-title">하나의 CAD 모델에서<br>3D·도면·항공·열화상을 전환합니다.</h2>
-        <p class="emap-desc">평면도와 항공뷰도 사진이 아니라 같은 CAD 모델에서 렌더링하므로 설비 위치가 정확히 일치합니다. 허가 구역과 작업자 위치는 모든 화면에서 같은 좌표에 표시됩니다.</p>
+        <p class="emap-desc">평면도와 항공뷰도 사진이 아니라 같은 CAD 모델에서 렌더링하므로 설비 위치가 정확히 일치합니다. 직접 등록한 작업 구역은 <a href="./field.html">현장 업무</a>와 관제 콘솔 E-Map의 CAD에 표시됩니다.</p>
       </div>
       <div class="emap-tabs-wrap">
         <div class="emap-tabs" role="tablist" aria-label="e-MAP 화면">
@@ -310,14 +309,8 @@
       <div class="emap-stage">
       <div class="emap-viewer" data-view="split">
         <div class="emap-panel active">
-          <iframe id="irFrame" src="./processunit/index.html?v=nocam2&amp;embed=1&amp;ui=0&amp;mode=split" title="공정 CAD — 3D·평면도·항공·열화상"></iframe>
-        </div>
-        <div class="emap-legend" aria-label="범례">
-          <span><i class="lg-zone"></i>허가 구역</span>
-          <span><i class="lg-worker"></i>작업자</span>
-          <span><i class="lg-out"></i>구역 이탈</span>
-        </div>
-      </div>
+          <iframe id="irFrame" src="./processunit/index.html?v=f3&amp;embed=1&amp;ui=0&amp;mode=split" title="공정 CAD — 3D·평면도·항공·열화상"></iframe>
+        </div>      </div>
       <aside class="ir-panel" aria-label="열화상 실시간 판독" aria-live="polite">
         <header class="ir-panel-head">
           <span class="ir-live"><i></i>IR 실시간 판독</span>
@@ -333,7 +326,7 @@
           <p id="irpAlarmD"></p>
           <div class="ir-panel-rec">
             <span>시스템 권고</span>
-            <strong>인접 화기작업 PTW-2026-0001 일시 중지</strong>
+            <strong>해당 설비 구역의 작업 확인</strong>
             <em>권고안 초안 생성 · 안전관리자 승인 대기</em>
           </div>
         </div>

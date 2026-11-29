@@ -105,30 +105,7 @@ const selectMapMode = button => {
   });
   opsFrame?.contentWindow?.postMessage({ source: 'keystone-host', mode: button.dataset.mapMode }, location.origin);
 };
-let tourTimer = null;
-const stopTour = () => { clearInterval(tourTimer); tourTimer = null; commandMap?.classList.remove('touring'); };
-mapChips.forEach(button => button.addEventListener('click', () => { stopTour(); selectMapMode(button); }));
-
-/* demo tour: cycle the CAD views while the map is on screen, until the user takes over */
-if (commandMap && opsFrame && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  let toured = false;
-  new IntersectionObserver(entries => {
-    const visible = entries[0].isIntersecting;
-    if (visible && !toured) {
-      toured = true;
-      commandMap.classList.add('touring');
-      let i = 0;
-      tourTimer = setInterval(() => {
-        i += 1;
-        if (i >= mapChips.length) { stopTour(); selectMapMode(mapChips[0]); return; }
-        selectMapMode(mapChips[i]);
-      }, 6000);
-    } else if (!visible && tourTimer) {
-      stopTour();
-    }
-  }, { threshold: 0.55 }).observe(commandMap);
-  commandMap.addEventListener('pointerdown', stopTour);
-}
+mapChips.forEach(button => button.addEventListener('click', () => selectMapMode(button)));
 
 const steps = {
   compare: {

@@ -146,7 +146,7 @@
     function buildEdges() {
       var cache = new Map(), arr = [], v = new V3(), cx = cfg.plan.cx, cz = cfg.plan.cz;
       meshes.forEach(function (m) {
-        if (KIND.get(m.userData.vis)) return;
+        if (KIND.get(m.userData.vis) || m.name === "DISTANT-BUILDING" || (m.geometry.type === "ConeGeometry" && m.geometry.parameters.radius >= 40)) return;
         var e = cache.get(m.geometry);
         if (!e) { e = new THREE.EdgesGeometry(m.geometry, 28); cache.set(m.geometry, e); }
         m.updateWorldMatrix(true, false);
@@ -172,6 +172,11 @@
       scene.add(edges);
     }
 
+    /* off-site scenery (distant buildings, mountains) is not part of the layout drawing */
+    var scenery = [];
+    scene.traverse(function (o) {
+      if (o.isMesh && (o.name === "DISTANT-BUILDING" || (o.geometry.type === "ConeGeometry" && o.geometry.parameters.radius >= 40))) scenery.push(o);
+    });
     var visBg = scene.background, visFog = scene.fog;
     var irBg = new THREE.Color(0x000060), planBg = new THREE.Color(0x071a2e);
     var matMode = null;
@@ -183,6 +188,7 @@
       scene.fog = m === "vis" ? visFog : null;
       if (P.grid) P.grid.visible = m === "vis";
       if (edges) edges.visible = m === "plan";
+      scenery.forEach(function (o) { o.visible = m !== "plan"; });
     }
 
     /* ── radiometry on the CPU (same model as the shader) ────────── */
@@ -341,18 +347,17 @@
       } else if (!isTop && wasTop && saved) {
         state.target.copy(saved.target); state.radius = saved.radius; state.mode = saved.mode; saved = null;
       }
-      if (prev !== null && (isTop || wasTop)) tween = { from: capture(), t0: now, dur: reduce ? 1 : 1400 };
+      /* views switch instantly: restore the orbit lens when leaving a fixed top view */
+      if (wasTop && !isTop) { camera.far = baseFar; camera.fov = baseFov; camera.up.set(0, 1, 0); camera.updateProjectionMatrix(); P.updateCamera(); }
 
       if (m === "plan") {
         if (!edges) buildEdges();
         setMats("plan");
-        revealT0 = now + (prev !== null && !reduce ? 500 : 0);
-        edgeMat.uniforms.uReveal.value = reduce ? edgeMax * 1.1 : 0;
+        edgeMat.uniforms.uReveal.value = edgeMax * 1.1;
       } else if (m === "thermal") setMats("ir");
       else if (m !== "split") setMats("vis");
 
       window.__puRender = m === "split" ? renderSplit : null;
-      if (m === "split" && !reduce) { split = 1; splitAnim = now; }
 
       viewer.dataset.ir = m;
       ui.querySelectorAll("[data-ir]").forEach(function (b) {
@@ -360,7 +365,6 @@
         b.classList.toggle("on", on);
         b.setAttribute("aria-pressed", on);
       });
-      if (prev !== null && !reduce) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
     }
     ui.querySelectorAll("[data-ir]").forEach(function (b) {
       b.addEventListener("click", function () { setMode(b.dataset.ir); });
@@ -383,7 +387,7 @@
     }
 
     var dragging = false;
-    divider.addEventListener("pointerdown", function (e) { dragging = true; divider.setPointerCapture(e.pointerId); splitAnim = null; e.stopPropagation(); });
+    divider.addEventListener("pointerdown", function (e) { dragging = true; divider.setPointerCapture(e.pointerId); e.stopPropagation(); });
     divider.addEventListener("pointermove", function (e) {
       if (!dragging) return;
       var r = viewer.getBoundingClientRect();
@@ -416,9 +420,6 @@
       probe.className = "ir-probe on " + level(t);
     }
 
-    var lastInput = performance.now();
-    ["pointerdown", "wheel"].forEach(function (ev) { canvas.addEventListener(ev, function () { lastInput = performance.now(); }, { passive: true }); });
-
     /* ── projection helpers ──────────────────────────────────────── */
     var pv = new V3();
     function project(x, y, z, vw, vh) {
@@ -430,43 +431,15 @@
     var t0 = performance.now(), lastTick = 0, lastMsg = 0, lastFrame = t0, alarmShown = "";
     var alarmEl = ui.querySelector(".ir-alarm");
     function frame() {
-      var now = performance.now(), t = (now - t0) / 1000, dt = Math.min(now - lastFrame, 50);
-      lastFrame = now;
-      shared.uTime.value = t;
+      var now = performance.now();
       shared.uCam.value.copy(camera.position);
 
       SPOTS.forEach(function (s, i) {
-        if (s.anomaly === "pump") shared.uHeat.value[i] = 0.06 + 0.36 * Math.pow(0.5 + 0.5 * Math.sin(t * 0.32 - 1.2), 1.6);
-        else if (s.anomaly === "flange") shared.uHeat.value[i] = 0.10 + 0.16 * (0.5 + 0.5 * Math.sin(t * 0.21 + 2.0));
-        else shared.uHeat.value[i] = s.h * (1 + 0.04 * Math.sin(t * 0.8 + i));
+        shared.uHeat.value[i] = s.anomaly === "pump" ? 0.36 : s.anomaly === "flange" ? 0.18 : s.h;
       });
 
       /* camera */
-      var inTop = !!TOP[mode];
-      if (tween) {
-        var k = Math.min((now - tween.t0) / tween.dur, 1);
-        applyPose(lerpPose(tween.from, inTop ? topPose(mode) : orbitPose(), easeInOut(k)), 8000);
-        if (k >= 1) {
-          tween = null;
-          if (!inTop) { camera.far = baseFar; camera.fov = baseFov; camera.updateProjectionMatrix(); P.updateCamera(); }
-        }
-      } else if (inTop) {
-        applyPose(topPose(mode), 8000);
-      } else if (!reduce && state.mode === cfg.orbitMode && !state.drag && now - lastInput > 3500) {
-        state.yaw += 0.00009 * dt;
-        P.updateCamera();
-      }
-
-      if (mode === "plan" && edgeMat && !reduce) {
-        var rk = Math.max(0, Math.min((now - revealT0) / 2000, 1));
-        edgeMat.uniforms.uReveal.value = edgeMax * 1.1 * (1 - Math.pow(1 - rk, 3));
-      }
-
-      if (splitAnim) {
-        var sk = Math.min((now - splitAnim) / 1700, 1);
-        split = 1 - 0.5 * (1 - Math.pow(1 - sk, 3));
-        if (sk >= 1) splitAnim = null;
-      }
+      if (TOP[mode]) applyPose(topPose(mode), 8000);
 
       var irOn = !!IR[mode];
       ui.classList.toggle("ir-active", irOn);
@@ -504,7 +477,7 @@
       });
       WORKERS.forEach(function (w) {
         var c = w.cfg;
-        var x = c.p[0] + Math.sin(t * 0.37 + w.i * 1.7) * 1.6, zz = c.p[1] + Math.cos(t * 0.29 + w.i) * 1.6;
+        var x = c.p[0], zz = c.p[1];
         var q = project(x, GY + 0.5, zz, vw, vh), show = siteOn && q.front;
         w.el.style.display = show ? "" : "none";
         if (w.line) w.line.style.display = show ? "" : "none";
@@ -548,8 +521,7 @@
           alarmEl.hidden = false;
           K("alarmT").textContent = al.id + " " + al.name + " 과열 · " + al.temp.toFixed(1) + "°C";
           K("alarmD").textContent = cfg.alarmDesc;
-          if (alarmShown !== al.id) { alarmEl.classList.remove("pop"); void alarmEl.offsetWidth; alarmEl.classList.add("pop"); alarmShown = al.id; }
-        } else { alarmEl.hidden = true; alarmShown = ""; }
+        } else alarmEl.hidden = true;
 
         if (now - lastMsg > 900 && window.parent !== window) {
           lastMsg = now;
@@ -572,10 +544,7 @@
 
     window.addEventListener("message", function (e) {
       if (e.origin !== location.origin || !e.data || e.data.source !== "keystone-host") return;
-      if (e.data.mode) {
-        if (e.data.mode === current && e.data.mode === "split" && !reduce) { split = 1; splitAnim = performance.now(); }
-        setMode(e.data.mode);
-      }
+      if (e.data.mode) setMode(e.data.mode);
     });
 
     setMode(mode);

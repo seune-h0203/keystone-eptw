@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KEYSTONE — 현장 업무</title>
+  <link rel="icon" type="image/png" href="./keystone-logo.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+  <link rel="stylesheet" href="./glass-tokens.css">
+  <link rel="stylesheet" href="./field.css?v=3">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="./keystone-logo.png" width="30" height="30" alt=""><b>KEYSTONE</b><span>현장 업무</span></a>
+  <p class="top-note">입력한 데이터는 이 브라우저에만 저장됩니다 · 시연용</p>
+  <nav class="top-links"><a href="./console.html?module=permits" data-console>관제 콘솔 · 작업허가</a></nav>
+</header>
+
+<div class="layout">
+  <nav class="steps" aria-label="업무 단계">
+    <button data-step="workers" class="on"><i>1</i><span>작업자 등록</span><em data-count="workers"></em></button>
+    <button data-step="process"><i>2</i><span>공정 등록</span><em data-count="processes"></em></button>
+    <button data-step="client"><i>2-1</i><span>원청 요건</span><em data-count="requirements"></em></button>
+    <button data-step="monitor"><i>3</i><span>CAD 구역 감시</span><em data-count="alarms" class="hot"></em></button>
+    <button data-step="record"><i>4</i><span>카메라·문서 등록</span><em data-count="logs"></em></button>
+    <button data-step="judge"><i>5·6</i><span>재작업 판정·허가서</span><em data-count="needs" class="hot"></em></button>
+    <button data-step="deliver"><i>7</i><span>원청 전달</span><em data-count="pending"></em></button>
+    <button data-step="camera"><i>8</i><span>구역 카메라·작업 내역</span></button>
+    <div class="data-tools">
+      <button type="button" id="exportBtn">데이터 내보내기</button>
+      <label class="file-btn">데이터 가져오기<input type="file" id="importFile" accept=".json,application/json"></label>
+      <button type="button" id="resetBtn" class="danger">전체 삭제</button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="alarm-banner" id="banner" role="alert" hidden><i></i><div><b></b><span></span></div><button type="button" data-go="monitor">구역 확인</button></div>
+
+    <!-- 1 -->
+    <section data-view="workers">
+      <h1>현장 작업자 등록</h1>
+      <p class="lead">작업자를 등록하고 사원증을 연결합니다. 여기서 등록한 사람만 공정에 투입할 수 있습니다.</p>
+      <form id="workerForm" class="card" novalidate>
+        <input type="hidden" name="id">
+        <div class="grid">
+          <label>이름 *<input name="name" data-required autocomplete="off"></label>
+          <label>소속 업체 *<input name="company" data-required></label>
+          <label>직종 *<input name="trade" data-required placeholder="예: 용접"></label>
+          <label>연락처 *<input name="phone" data-required inputmode="tel"></label>
+          <label class="wide">자격·교육 이수 *<input name="quals" data-required placeholder="쉼표로 구분해 입력"></label>
+          <label class="wide">사원증 번호 *
+            <span class="row"><input name="card" data-required autocomplete="off" placeholder="이 칸을 누르고 카드 리더에 사원증을 태그하세요"><button type="button" id="virtualCard">가상 번호 발급</button></span>
+            <small>키보드 입력 방식의 USB 카드 리더는 이 칸에 번호가 바로 입력됩니다. 리더가 없으면 가상 번호를 발급합니다.</small></label>
+        </div>
+        <p class="errors" aria-live="polite"></p>
+        <div class="actions"><button class="primary">작업자 저장</button><button type="reset">입력 초기화</button></div>
+      </form>
+      <div class="card"><h2>등록 작업자</h2><div id="workerList"></div></div>
+    </section>
+
+    <!-- 2 -->
+    <section data-view="process" hidden>
+      <h1>공정 등록</h1>
+      <p class="lead">모든 필수 항목과 원청의 허가 요건을 채워야 저장됩니다. 저장하면 작업허가서 초안이 함께 만들어집니다.</p>
+      <form id="processForm" class="card" novalidate>
+        <input type="hidden" name="id">
+        <h3>기본 정보</h3>
+        <div class="grid">
+          <label>공정명 *<input name="name" data-required></label>
+          <label>원청사 *<input name="client" data-required></label>
+          <label>작업 종류 *<select name="workType" data-required></select></label>
+          <label>구역·설비 (CAD) *<select name="zone" data-required></select></label>
+          <label>작업 시작 *<input type="datetime-local" name="start" data-required></label>
+          <label>작업 종료 *<input type="datetime-local" name="end" data-required></label>
+          <label>작업 책임자 *<input name="manager" data-required></label>
+          <label class="wide">작업 내용 *<textarea name="content" rows="3" data-required></textarea></label>
+        </div>
+        <h3>투입 작업자 *</h3>
+        <div id="processWorkers" class="checks"></div>
+        <h3>위험요인과 안전조치</h3>
+        <div class="grid">
+          <label class="wide">위험요인 *<textarea name="hazards" rows="2" data-required></textarea></label>
+          <label class="wide">안전조치 *<textarea name="measures" rows="3" data-required placeholder="원청 필수 조치는 요건에 적힌 표현 그대로 포함해야 합니다"></textarea></label>
+        </div>
+        <h3>감시 기준값 <small>하나 이상 입력 *</small></h3>
+        <div class="grid six">
+          <label>H2S 상한 (ppm)<input type="number" step="any" name="h2s"></label>
+          <label>LEL 상한 (%)<input type="number" step="any" name="lel"></label>
+          <label>CO 상한 (ppm)<input type="number" step="any" name="co"></label>
+          <label>산소 하한 (%)<input type="number" step="any" name="o2min"></label>
+          <label>산소 상한 (%)<input type="number" step="any" name="o2max"></label>
+          <label>표면온도 상한 (°C)<input type="number" step="any" name="temp"></label>
+        </div>
+        <div id="clientHints" class="hints"></div>
+        <p class="errors" aria-live="polite"></p>
+        <div class="actions"><button class="primary">공정 저장</button><button type="reset">입력 초기화</button></div>
+      </form>
+      <div class="card"><h2>등록 공정</h2><div id="processList"></div></div>
+    </section>
+
+    <!-- 2-1 -->
+    <section data-view="client" hidden>
+      <h1>원청 작업허가·재작업 요건</h1>
+      <p class="lead">원청이 요구하는 기준을 등록합니다. <b>허가 요건</b>은 공정 저장을 막는 조건이고, <b>재작업 요건</b>은 재허가 판정의 근거입니다. 감시 기준은 공정 기준값과 요건 중 더 엄격한 값을 씁니다.</p>
+      <form id="reqForm" class="card" novalidate>
+        <input type="hidden" name="id">
+        <div class="grid">
+          <label>원청사 *<input name="client" data-required></label>
+          <label>요건 구분 *<select name="category" data-required><option value="허가">작업허가 요건</option><option value="재작업">재작업(재허가) 요건</option></select></label>
+          <label>적용 작업 종류<select name="workType"></select></label>
+          <label>기준 항목 *<select name="criterion" data-required></select></label>
+          <label id="reqValueLabel">기준값<input name="value"></label>
+          <label class="wide">요건 설명 *<input name="note" data-required placeholder="원청 문서의 문구를 적어 두면 허가서에 함께 표시됩니다"></label>
+        </div>
+        <p class="errors" aria-live="polite"></p>
+        <div class="actions"><button class="primary">요건 저장</button><button type="reset">입력 초기화</button></div>
+      </form>
+      <div class="card"><h2>작업허가 요건</h2><div id="reqPermit"></div></div>
+      <div class="card"><h2>재작업(재허가) 요건</h2><div id="reqRework"></div></div>
+    </section>
+
+    <!-- 3 / 8 shared CAD stage -->
+    <div class="stage" id="stage" hidden>
+      <iframe id="cad" title="해안 플랜트 CAD" data-src="./plant3d/index.html?embed=1&ui=0&v=f3" allow="fullscreen"></iframe>
+      <div class="stage-cam" id="camHud" hidden><i></i><b></b><span></span><em>CAD 가상 카메라</em></div>
+    </div>
+
+    <section data-view="monitor" hidden>
+      <h1>CAD 구역 감시</h1>
+      <p class="lead">등록한 공정의 구역이 CAD에 표시됩니다. 사원증 태그와 측정값을 입력하면 기준과 비교해 이상을 자동 감지합니다. 실제 센서와 위치 장비는 연결되어 있지 않습니다.</p>
+      <div class="chips" id="cadViews"><button type="button" data-cadview="visible" class="on">3D CAD</button><button type="button" data-cadview="plan">2D 평면도</button><button type="button" data-cadview="aerial">항공</button><button type="button" id="cadNames" aria-pressed="false">설비명 표시</button></div>
+      <div class="legend"><span><i class="z-idle"></i>등록 구역</span><span><i class="z-work"></i>작업 중</span><span><i class="z-alarm"></i>이상 감지</span></div>
+      <div id="zoneBoard" class="zone-board"></div>
+      <div class="two">
+        <form id="tagForm" class="card" novalidate>
+          <h2>사원증 태그</h2>
+          <label>리더가 설치된 구역 *<select name="zone" id="readerZone"></select></label>
+          <div class="seg" role="radiogroup" aria-label="태그 구분"><label><input type="radio" name="action" value="in" checked><span>작업 시작</span></label><label><input type="radio" name="action" value="out"><span>작업 종료</span></label></div>
+          <label>카드 리더 입력<span class="row"><input name="card" autocomplete="off" placeholder="여기를 누르고 사원증 태그"><button class="primary">태그</button></span></label>
+          <p class="sub">화면 태그 (리더가 없을 때 · 시연용)</p>
+          <div id="virtualTags" class="chips"></div>
+          <p class="errors" aria-live="polite"></p>
+          <div id="tagResult" aria-live="polite"></div>
+        </form>
+        <form id="readingForm" class="card" novalidate>
+          <h2>측정값 입력</h2>
+          <label>측정 구역 *<select name="zone" data-required></select></label>
+          <label>측정 항목 *<select name="metric" data-required></select></label>
+          <label>측정값 *<input type="number" step="any" name="value" data-required></label>
+          <p class="errors" aria-live="polite"></p>
+          <div class="actions"><button class="primary">측정값 등록</button></div>
+          <div id="readingList"></div>
+        </form>
+      </div>
+      <div class="card"><h2>감지 알림</h2><div id="eventList"></div></div>
+    </section>
+
+    <!-- 4 -->
+    <section data-view="record" hidden>
+      <h1>카메라·문서 자동 등록</h1>
+      <p class="lead">작업일지를 카메라로 찍거나 파일로 올리면 글자를 읽어 작업자·시간·위치·작업 내역을 채웁니다. 읽은 결과는 틀릴 수 있으니 확인하고 저장하세요.</p>
+      <div class="two">
+        <div class="card">
+          <h2>서류 넣기</h2>
+          <div class="actions">
+            <button type="button" id="camStart">카메라 켜기</button>
+            <button type="button" id="camShot" class="primary" disabled>촬영해서 읽기</button>
+            <label class="file-btn">사진·텍스트 파일<input type="file" id="docFile" accept="image/*,.txt,text/plain"></label>
+          </div>
+          <video id="camVideo" playsinline muted hidden></video>
+          <img id="docPreview" alt="읽은 서류 미리보기" hidden>
+          <div class="progress" id="ocrProgress" hidden><i></i><span></span></div>
+          <label>읽은 글자 (직접 붙여넣기·수정 가능)<textarea id="ocrText" rows="7" placeholder="작업자: 이름&#10;작업위치: V-203&#10;작업일자: 2026-12-01&#10;작업시간: 09:00 ~ 12:00&#10;작업내용: 배관 용접"></textarea></label>
+          <div class="actions"><button type="button" id="parseBtn">이 글자로 항목 채우기</button></div>
+          <p class="sub">또렷하게 인쇄된 서류에 적합합니다. 손글씨나 흐린 사진은 잘 읽지 못할 수 있습니다. 처음 읽을 때는 인식 모듈을 내려받아 시간이 걸립니다.</p>
+        </div>
+        <form id="recordForm" class="card" novalidate>
+          <h2>작업 기록</h2>
+          <p class="sub" id="parseSummary"></p>
+          <p class="field-title">작업자 *</p>
+          <div id="recordWorkers" class="checks"></div>
+          <label>작업 위치 *<select name="zone" data-required></select></label>
+          <div class="grid three">
+            <label>작업 일자 *<input type="date" name="date" data-required></label>
+            <label>시작 *<input type="time" name="start" data-required></label>
+            <label>종료<input type="time" name="end"></label>
+          </div>
+          <label>작업 내역 *<textarea name="content" rows="4" data-required></textarea></label>
+          <p class="errors" aria-live="polite"></p>
+          <div class="actions"><button class="primary">확인하고 기록 저장</button></div>
+          <p class="sub">저장하면 이 작업자·시간·위치도 공정 허가 조건과 대조합니다.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5·6 -->
+    <section data-view="judge" hidden>
+      <h1>재작업 판정과 허가서 작성</h1>
+      <p class="lead">감지 기록과 작업 기록을 원청 재작업 요건에 대조합니다. 요건에 걸리지 않는 이상은 자동 판정하지 않고 담당자 검토로 남깁니다.</p>
+      <div id="judgeList"></div>
+      <div id="permitEditor"></div>
+    </section>
+
+    <!-- 7 -->
+    <section data-view="deliver" hidden>
+      <h1>원청 전달</h1>
+      <p class="lead">책임자가 검토한 허가서만 전달됩니다. 승인과 반려, 작업 재개는 모두 사람이 직접 실행합니다. 원청 수신함은 이 브라우저 안의 시연 화면이며 실제로 전송되지는 않습니다.</p>
+      <div class="two">
+        <div class="card"><h2>보내는 쪽 · 우리 현장</h2><div id="outbox"></div></div>
+        <div class="card inbox"><h2>원청 수신함</h2><div id="inbox"></div></div>
+      </div>
+      <div class="card"><h2>전달·승인 이력</h2><div id="historyList"></div></div>
+    </section>
+
+    <!-- 8 -->
+    <section data-view="camera" hidden>
+      <h1>공정 구역별 카메라와 작업 내역</h1>
+      <p class="lead">구역을 고르면 CAD 카메라가 그 설비로 이동합니다. 실제 CCTV 영상이 아닙니다. 보면서 작업 내역을 기록합니다.</p>
+      <div class="chips" id="camZones"></div>
+      <div class="chips" id="camAngles">
+        <button type="button" data-angle="a" class="on">CAM A</button><button type="button" data-angle="b">CAM B</button><button type="button" data-angle="c">CAM C</button><button type="button" data-angle="top">상부</button><button type="button" id="camRotate" aria-pressed="false">자동 회전</button>
+      </div>
+      <div class="two">
+        <form id="logForm" class="card" novalidate>
+          <h2>작업 내역 작성</h2>
+          <label>작업자 *<select name="workerId" data-required></select></label>
+          <label>작업 내역 *<textarea name="content" rows="3" data-required></textarea></label>
+          <p class="errors" aria-live="polite"></p>
+          <div class="actions"><button class="primary">이 구역에 기록</button></div>
+        </form>
+        <div class="card"><h2>이 구역의 작업 내역</h2><div id="zoneLogs"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./field-core.js?v=2"></script>
+<script src="./field-cad.js?v=4"></script>
+<script src="./field-ui.js?v=3"></script>
+</body>
+</html>
