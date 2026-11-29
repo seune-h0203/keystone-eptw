@@ -324,88 +324,120 @@
       <a class="button button-accent" href="./console.html?scenario=complex">관제 시나리오 재생</a>
     </div></section>
 
-    <!-- 회사소개 -->
-    <section class="company" id="about" aria-labelledby="about-title">
-      <div class="wrap company-head">
-        <p class="eyebrow">회사소개</p>
-        <h2 id="about-title">작업허가 업무를 자동화하는<br>산업안전 소프트웨어 회사입니다.</h2>
+    <!-- 회사소개 ─────────────────────────── -->
+    <section class="ab" id="about" aria-labelledby="about-title">
+
+      <!-- 섹션 오프너 -->
+      <div class="ab-opener">
+        <div class="wrap">
+          <p class="eyebrow">회사소개</p>
+          <h2 id="about-title">작업허가 업무를 자동화하는<br>산업안전 소프트웨어 회사입니다.</h2>
+        </div>
       </div>
 
-      <!-- CEO 인사말 -->
-      <div class="wrap company-block" id="ceo">
-        <div class="company-label"><span>01</span><b>CEO 인사말</b></div>
-        <div class="ceo-layout ceo-layout-nophoto">
-          <div class="ceo-copy">
-            <p class="ceo-lead">작업허가서를 쓰는 데 걸리는 시간을 몇 분으로, 현장과 허가서가 어긋나는 순간의 알림을 10초로 줄이는 것이 우리가 하는 일입니다.</p>
-            <p>국내 화학·정유·건설 현장에서 작업허가(PTW)는 여전히 종이와 엑셀로 관리됩니다. 발급에 수십 분이 걸리고, 발급된 뒤에는 조건이 지켜지는지 확인할 방법이 사실상 없습니다. 그 사이에 사고가 납니다.</p>
-            <p>KEYSTONE은 작업 내용을 분석해 허가서를 자동 생성하고, 발급된 허가의 조건을 현장 센서·위치·시간 데이터와 실시간 대조합니다. 조건이 벗어나면 즉시 알리고, 재허가 초안을 자동으로 만듭니다.</p>
-            <div class="ceo-sign"><b>KEYSTONE Safety Lab</b><span>대표이사</span></div>
+      <!-- CEO: 사진 배경 + 대형 인용구 -->
+      <div class="ab-ceo" id="ceo">
+        <img class="ab-ceo-bg" src="./photos/tanks-dusk.webp" alt="" aria-hidden="true" loading="lazy">
+        <div class="ab-ceo-veil"></div>
+        <div class="wrap ab-ceo-inner">
+          <span class="ab-label">01 — CEO 인사말</span>
+          <blockquote class="ab-quote">
+            <p>"허가서를 쓰는 데 걸리는 시간을 몇 분으로,<br>현장과 허가서가 어긋나는 순간의 알림을 10초로."</p>
+            <footer>
+              <strong>KEYSTONE Safety Lab</strong>
+              <em>대표이사</em>
+            </footer>
+          </blockquote>
+          <p class="ab-ceo-copy">국내 화학·정유·건설 현장에서 작업허가(PTW)는 여전히 종이와 엑셀로 관리됩니다. KEYSTONE은 작업 내용을 분석해 허가서를 자동 생성하고, 조건이 벗어나면 즉시 알리며 재허가 초안을 만듭니다.</p>
+        </div>
+      </div>
+
+      <!-- 가치 -->
+      <div class="ab-values" id="values">
+        <div class="wrap">
+          <span class="ab-label">02 — 이렇게 만듭니다</span>
+          <div class="ab-values-grid">
+            <div class="ab-value-card">
+              <span class="ab-vn" aria-hidden="true">01</span>
+              <h3>판정 근거를 숨기지 않습니다</h3>
+              <p>허가 유형, 안전 조치, 알림 — 모든 결정에는 왜 그렇게 판단했는지 조항과 데이터를 함께 표시합니다.</p>
+            </div>
+            <div class="ab-value-card">
+              <span class="ab-vn" aria-hidden="true">02</span>
+              <h3>KOSHA 가이드와 현장 기준을 참고합니다</h3>
+              <p>KOSHA 가이드와 산업안전보건법 시행규칙을 참고해 판정 근거를 제공합니다. 최종 판단은 담당자가 직접 수행합니다.</p>
+            </div>
+            <div class="ab-value-card">
+              <span class="ab-vn" aria-hidden="true">03</span>
+              <h3>주요 이력을 감사 로그로 기록합니다</h3>
+              <p>허가 발급, 조건 불일치, 현장 조치, 재허가 초안의 주요 승인·변경 이력을 감사 로그로 기록합니다.</p>
+            </div>
+            <div class="ab-value-card">
+              <span class="ab-vn" aria-hidden="true">04</span>
+              <h3>기존 설비와 연동됩니다</h3>
+              <p>가스 센서, CCTV, 비콘, 출입장치, PLC — 이미 깔려 있는 시스템에서 데이터를 가져와 씁니다.</p>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 기업가치 -->
-      <div class="wrap company-block" id="values">
-        <div class="company-label"><span>02</span><b>이렇게 만듭니다</b></div>
-        <div class="value-grid">
-          <div class="value-card"><span class="value-num">01</span><h3>판정 근거를 숨기지 않습니다</h3><p>허가 유형, 안전 조치, 알림 — 모든 결정에는 "왜 그렇게 판단했는지" 조항과 데이터를 함께 표시합니다.</p></div>
-          <div class="value-card"><span class="value-num">02</span><h3>KOSHA 가이드와 현장 안전 기준을 참고합니다</h3><p>KOSHA 가이드와 산업안전보건법 시행규칙을 참고해 판정 근거를 제공합니다. 최종 판단은 담당자가 직접 수행합니다.</p></div>
-          <div class="value-card"><span class="value-num">03</span><h3>주요 이력을 감사 로그로 기록합니다</h3><p>허가 발급, 조건 불일치, 현장 조치, 재허가 초안의 주요 승인·변경·조치 이력을 감사 로그로 기록합니다.</p></div>
-          <div class="value-card"><span class="value-num">04</span><h3>기존 설비와 연동됩니다</h3><p>가스 센서, CCTV, 비콘, 출입장치, PLC — 이미 깔려 있는 시스템에서 데이터를 가져와 쓸 수 있습니다.</p></div>
-        </div>
-      </div>
-
-
-
-      <!-- CI 소개 -->
-      <div class="wrap company-block" id="ci">
-        <div class="company-label"><span>04</span><b>CI 소개</b></div>
-        <div class="ci-layout">
-          <div class="ci-logo-wrap">
-            <img src="./keystone-logo.png" alt="KEYSTONE 심볼" class="ci-logo">
-          </div>
-          <div class="ci-copy">
-            <p>아치의 꼭대기에서 전체 구조를 지탱하는 쐐기돌(Keystone)에서 이름을 가져왔습니다. 작업허가서는 산업 현장에서 그런 역할을 합니다 — 한 장이 빠지거나 현장과 맞지 않으면 작업 전체가 멈춰야 합니다.</p>
-            <ul class="ci-palette">
-              <li><i style="background:#0A1E33"></i><b>Deep Navy</b><small>#0A1E33</small></li>
-              <li><i style="background:#155E5A"></i><b>Teal Base</b><small>#155E5A</small></li>
-              <li><i style="background:#2A9D8F"></i><b>Teal</b><small>#2A9D8F</small></li>
-              <li><i style="background:#3CC4B1"></i><b>Teal Hi</b><small>#3CC4B1</small></li>
-            </ul>
+      <!-- 브랜드 -->
+      <div class="ab-brand" id="ci">
+        <div class="wrap">
+          <span class="ab-label">03 — 브랜드</span>
+          <div class="ab-brand-layout">
+            <div class="ab-brand-left">
+              <div class="ab-brand-logo-box">
+                <img src="./keystone-logo.png" alt="KEYSTONE 심볼" width="80" height="80">
+              </div>
+              <div class="ab-brand-wordmark">KEY<strong>STONE</strong></div>
+              <p class="ab-brand-tagline">e-PTW 통합관제 플랫폼</p>
+            </div>
+            <div class="ab-brand-right">
+              <h3 class="ab-brand-manifesto">아치의 꼭대기에서 전체 구조를 지탱하는 쐐기돌(Keystone)에서 이름을 가져왔습니다.</h3>
+              <p class="ab-brand-desc">작업허가서는 산업 현장에서 그런 역할을 합니다. 한 장이 빠지거나 현장과 맞지 않으면 작업 전체가 멈춰야 합니다.</p>
+              <div class="ab-brand-palette">
+                <div class="ab-bpc" style="--bc:#38A98E"><span>정상</span><em>#38A98E</em></div>
+                <div class="ab-bpc" style="--bc:#D9913C"><span>주의</span><em>#D9913C</em></div>
+                <div class="ab-bpc" style="--bc:#D4544D"><span>위험</span><em>#D4544D</em></div>
+                <div class="ab-bpc" style="--bc:#4B91B8"><span>정보</span><em>#4B91B8</em></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- 적용 현장 -->
-      <div class="wrap company-block" id="clients">
-        <div class="company-label"><span>05</span><b>적용 현장 시나리오</b></div>
-        <p class="clients-note">아래는 현재 데모와 PoC에서 다루고 있는 가상 현장 시나리오입니다. 실제 적용 사례는 계약에 따라 비공개로 운영됩니다.</p>
-        <div class="client-grid">
-          <div class="client-card">정유 CDU 공정 <small>가상 여수 정유 플랜트 시나리오</small></div>
-          <div class="client-card">화학 반응기 용접 <small>화기 + 밀폐 복합 작업</small></div>
-          <div class="client-card">조선 플랫폼 고소작업 <small>안전난간·추락방지 조건</small></div>
-          <div class="client-card">건설 현장 굴착 <small>산소·가연성가스 측정</small></div>
+      <!-- 현장 시나리오 + 현장 사진 -->
+      <div class="ab-scenarios" id="clients">
+        <div class="ab-scenarios-photo">
+          <img src="./photos/worker-night.webp" alt="야간 현장 작업자" loading="lazy">
+          <div class="ab-scenarios-photo-overlay"></div>
+        </div>
+        <div class="ab-scenarios-content">
+          <span class="ab-label">04 — 적용 현장</span>
+          <p class="ab-scenarios-note">현재 데모와 PoC에서 다루고 있는 가상 현장 시나리오입니다.</p>
+          <ul class="ab-scenarios-list">
+            <li><strong>정유 CDU 공정</strong><span>가상 여수 정유 플랜트</span></li>
+            <li><strong>화학 반응기 용접</strong><span>화기 + 밀폐 복합 작업</span></li>
+            <li><strong>조선 플랫폼 고소작업</strong><span>안전난간·추락방지 조건</span></li>
+            <li><strong>건설 현장 굴착</strong><span>산소·가연성가스 측정</span></li>
+          </ul>
         </div>
       </div>
 
       <!-- Contact -->
-      <div class="wrap company-block" id="contact">
-        <div class="company-label"><span>06</span><b>Contact Us</b></div>
-        <div class="contact-layout">
-          <div class="contact-card">
-            <span>운영사</span><b>KEYSTONE Safety Lab</b>
-          </div>
-          <div class="contact-card">
-            <span>데모 문의</span><b>demo@keystone.lab</b>
-          </div>
-          <div class="contact-card">
-            <span>기술 지원</span><b>support@keystone.lab</b>
-          </div>
-          <div class="contact-card">
-            <span>준수 기준</span><b>KOSHA · 산업안전보건법 시행규칙</b>
+      <div class="ab-contact" id="contact">
+        <div class="wrap">
+          <span class="ab-label">05 — Contact</span>
+          <div class="ab-contact-grid">
+            <div class="ab-contact-item"><span>운영사</span><strong>KEYSTONE Safety Lab</strong></div>
+            <div class="ab-contact-item"><span>데모 문의</span><strong>demo@keystone.lab</strong></div>
+            <div class="ab-contact-item"><span>기술 지원</span><strong>support@keystone.lab</strong></div>
+            <div class="ab-contact-item"><span>준수 기준</span><strong>KOSHA · 산업안전보건법</strong></div>
           </div>
         </div>
       </div>
+
     </section>
   </main>
 
