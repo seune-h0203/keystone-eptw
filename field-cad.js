@@ -4,7 +4,10 @@
   "use strict";
   var frame, win, P, layer, marks = {}, pending = null, onPick = function () {};
   var camZone = null, camAngle = "a", rotating = false, rotateT = 0;
-  var ANGLES = { a: [-2.3, 0.55, 118], b: [-0.7, 0.42, 108], c: [1.15, 0.5, 128], top: [-1.57, 1.33, 150] };
+  /* zone cameras: [yaw, pitch, minimum distance, distance per equipment size] */
+  var ANGLES = { a: [-2.3, 0.5, 105, 2.4], b: [-0.75, 0.22, 66, 1.5], c: [1.0, 0.7, 250, 4.6], top: [-1.57, 1.45, 150, 3] };
+  /* worker cameras differ in distance, height and side: close-up, side mount, wide CCTV, overhead */
+  var WORKER_CAMS = { a: { turn: 0, pitch: 0.14, radius: 19 }, b: { turn: -1.15, pitch: 0.6, radius: 40 }, c: { turn: -0.8, pitch: 0.66, radius: 125 }, top: { turn: 0, pitch: 1.45, radius: 46 } };
   var COLORS = { idle: 0x38d9b0, work: 0x4fb3ff, alarm: 0xff4d55 };
   var viewMode = "visible", showNames = false, nameStyle = null;
 
@@ -144,10 +147,7 @@
     P.camera.updateMatrixWorld();
     Object.keys(people).forEach(function (id) {
       var m = people[id];
-      m.mesh.position.copy(m.base);
-      /* the picture always faces the camera */
-      m.mesh.rotation.y = Math.atan2(P.camera.position.x - m.base.x, P.camera.position.z - m.base.z);
-      m.mesh.visible = viewMode === "visible" || viewMode === "aerial";
+      placeFigure(m);
       m.v.set(m.base.x, m.base.y + 6.6, m.base.z).project(P.camera);
       var seen = m.mesh.visible && !!camZone && m.zone === camZone && m.v.z < 1;
       m.tag.style.display = seen ? "block" : "none";
@@ -193,7 +193,7 @@
     P.state.target.y += size.y * 0.18;
     P.state.yaw = a[0];
     P.state.pitch = a[1];
-    P.state.radius = Math.max(a[2], Math.max(size.x, size.y, size.z) * 2.6);
+    P.state.radius = Math.max(a[2], Math.max(size.x, size.y, size.z) * a[3]);
     P.updateCamera();
   }
 
@@ -284,18 +284,33 @@
     var m = people[id];
     if (!P || !m) return;
     camZone = m.zone;
-    var turn = { a: 0, b: 0.75, c: -0.75, top: 0 }[camAngle];
+    var shot = WORKER_CAMS[camAngle] || WORKER_CAMS.a;
     P.state.mode = "orbit";
     P.state.target.set(m.base.x, m.base.y + 3.4, m.base.z);
-    P.state.yaw = ANGLES.a[0] + turn;
-    P.state.pitch = camAngle === "top" ? 1.1 : 0.2;
-    P.state.radius = camAngle === "top" ? 40 : 24;
+    P.state.yaw = ANGLES.a[0] + shot.turn;
+    P.state.pitch = shot.pitch;
+    P.state.radius = shot.radius;
     P.updateCamera();
+  }
+
+  function placeFigure(m) {
+    m.mesh.position.copy(m.base);
+    /* the picture faces the camera; seen from overhead it tilts toward the lens too */
+    if (P.state.pitch > 1) m.mesh.quaternion.copy(P.camera.quaternion);
+    else m.mesh.rotation.set(0, Math.atan2(P.camera.position.x - m.base.x, P.camera.position.z - m.base.z), 0);
+    /* wider shots draw the person larger so they stay identifiable */
+    m.mesh.scale.setScalar(Math.min(2.6, Math.max(1, P.state.radius / 40)));
+    m.mesh.renderOrder = 5;
+    /* on the wide and overhead shots the marker stays visible behind equipment */
+    m.mesh.material.depthTest = P.state.pitch <= 1 && P.state.radius < 90;
+    m.mesh.visible = viewMode === "visible" || viewMode === "aerial";
   }
 
   /* still image of the current camera view */
   function snapshot() {
     if (!P) return "";
+    P.camera.updateMatrixWorld();
+    Object.keys(people).forEach(function (id) { placeFigure(people[id]); });
     P.renderer.render(P.scene, P.camera);
     var src = P.renderer.domElement;
     if (!src.width) return "";
