@@ -488,23 +488,25 @@
     return true;
   }
 
-  /* made-up text that pre-fills the process form while no process exists. Nothing is saved until a person
-     presses save. */
+  /* made-up text that pre-fills the process form. Nothing is saved until a person presses save. */
   function sampleDraft(db, now) {
-    if (db.processes.length) return null;
+    var zones = ["V-203", "V-205", "V-207", "V-209"];
+    /* prefer a zone no process uses yet, so a second save does not repeat the first one */
+    var zone = zones.filter(function (z) { return !db.processes.some(function (p) { return p.zone === z; }); })[0] || zones[0];
     var crew = ROSTER.slice(0, 2).map(function (r) { return db.workers.filter(function (w) { return w.name === r[0]; })[0]; }).filter(Boolean);
+    if (!crew.length) crew = db.workers.slice(0, 2);
     /* today, or tomorrow once today's working hours are over */
     var day = new Date(now);
     if (day.getHours() >= 18) day.setDate(day.getDate() + 1);
     var date = day.getFullYear() + "-" + ("0" + (day.getMonth() + 1)).slice(-2) + "-" + ("0" + day.getDate()).slice(-2);
     return {
       fields: {
-        name: "[예시] V-203 배관 용접", client: "가상원청", workType: "화기작업", zone: "V-203",
+        name: "[예시] " + zone + " 배관 용접", client: "가상원청", workType: "화기작업", zone: zone,
         start: date + "T08:00", end: date + "T18:00", manager: "예시 작업책임자",
-        content: "V-203 하부 배관 플랜지 용접 및 용접부 검사",
+        content: zone + " 하부 배관 플랜지 용접 및 용접부 검사",
         contractNo: "예시 도급계약 (가상)", contractor: "예시 협력업체", supervisor: "예시 관리감독자", maxPeople: crew.length ? String(crew.length) : "",
         includes: "배관 용접, 비파괴검사", excludes: "밸브 교체, 배관 절단",
-        clause: "작업범위는 V-203 하부 배관 플랜지 용접과 용접부 검사로 한정한다. (가상 문구)",
+        clause: "작업범위는 " + zone + " 하부 배관 플랜지 용접과 용접부 검사로 한정한다. (가상 문구)",
         hazards: "잔류 가연성 가스, H2S, 화재", measures: "가스 측정 후 착수, 화재감시인 배치, 불티 비산 방지포",
         h2s: "10", lel: "10", co: "25", o2min: "18", o2max: "23.5", temp: "60"
       },
@@ -512,10 +514,9 @@
     };
   }
 
-  /* made-up TBM that leaves the scope on purpose, offered only for the example process before its first
-     TBM. Like the process text, it only fills the inputs. */
+  /* made-up TBM that leaves the scope on purpose. Like the process text, it only fills the inputs. */
   function sampleTbm(db, p) {
-    if (!p || p.closed || String(p.name).indexOf("[예시]") !== 0 || latestTbm(db, p.id)) return null;
+    if (!p || p.closed) return null;
     var zone = p.zone === "V-202" ? "V-203" : "V-202", item = words(p.excludes)[0] || "밸브 교체";
     var from = String(p.start), to = String(p.end);
     return {

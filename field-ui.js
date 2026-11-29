@@ -525,22 +525,14 @@
     }));
   }
 
-  var TBM_KEYS = ["date", "start", "end", "zone", "workType", "by", "items", "content"], tbmSampleFor = null;
-  function prefillTbm(p) {
-    var f = $("#tbmForm"), note = $("#tbmSampleNote");
-    if (tbmSampleFor && (!p || p.id !== tbmSampleFor)) {
-      TBM_KEYS.forEach(function (k) { f.elements[k].value = ""; });
-      $$("#tbmWorkers input").forEach(function (i) { i.checked = false; });
-      tbmSampleFor = null;
-    }
-    var sample = F.sampleTbm(db, p);
-    if (!sample) { tbmSampleFor = null; note.hidden = true; return; }
-    /* never write over something a person has already typed or ticked */
-    if (tbmSampleFor || checked($("#tbmWorkers")).length || TBM_KEYS.some(function (k) { return f.elements[k].value; })) return;
-    TBM_KEYS.forEach(function (k) { f.elements[k].value = sample.fields[k]; });
-    workerChecks($("#tbmWorkers"), sample.workerIds);
-    tbmSampleFor = p.id;
-    note.hidden = false;
+  var tbmSampleFor = null;
+  /* switching to another process drops the example made for the previous one */
+  function dropTbmExample(p) {
+    if (!tbmSampleFor || (p && p.id === tbmSampleFor)) return;
+    $$("#tbmForm .eg").forEach(function (el) { el.value = ""; });
+    unmark($("#tbmForm"));
+    $$("#tbmWorkers input").forEach(function (i) { i.checked = false; });
+    tbmSampleFor = null;
   }
 
   function renderTbm() {
@@ -548,11 +540,11 @@
     var before = sel.value;
     sel.innerHTML = options(list.map(function (p) { return [p.id, p.name + " · " + ref(p)]; }), "작업범위(공정) 선택");
     sel.value = before; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
-    if (!sel.value && list.length === 1) sel.value = list[0].id;
+    if (!sel.value && list.length) sel.value = list[0].id;
     var p = sel.value ? proc(sel.value) : null;
     $("#tbmScope").innerHTML = p ? scopeSummary(p) : empty(list.length ? "대조할 작업범위를 선택하세요." : "2단계에서 공정과 작업범위를 먼저 등록하세요.");
     workerChecks($("#tbmWorkers"));
-    prefillTbm(p);
+    dropTbmExample(p);
     var t = p && F.latestTbm(db, p.id);
     if (!t) { $("#tbmResult").innerHTML = ""; }
     else {
@@ -714,7 +706,7 @@
     }
   };
 
-  $("#tbmForm [name=processId]").addEventListener("change", renderTbm);
+  $("#tbmForm [name=processId]").addEventListener("change", function () { renderTbm(); fillExamples(); });
   $("#tbmForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target, r = read(f), d = r.data, errs = [];
@@ -809,15 +801,6 @@
     form.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  function prefillProcess() {
-    var draft = F.sampleDraft(db, Date.now()), f = $("#processForm");
-    if (!draft) return;
-    Object.keys(draft.fields).forEach(function (k) { var el = f.elements[k]; if (el) el.value = draft.fields[k]; });
-    workerChecks($("#processWorkers"), draft.workerIds);
-    $("#sampleNote").hidden = false;
-    renderHints();
-  }
-
   /* ── example text ──────────────────────────────────────── */
   /* Empty inputs get made-up example text so each step can be tried with one click. It only fills the
      inputs: nothing is saved, sent or decided until a person presses the button. */
@@ -838,6 +821,14 @@
   function exampleEach(selector, value) { $$(selector).forEach(function (el) { example(el, value); }); }
   function today() { var d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
 
+  /* category, criterion, work type, value, description */
+  var REQUIREMENT_EXAMPLES = [
+    ["재작업", "h2s", "", "10", "H2S 10 ppm 초과 시 작업 중지 후 책임자 검토"],
+    ["재작업", "zone", "", "", "허가 구역을 벗어나면 책임자 검토"],
+    ["허가", "measure", "화기작업", "화재감시인 배치", "화기작업은 화재감시인을 배치한다"],
+    ["재작업", "overtime", "", "", "허가 시간을 넘기면 책임자 검토"],
+    ["재작업", "lel", "", "10", "가연성가스 10 % 초과 시 책임자 검토"]
+  ];
   var EXAMPLES = {
     workers: function () {
       var f = $("#workerForm"), n = 1, card = 900001;
@@ -846,15 +837,33 @@
       while (F.workerByCard(db, "KS-" + card)) card++;
       exampleForm(f, { name: "예시 작업자 " + n, company: "예시 협력업체", trade: "용접", phone: "010-0000-0000", quals: "화기작업교육, 특별안전교육", card: "KS-" + card });
     },
+    process: function () {
+      var f = $("#processForm"), draft = F.sampleDraft(db, Date.now());
+      if (f.elements.id.value || !exampleForm(f, draft.fields)) return;
+      if (!checked($("#processWorkers")).length) $$("#processWorkers input").forEach(function (i) { i.checked = draft.workerIds.indexOf(i.value) >= 0; });
+      renderHints();
+    },
     client: function () {
-      var f = $("#reqForm");
-      function has(c) { return db.requirements.some(function (r) { return r.category === "재작업" && r.criterion === c; }); }
-      var next = !has("h2s") ? ["h2s", "10", "H2S 10 ppm 초과 시 작업 중지 후 책임자 검토 (가상 예시)"] : !has("zone") ? ["zone", "", "허가 구역을 벗어나면 책임자 검토 (가상 예시)"] : null;
-      if (f.elements.id.value || !next || f.elements.note.value || f.elements.value.value) return;
-      example(f.elements.client, "가상원청");
-      f.elements.category.value = "재작업"; f.elements.criterion.value = next[0]; reqValueMode();
-      example(f.elements.value, next[1]);
-      example(f.elements.note, next[2]);
+      var f = $("#reqForm"), e = f.elements;
+      if (e.id.value || [e.note, e.value].some(function (el) { return el.value !== "" && !el.classList.contains("eg"); })) return;
+      if (e.note.value) return;
+      /* suggest the first kind that is not registered yet; once all are, start over */
+      var next = REQUIREMENT_EXAMPLES.filter(function (x) { return !db.requirements.some(function (r) { return r.category === x[0] && r.criterion === x[1]; }); })[0] || REQUIREMENT_EXAMPLES[0];
+      example(e.client, "가상원청");
+      e.category.value = next[0]; e.criterion.value = next[1]; reqValueMode();
+      e.workType.value = next[2];
+      [e.category, e.criterion, e.workType].forEach(function (el) { el.classList.add("eg"); });
+      example(e.value, next[3]);
+      example(e.note, next[4] + " (가상 예시)");
+    },
+    tbm: function () {
+      var f = $("#tbmForm"), id = f.elements.processId.value, sample = id && F.sampleTbm(db, proc(id));
+      if (!sample) return;
+      var rest = Object.assign({}, sample.fields); delete rest.by;
+      if (!exampleForm(f, rest)) return;
+      example(f.elements.by, sample.fields.by);
+      if (!checked($("#tbmWorkers")).length) $$("#tbmWorkers input").forEach(function (i) { i.checked = sample.workerIds.indexOf(i.value) >= 0; });
+      tbmSampleFor = id;
     },
     monitor: function () {
       var p = activeProcesses()[0], zone = p ? p.zone : "V-203", open = F.openSessions(db);
@@ -988,12 +997,11 @@
   });
   $("#processForm").addEventListener("input", renderHints);
   $("#processForm").addEventListener("reset", function () {
-    $("#sampleNote").hidden = true;
-    setTimeout(function () { $$("#processWorkers input").forEach(function (i) { i.checked = false; }); $("#processForm").elements.id.value = ""; ok($("#processForm")); renderHints(); }, 0);
+    setTimeout(function () { $$("#processWorkers input").forEach(function (i) { i.checked = false; }); $("#processForm").elements.id.value = ""; ok($("#processForm")); renderHints(); fillExamples(); }, 0);
   });
-  $("#workerForm").addEventListener("reset", function () { setTimeout(function () { $("#workerForm").elements.id.value = ""; ok($("#workerForm")); }, 0); });
+  $("#workerForm").addEventListener("reset", function () { setTimeout(function () { $("#workerForm").elements.id.value = ""; ok($("#workerForm")); fillExamples(); }, 0); });
   $('#workerForm button[type="reset"]').addEventListener("click", function () { setAvatar(""); });
-  $("#reqForm").addEventListener("reset", function () { setTimeout(function () { $("#reqForm").elements.id.value = ""; ok($("#reqForm")); reqValueMode(); }, 0); });
+  $("#reqForm").addEventListener("reset", function () { setTimeout(function () { $("#reqForm").elements.id.value = ""; ok($("#reqForm")); reqValueMode(); fillExamples(); }, 0); });
 
   $("#reqForm [name=criterion]").addEventListener("change", reqValueMode);
   $("#reqForm").addEventListener("submit", function (e) {
@@ -1348,7 +1356,7 @@
   });
   $("#resetBtn").addEventListener("click", function () {
     if (!confirm("이 브라우저에 저장된 작업자·공정·허가서 데이터를 모두 삭제할까요? 되돌릴 수 없습니다.")) return;
-    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); setTimeout(prefillProcess, 0); go("workers"); toast("모두 삭제했습니다.");
+    db = F.emptyDB(); F.seedRoster(db); editingPermit = null; save(); $$("main form").forEach(resetForm); renderEditor(false); go("workers"); toast("모두 삭제했습니다.");
   });
 
   window.addEventListener("storage", function (e) {
@@ -1360,7 +1368,6 @@
   window.addEventListener("pagehide", stopCamera);
 
   initSelects();
-  prefillProcess();
   reqValueMode();
   C.init($("#cad"), pickZone);
   runScan(false);

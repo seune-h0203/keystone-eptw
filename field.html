@@ -75,7 +75,6 @@
       <p class="lead">모든 필수 항목과 원청의 허가 요건을 채워야 저장됩니다. 저장하면 작업허가서 초안이 함께 만들어집니다.</p>
       <form id="processForm" class="card" novalidate>
         <input type="hidden" name="id">
-        <p class="sample-note" id="sampleNote" hidden>가상의 <b>예시 내용</b>이 미리 입력되어 있습니다. 아직 저장되지 않았습니다. 확인하거나 고친 뒤 <b>공정 저장</b>을 누르면 반영됩니다.</p>
         <h3>기본 정보</h3>
         <div class="grid">
           <label>공정명 *<input name="name" data-required></label>
@@ -150,7 +149,6 @@
         <label>대조할 작업범위 *<select name="processId" data-required></select></label>
         <div id="tbmScope"></div>
         <h3>오늘 TBM</h3>
-        <p class="sample-note" id="tbmSampleNote" hidden>작업범위를 <b>벗어난 가상 예시</b>가 미리 입력되어 있습니다. 아직 제출되지 않았습니다. 확인하거나 고친 뒤 <b>TBM 제출 · 범위 대조</b>를 누르면 반영됩니다.</p>
         <div class="grid three">
           <label>작업 일자 *<input type="date" name="date" data-required></label>
           <label>시작 *<input type="time" name="start" data-required></label>
@@ -326,8 +324,8 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=9"></script>
+<script src="./field-core.js?v=10"></script>
 <script src="./field-cad.js?v=15"></script>
-<script src="./field-ui.js?v=13"></script>
+<script src="./field-ui.js?v=14"></script>
 </body>
 </html>
