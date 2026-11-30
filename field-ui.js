@@ -28,21 +28,21 @@
   var ROLES = {
     site: { name: "현장 업무", groups: [["작업 준비", ["workers"]], ["작업 당일", ["tbm", "change"]], ["감시·기록", ["monitor", "record", "camera"]]] },
     manager: { name: "현장 관리자", groups: [["처리할 일", ["alerts", "change", "judge"]], ["전달·기록", ["deliver", "docs", "trail"]], ["현장 보기", ["monitor"]]] },
-    client: { name: "원청", groups: [["허용 조건", ["process", "client"]], ["검토·승인", ["deliver"]]] }
+    client: { name: "원청", groups: [["허용 조건", ["process", "client"]], ["검토·승인", ["change", "deliver"]]] }
   };
   Object.keys(ROLES).forEach(function (r) { ROLES[r].steps = [].concat.apply([], ROLES[r].groups.map(function (g) { return g[1]; })); });
   var STEP_NAMES = {
     site: { change: "변경 요청 현황" },
-    manager: { change: "변경 요청 승인", deliver: "원청 전달" },
-    client: { process: "계약 작업범위 등록", deliver: "허가서 검토·승인" }
+    manager: { change: "변경 요청 검토", deliver: "원청 전달" },
+    client: { process: "계약 작업범위 등록", change: "변경 최종 승인", deliver: "허가서 검토·승인" }
   };
   var HEADINGS = {
-    site: { change: ["변경 요청 현황", "TBM에서 범위를 벗어난 작업은 변경 요청이 관리자에게 자동으로 전달됩니다. 승인과 작업 재개는 관리자 화면에서 처리합니다."] },
+    site: { change: ["변경 요청 현황", "TBM에서 범위를 벗어난 작업은 변경 요청이 관리자에게 자동으로 전달됩니다. 관리자가 검토해 원청에 전달하고, 원청이 최종 승인한 뒤 관리자가 작업 재개를 기록합니다."] },
     manager: {
-      change: ["변경 요청 승인", "현장에서 올라온 변경 요청입니다. 승인해야 작업범위가 바뀌고, 작업 재개는 현장을 확인한 책임자가 따로 기록합니다."],
+      change: ["변경 요청 검토", "현장에서 올라온 변경 요청을 검토해 원청에 전달합니다. 원청이 최종 승인해야 작업범위가 바뀌고, 작업 재개는 현장을 확인한 책임자가 따로 기록합니다."],
       deliver: ["원청 전달", "책임자가 검토한 허가서만 원청에 전달합니다. 승인 결과가 여기에 돌아오며, 작업 재개는 현장을 확인한 책임자가 실행합니다."]
     },
-    client: { deliver: ["허가서 검토·승인", "현장에서 전달한 허가서를 확인하고 승인하거나 반려합니다. 같은 브라우저 안의 시연 화면이며 실제로 전송되지는 않습니다."] }
+    client: { change: ["변경 최종 승인", "현장 관리자가 검토해 전달한 작업범위 변경 요청입니다. 원청이 최종 승인해야 작업범위가 바뀝니다. 같은 브라우저 안의 시연 화면이며 실제로 전송되지는 않습니다."], deliver: ["허가서 검토·승인", "현장에서 전달한 허가서를 확인하고 승인하거나 반려합니다. 같은 브라우저 안의 시연 화면이며 실제로 전송되지는 않습니다."] }
   };
   function roleOwning(step) { return ["site", "manager", "client"].filter(function (r) { return ROLES[r].steps.indexOf(step) >= 0; })[0]; }
   var asked = new URLSearchParams(location.search).get("role");
@@ -75,6 +75,7 @@
     go(step || ROLES[role].steps[0]);
   }
   function clientLink(text) { return '<a class="screen-link" href="./field.html?role=client#process" target="ks-client">' + text + "</a>"; }
+  function roleLink(to, step, text) { return '<a class="screen-link" href="./field.html?role=' + to + '#' + step + '" target="ks-' + to + '">' + text + "</a>"; }
   function managerLink(step, text) { return '<a class="screen-link" href="./field.html?role=manager#' + step + '" target="ks-manager">' + text + "</a>"; }
 
   var current = "workers", camZone = null, camWorker = null, editingPermit = null, stream = null, recordSource = "직접 입력", autoReading = false;
@@ -668,7 +669,7 @@
   function ref(p) { return p ? p.permitNo || p.name : "-"; }
   function activeProcesses() { return db.processes.filter(function (p) { return !p.closed; }); }
   function scopeDeviation(pid) { return liveEvents().filter(function (e) { return e.processId === pid && e.type === "scope"; }); }
-  function pendingChange(pid) { return db.changes.filter(function (c) { return c.processId === pid && c.status === "요청"; })[0] || null; }
+  function pendingChange(pid) { return db.changes.filter(function (c) { return c.processId === pid && (c.status === "요청" || c.status === "원청 전달"); })[0] || null; }
   function dl(rows) { return "<dl>" + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1] || "미등록") + "</dd>"; }).join("") + "</dl>"; }
 
   function scopeSummary(p) {
@@ -720,8 +721,8 @@
   }
   function tbmNext(p, t) {
     var c = pendingChange(p.id);
-    if (c) return '<div class="result">변경 요청 <b>' + esc(c.no) + "</b> 이(가) 관리자에게 " + (c.auto ? "자동으로 " : "") + "전달되었습니다. 승인 전까지 작업범위는 그대로입니다." +
-      (c.tbmId !== t.id ? " 이번 TBM보다 먼저 보낸 요청이므로, 처리된 뒤 남은 이탈은 다시 요청해야 합니다." : "") + " " + managerLink("change", "관리자 화면 열기") + "</div>";
+    if (c) return '<div class="result">변경 요청 <b>' + esc(c.no) + "</b> 이(가) " + (c.status === "원청 전달" ? "관리자 검토를 거쳐 원청의 최종 승인을 기다립니다." : "관리자에게 " + (c.auto ? "자동으로 " : "") + "전달되었습니다.") + " 원청 승인 전까지 작업범위는 그대로입니다." +
+      (c.tbmId !== t.id ? " 이번 TBM보다 먼저 보낸 요청이므로, 처리된 뒤 남은 이탈은 다시 요청해야 합니다." : "") + " " + (c.status === "원청 전달" ? roleLink("client", "change", "원청 화면 열기") : managerLink("change", "관리자 화면 열기")) + "</div>";
     if (!changeable(p, t)) return '<div class="result bad">작업범위를 바꿔 해결할 수 있는 이탈이 아닙니다. 작업자와 TBM 내용을 확인하세요.</div>';
     return '<div class="actions"><button type="button" data-go="change">변경 요청 다시 작성</button></div>';
   }
@@ -758,7 +759,8 @@
     })) : empty("작업범위 항목을 바꿔서 해결할 수 있는 차이가 없습니다. TBM 또는 작업자 자격을 확인하세요.");
   }
 
-  var CHANGE_PILL = { "요청": "info", "승인": "ok", "반려": "bad" };
+  var CHANGE_PILL = { "요청": "info", "원청 전달": "info", "승인": "ok", "반려": "bad" };
+  var CHANGE_LABEL = { "요청": "관리자 검토 대기", "원청 전달": "원청 승인 대기", "승인": "원청 승인", "반려": "반려" };
   function renderChange() {
     var drafts = role !== "site" ? [] : activeProcesses().map(function (p) {
       var t = F.latestTbm(db, p.id);
@@ -769,30 +771,39 @@
     $("#changeNew").innerHTML = drafts.length ? drafts.map(function (x) {
       var proposal = F.proposeChange(db, x.p, x.t);
       return '<article class="card verdict review"><header><h2>' + esc(x.p.name) + ' · 변경 요청 작성</h2><span class="pill warn">아직 보내지 않음</span></header>' +
-        '<p class="sub">' + esc(x.t.date) + " TBM을 기준으로 필요한 변경 내용을 정리했습니다. 승인 전에는 작업범위가 바뀌지 않습니다.</p>" +
+        '<p class="sub">' + esc(x.t.date) + " TBM을 기준으로 필요한 변경 내용을 정리했습니다. 원청 승인 전에는 작업범위가 바뀌지 않습니다.</p>" +
         diffTable(x.p, Object.assign({}, x.p, proposal.after)) +
         '<div class="grid req"><label>요청자 이름 *<input data-key="who-' + x.p.id + '"></label><label>변경 사유 *<input data-key="why-' + x.p.id + '"></label></div>' +
         (F.scopeDiff(db, x.p, Object.assign({}, x.p, proposal.after)).length ? '<div class="actions"><button type="button" class="primary" data-act="change-send" data-id="' + x.p.id + '">관리감독자에게 변경 요청</button></div>' : "") + "</article>";
     }).join("") : "";
-    $("#changeList").innerHTML = db.changes.length ? db.changes.slice().reverse().map(function (c) {
+    /* the client only sees what a manager has passed on */
+    var shown = role === "client" ? db.changes.filter(function (c) { return c.reviewedBy; }) : db.changes;
+    $("#changeList").innerHTML = shown.length ? shown.slice().reverse().map(function (c) {
       var p = proc(c.processId);
       var base = Object.assign({}, p || {}, c.before), next = Object.assign({}, p || {}, c.after);
-      var html = '<article class="change-item"><header><b>' + esc(c.no) + "</b> " + esc(p ? p.name : "(삭제된 공정)") + ' <span class="pill ' + CHANGE_PILL[c.status] + '">' + c.status + (c.resumedAt ? " · 작업 재개" : "") + "</span></header>" +
-        dl([["요청", c.by + " · " + when(c.at)], ["사유", c.reason]].concat(c.decidedBy ? [["처리", c.decidedBy + " · " + when(c.decidedAt) + (c.rejectReason ? " · " + c.rejectReason : "")]] : [], c.resumedBy ? [["작업 재개", c.resumedBy + " · " + when(c.resumedAt)]] : [])) +
+      var html = '<article class="change-item"><header><b>' + esc(c.no) + "</b> " + esc(p ? p.name : "(삭제된 공정)") + ' <span class="pill ' + CHANGE_PILL[c.status] + '">' + CHANGE_LABEL[c.status] + (c.resumedAt ? " · 작업 재개" : "") + "</span></header>" +
+        dl([["요청", c.by + " · " + when(c.at)], ["사유", c.reason]].concat(c.reviewedBy ? [["관리자 검토", c.reviewedBy + " · " + when(c.reviewedAt)]] : [], c.decidedBy ? [[c.status === "승인" ? "원청 최종 승인" : "반려", c.decidedBy + " · " + when(c.decidedAt) + (c.rejectReason ? " · " + c.rejectReason : "")]] : [], c.resumedBy ? [["작업 재개", c.resumedBy + " · " + when(c.resumedAt)]] : [])) +
         diffTable(base, next);
+      var blocker = c.status === "요청" || c.status === "원청 전달" ? F.changeBlocker(db, c) : "";
+      var blocked = blocker ? '<div class="result bad">지금은 진행할 수 없습니다. ' + esc(blocker) + "</div>" : "";
+      var decide = function (key, label, act, text) {
+        return blocked + '<div class="grid req"><label>' + label + ' *<input data-key="' + key + "-" + c.id + '"></label><label>반려 사유<input data-key="reject-' + c.id + '"></label></div>' +
+          '<div class="actions"><button type="button" class="primary" data-act="' + act + '" data-id="' + c.id + '"' + (blocker ? " disabled" : "") + ">" + text + '</button><button type="button" class="danger" data-act="change-reject" data-id="' + c.id + '">반려</button></div>';
+      };
       if (c.status === "요청" && role !== "manager") {
         html += '<div class="result">관리자 확인을 기다리고 있습니다. ' + managerLink("change", "관리자 화면 열기") + "</div>";
       } else if (c.status === "요청") {
-        var blocker = F.changeBlocker(db, c);
-        html += (blocker ? '<div class="result bad">지금은 승인할 수 없습니다. ' + esc(blocker) + "</div>" : "") +
-          '<div class="grid req"><label>승인·반려하는 책임자 이름 *<input data-key="decider-' + c.id + '"></label><label>반려 사유<input data-key="reject-' + c.id + '"></label></div>' +
-          '<div class="actions"><button type="button" class="primary" data-act="change-approve" data-id="' + c.id + '"' + (blocker ? " disabled" : "") + '>변경 승인</button><button type="button" class="danger" data-act="change-reject" data-id="' + c.id + '">반려</button></div>';
+        html += decide("reviewer", "검토하는 관리자 이름", "change-forward", "검토 완료 · 원청에 전달");
+      } else if (c.status === "원청 전달" && role !== "client") {
+        html += '<div class="result">원청의 최종 승인을 기다리고 있습니다. ' + roleLink("client", "change", "원청 화면 열기") + "</div>";
+      } else if (c.status === "원청 전달") {
+        html += decide("decider", "원청 담당자 이름", "change-approve", "최종 승인");
       } else if (c.status === "승인" && !c.resumedAt && p && !p.closed && role === "manager") {
-        html += '<div class="result">작업범위에 반영했습니다. 전자작업허가서는 기존 절차로 갱신하세요. 작업 재개는 아래에서 따로 기록합니다.</div>' +
+        html += '<div class="result">원청이 최종 승인해 작업범위에 반영했습니다. 전자작업허가서는 기존 절차로 갱신하세요. 작업 재개는 아래에서 따로 기록합니다.</div>' +
           '<div class="grid req"><label>현장을 확인한 책임자 이름 *<input data-key="resume-' + c.id + '"></label></div><div class="actions"><button type="button" class="primary" data-act="change-resume" data-id="' + c.id + '">현장 확인 후 작업 재개</button></div>';
       }
       return html + "</article>";
-    }).join("") : empty("보낸 변경 요청이 없습니다.");
+    }).join("") : empty(role === "client" ? "원청에 전달된 변경 요청이 없습니다." : "보낸 변경 요청이 없습니다.");
     $$("[data-view=change] input[data-key]").forEach(function (i) { if (typed[i.dataset.key]) i.value = typed[i.dataset.key]; });
   }
   function entry(key, message) {
@@ -865,10 +876,19 @@
       var by = entry("who-" + pid, "요청자 이름을 입력하세요."); if (!by) return;
       var why = entry("why-" + pid, "변경 사유를 입력하세요."); if (!why) return;
       addChange(p, t, by, why, false);
-      commit("변경 요청을 보냈습니다. 승인 전까지 작업범위는 그대로입니다.");
+      commit("변경 요청을 보냈습니다. 원청 승인 전까지 작업범위는 그대로입니다.");
+    },
+    "change-forward": function (id) {
+      var c = F.byId(db.changes, id); if (!c || c.status !== "요청") return;
+      var by = entry("reviewer-" + id, "검토하는 관리자 이름을 입력하세요."); if (!by) return;
+      var blocker = F.changeBlocker(db, c); if (blocker) return toast("전달할 수 없습니다. " + blocker);
+      c.status = "원청 전달"; c.reviewedBy = by; c.reviewedAt = Date.now();
+      trail(c.no, "변경 요청 검토 · 원청 전달", by, "");
+      commit("원청에 전달했습니다. 원청이 최종 승인해야 작업범위가 바뀝니다.");
     },
     "change-approve": function (id) {
-      var c = F.byId(db.changes, id), by = entry("decider-" + id, "승인하는 책임자 이름을 입력하세요."); if (!by) return;
+      var c = F.byId(db.changes, id); if (!c || c.status !== "원청 전달") return;
+      var by = entry("decider-" + id, "승인하는 원청 담당자 이름을 입력하세요."); if (!by) return;
       var blocker = F.changeBlocker(db, c); if (blocker) return toast("승인할 수 없습니다. " + blocker);
       var p = proc(c.processId), old = Object.assign({}, p);
       Object.assign(p, JSON.parse(JSON.stringify(c.after)));
@@ -876,14 +896,16 @@
       var draft = permitsOf(p.id).filter(function (k) { return k.kind === "work" && (k.status === "작성" || k.status === "반려"); })[0];
       if (draft) { draft.fields = buildPermit(p, "work").fields; draft.reviewed = false; }
       c.status = "승인"; c.decidedBy = by; c.decidedAt = Date.now();
-      trail(c.no, "작업범위 변경 승인", by, F.diffText(F.scopeDiff(db, old, p)));
-      commit("변경을 승인했습니다. 작업 재개는 현장 확인 후 따로 기록합니다.");
+      trail(c.no, "작업범위 변경 원청 최종 승인", by, F.diffText(F.scopeDiff(db, old, p)));
+      commit("최종 승인했습니다. 작업 재개는 현장 관리자가 현장 확인 후 기록합니다.");
     },
     "change-reject": function (id) {
-      var c = F.byId(db.changes, id), by = entry("decider-" + id, "반려하는 책임자 이름을 입력하세요."); if (!by) return;
+      var c = F.byId(db.changes, id); if (!c || (c.status !== "요청" && c.status !== "원청 전달")) return;
+      var atClient = c.status === "원청 전달";
+      var by = entry((atClient ? "decider-" : "reviewer-") + id, "반려하는 사람의 이름을 입력하세요."); if (!by) return;
       var why = entry("reject-" + id, "반려 사유를 입력하세요."); if (!why) return;
       c.status = "반려"; c.decidedBy = by; c.decidedAt = Date.now(); c.rejectReason = why;
-      trail(c.no, "작업범위 변경 반려", by, why);
+      trail(c.no, "작업범위 변경 반려 (" + (atClient ? "원청" : "관리자") + ")", by, why);
       commit("반려했습니다. 작업범위는 바뀌지 않았습니다.");
     },
     "change-resume": function (id) {
@@ -1068,11 +1090,13 @@
     var alarms = liveEvents();
     var counts = {
       workers: db.workers.length, processes: db.processes.length, requirements: db.requirements.length, alarms: alarms.length, logs: db.logs.length,
-      needs: db.processes.filter(function (p) { return F.needsReview(db, p); }).length, changes: db.changes.filter(function (c) { return c.status === "요청"; }).length, unread: F.pendingAlerts(db).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
+      needs: db.processes.filter(function (p) { return F.needsReview(db, p); }).length, unread: F.pendingAlerts(db).length, pending: db.permits.filter(function (k) { return k.status === "원청 전달"; }).length
     };
     counts.unchecked = db.docs.filter(function (x) { return !x.by; }).length;
+    var toReview = db.changes.filter(function (c) { return c.status === "요청"; }).length, toApprove = db.changes.filter(function (c) { return c.status === "원청 전달"; }).length;
+    counts.changes = role === "client" ? toApprove : role === "manager" ? toReview : toReview + toApprove;
     $$("[data-count]").forEach(function (e) { e.textContent = counts[e.dataset.count] || ""; });
-    var waiting = { manager: counts.unread + counts.changes + counts.needs + counts.unchecked, client: counts.pending };
+    var waiting = { manager: counts.unread + toReview + counts.needs + counts.unchecked, client: counts.pending + toApprove };
     $$("[data-role-count]").forEach(function (e) { e.textContent = waiting[e.dataset.roleCount] || ""; });
     var b = $("#banner"), last = alarms[alarms.length - 1];
     b.hidden = !last || role === "client" || current === "monitor" || current === "alerts" || current === "tbm";
@@ -1241,7 +1265,7 @@
     },
     alerts: function () { example($("#ackName"), "예시 관리감독자"); },
     change: function () {
-      [["who-", "예시 협력업체 담당자"], ["why-", "예시: 현장 확인 결과 작업 변경 필요"], ["decider-", "예시 관리감독자"], ["reject-", "예시: 계약 범위 확인 필요"], ["resume-", "예시 현장책임자"]].forEach(function (x) {
+      [["who-", "예시 협력업체 담당자"], ["why-", "예시: 현장 확인 결과 작업 변경 필요"], ["reviewer-", "예시 관리감독자"], ["decider-", "예시 원청담당자"], ["reject-", "예시: 계약 범위 확인 필요"], ["resume-", "예시 현장책임자"]].forEach(function (x) {
         exampleEach('[data-view=change] input[data-key^="' + x[0] + '"]', x[1]);
       });
     }
