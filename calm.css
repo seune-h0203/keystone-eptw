@@ -1,0 +1,127 @@
+/* ──────────────────────────────────────────────────────────
+   Landing page: one rhythm for every section.
+   label → headline → one short paragraph → one large panel,
+   a single column width, generous space, no entrance effects.
+   Loaded last so it settles the older layers.
+   ────────────────────────────────────────────────────────── */
+:root{
+  --c-bg:#05090E;--c-surface:#0D131A;--c-surface-2:#121A23;--c-line:rgba(255,255,255,.08);
+  --c-text:#F1F4F6;--c-soft:rgba(241,244,246,.68);--c-faint:rgba(241,244,246,.48);--c-accent:#52D3B2;
+  --c-col:1120px;--c-gap:clamp(96px,13vh,168px);--c-radius:24px;
+}
+html,body{background:var(--c-bg)!important}
+body{background-image:none!important;color:var(--c-text);word-break:keep-all}
+main,main > *{background:transparent}
+
+/* motion: quick and only once */
+main > *,main *,main *::before,main *::after{animation:none!important;transition-delay:0s!important}
+main .twin-preview,main .field-card img{transition:none!important}
+main a,main button{transition-duration:.16s!important}
+/* content is simply there: no scroll reveals, which lag while the 3D frames are loading */
+.splash,.overview-bar,.ops-badges,.scan-line,.st-progress,.st-rail,.st-next,.st-wipe{display:none!important}
+.hero *,.header{animation:none!important}
+.eyebrow::before,.eyebrow::after,.section-intro::before,h2::before,h2::after{display:none!important}
+
+/* header */
+.header{background:rgba(5,9,14,.96)!important;border-bottom:1px solid var(--c-line)!important;box-shadow:none!important}
+
+/* hero: one headline, one paragraph, three clear choices */
+.hero{min-height:calc(100vh - 64px)!important;display:flex;align-items:center}
+.hero .hero-inner{width:100%;max-width:var(--c-col);margin:0 auto;padding:96px 24px}
+.hero .hero-content{max-width:600px}
+.hero .hero-sub{display:none!important}
+.hero .eyebrow{margin:0 0 20px!important}
+.hero h1{margin:0!important;font-size:clamp(56px,7.4vw,104px)!important;line-height:1.02!important;letter-spacing:-.035em!important;font-weight:700!important;text-shadow:none!important}
+.hero .hero-copy{margin:32px 0 0!important;max-width:520px;font-size:18px!important;line-height:1.85!important;color:var(--c-soft)!important}
+.hero .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:48px!important}
+
+/* buttons */
+main .button,main .actions a,.twin-cta-row a,.demo-band .button{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px!important;border-radius:999px!important;font-size:16px!important;font-weight:600;box-shadow:none!important;transform:none!important}
+main .button-accent{background:var(--c-text)!important;border-color:var(--c-text)!important;color:#070B10!important}
+main .button-glass,.twin-cta-row a:not(.button-accent){background:rgba(255,255,255,.08)!important;border:1px solid transparent!important;color:var(--c-text)!important}
+
+/* the shared section rhythm */
+main > section:not(.hero):not(.ab){padding:var(--c-gap) 0 0!important;border:0!important;box-shadow:none!important}
+.field-cards > .wrap,.operations > .wrap,.operations > .command-shell,section#workflow,.twin-section > .wrap,.emap-section > .wrap,.demo-band > .wrap,.ab .wrap{width:min(var(--c-col),calc(100% - 48px))!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;padding-left:0!important;padding-right:0!important}
+main .eyebrow{margin:0 0 16px!important;padding:0!important;border:0!important;background:none!important;font-family:inherit!important;font-size:15px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:var(--c-accent)!important}
+main h2{margin:0!important;max-width:900px;font-size:clamp(30px,3.7vw,48px)!important;line-height:1.32!important;letter-spacing:-.03em!important;font-weight:600!important;color:var(--c-text)!important;text-align:left!important}
+.field-cards-head,.ops-header,.ops-header-copy,.twin-header,.emap-header,.solutions-intro{display:block!important;text-align:left!important;margin:0 auto 56px;max-width:none}
+.ops-header{margin-bottom:56px!important}
+.twin-header,.emap-header,.field-cards-head{margin-left:0!important;margin-right:0!important}
+.feature-desc,.twin-header-desc,.emap-desc{margin:24px 0 0!important;max-width:640px;font-size:18px!important;line-height:1.85!important;color:var(--c-soft)!important;text-align:left!important}
+.twin-header-desc,.emap-desc{margin-left:0!important;margin-right:0!important}
+
+/* cards: flat surfaces separated by space instead of lines */
+.field-grid{gap:24px!important}
+.field-card{border:0!important;border-radius:var(--c-radius)!important;overflow:hidden;background:var(--c-surface)!important;box-shadow:none!important;transform:none!important}
+.field-card::before,.field-card::after{display:none!important}
+.field-card-img,.field-card-img img{transform:none!important;clip-path:none!important;opacity:1!important;translate:none!important}
+.field-card-body{padding:28px 28px 32px!important}
+.field-tag{font-size:13px!important;letter-spacing:0!important;color:var(--c-faint)!important;font-family:inherit!important}
+.field-card h3{margin:10px 0 12px!important;font-size:21px!important;line-height:1.45}
+.field-card p{margin:0!important;font-size:15.5px!important;line-height:1.8!important;color:var(--c-soft)!important}
+.field-link{display:inline-block;margin-top:20px!important;font-size:14.5px!important}
+
+/* large product panels share one frame */
+.command-shell,.twin-preview,.flow,.emap-stage{border:1px solid var(--c-line)!important;border-radius:var(--c-radius)!important;overflow:hidden;box-shadow:none!important;background:var(--c-surface)!important}
+.twin-showcase{margin:0!important}
+.twin-facts{display:grid!important;gap:16px!important;margin-top:24px!important;padding:0!important}
+.twin-facts li{border:0!important;border-radius:18px!important;padding:22px!important;background:var(--c-surface)!important;line-height:1.7}
+.twin-cta-row{justify-content:flex-start!important;gap:12px;margin-top:40px!important}
+.emap-tabs-wrap{justify-content:flex-start!important;margin-bottom:20px!important}
+
+/* re-permit flow: text above, steps below, with room to breathe */
+.workflow-split{display:block!important}
+.workflow-split .feature-copy{max-width:none!important;margin-bottom:56px}
+.feature-points{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px!important;margin:48px 0 0!important;padding:0!important}
+.feature-points li{display:block!important;padding:24px!important;border:0!important;border-radius:18px!important;background:var(--c-surface)!important}
+.feature-points li b{display:block;margin-bottom:10px;font-size:16px;color:var(--c-accent)}
+.feature-points li span{display:block;font-size:14.5px;line-height:1.75;color:var(--c-soft)}
+.workflow-split .flow{width:100%!important;max-width:none!important}
+
+/* demo call to action: a single quiet card */
+.demo-band .demo-inner{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:40px;padding:64px 56px!important;border-radius:var(--c-radius);background:var(--c-surface)!important}
+.demo-band p:not(.eyebrow){margin-top:24px!important;font-size:17px!important;line-height:1.85!important;color:var(--c-soft)!important}
+.keyword-chips{gap:10px!important;margin-top:28px!important}
+
+/* company section */
+.ab{padding:var(--c-gap) 0 0!important;border:0!important}
+.ab > div{border:0!important;background-color:transparent!important;margin:0!important}
+.ab-opener{padding:0 0 24px!important}
+.ab-ceo{border-radius:0;padding:96px 0!important}
+.ab-values,.ab-brand,.ab-contact{padding:var(--c-gap) 0 0!important}
+.ab > .ab-scenarios{width:min(var(--c-col),calc(100% - 48px))!important;margin:var(--c-gap) auto 0!important;padding-left:0!important;padding-right:0!important}
+.ab-scenarios-content,.ab-scenarios-list li{min-width:0}
+.ab-scenarios-content{background:transparent!important}
+.ab-values-grid,.ab-contact-grid{gap:20px!important;border:0!important;background:transparent!important}
+.ab-value-card,.ab-contact-item{border:0!important;border-radius:18px!important;padding:32px 26px!important;background:var(--c-surface)!important}
+.ab-value-card p,.ab-ceo-copy,.ab-brand-desc{font-size:15.5px!important;line-height:1.85!important;color:var(--c-soft)!important}
+.footer{margin-top:var(--c-gap)!important;padding:48px 0!important;border-top:1px solid var(--c-line)!important;background:transparent!important}
+
+/* every section sits on the same ground and the same column */
+main > section:not(.hero),main > .demo-band,main section.demo-band,.ab-ceo,.ab-opener{background:transparent!important}
+.twin-showcase,.emap-tabs-wrap,.emap-stage,#workflow .flow{width:min(var(--c-col),calc(100% - 48px))!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;padding-left:0!important;padding-right:0!important}
+#workflow .feature-split.workflow-split{display:block!important;max-width:none!important;margin-bottom:56px!important}
+#workflow .feature-split.workflow-split .feature-points{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px!important}
+#workflow .feature-split.workflow-split .feature-points li{padding:24px!important}
+.emap-stage{gap:20px!important}
+
+/* small labels: readable text instead of spaced-out code lettering */
+.ab-label,.ab-brand-tagline{margin-bottom:24px!important;font-family:inherit!important;font-size:15px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:var(--c-accent)!important}
+.ab-scenarios-list li,.ab-scenarios-list li *,.ab-contact-item *{font-family:inherit!important;letter-spacing:0!important}
+.ab-scenarios-list li{padding-top:20px!important;padding-bottom:20px!important;font-size:15.5px}
+.ab-scenarios-list li > :last-child,.ab-scenarios-note{color:var(--c-soft)!important;font-size:14px!important}
+.footer .footer-inner{width:min(var(--c-col),calc(100% - 48px))!important;max-width:none!important;margin:0 auto!important;padding-left:0!important;padding-right:0!important}
+
+@media (max-width:980px){
+  #workflow .feature-split.workflow-split .feature-points{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  :root{--c-gap:84px;--c-radius:18px}
+  .hero{min-height:auto!important}
+  .hero .hero-inner{padding:72px 20px 80px}
+  .hero .actions a{width:100%}
+  #workflow .feature-split.workflow-split .feature-points{grid-template-columns:minmax(0,1fr)}
+  .field-cards-head,.ops-header,.twin-header,.emap-header{margin-bottom:36px!important}
+  .demo-band .demo-inner{padding:40px 24px!important}
+}
