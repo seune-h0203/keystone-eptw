@@ -1,7 +1,7 @@
 /* KEYSTONE field work — screens. All lists render from the saved data. */
 (function () {
   "use strict";
-  var F = window.KSField, C = window.KSCad;
+  var F = window.KSField, C = window.KSCad, S = window.KSSync;
   var db = F.load();
   if (F.seedRoster(db)) { try { F.save(db); } catch (e) {} }
   /* three separate screens over the same saved data */
@@ -79,6 +79,7 @@
   }
   function save() {
     try { F.save(db); } catch (e) { toast("브라우저 저장 공간에 저장하지 못했습니다."); }
+    S.queue(db);
   }
   /* values of a form + list of missing required fields */
   function read(form) {
@@ -916,6 +917,41 @@
   });
   $("#alertWindow").addEventListener("click", function () { window.open("./field.html?role=manager#alerts", "ks-alerts", "width=460,height=820"); });
 
+  /* ── backend work records ──────────────────────────────── */
+  var KIND = { history: "처리 이력", log: "작업 내역", tag: "태그" };
+  function renderServer() {
+    var on = S.connected(), state = S.status(), set = S.configured();
+    $(".top-note").textContent = on ? "화면 데이터는 이 브라우저에, 작업 기록은 서버에도 저장됩니다 · 시연용" : "입력한 데이터는 이 브라우저에만 저장됩니다 · 시연용";
+    var pill = !set ? ["", "서버 미설정"] : !on ? ["warn", "연결 전"] : state.error ? ["bad", "전송 실패"] : state.busy || state.pending ? ["info", "보내는 중 · 남은 " + state.pending + "건"] : ["ok", "서버에 저장됨"];
+    $("#serverState").className = "pill " + pill[0];
+    $("#serverState").textContent = pill[1];
+    $("#serverSetup").hidden = set;
+    $("#serverJoin").hidden = !set || on;
+    $("#serverOn").hidden = !on;
+    var error = $("#serverError");
+    if (on || state.error) error.textContent = state.error ? state.error + (on ? " 기록은 이 브라우저에 남아 있고 자동으로 다시 보냅니다." : "") : "";
+    $("#serverLast").textContent = on && state.lastAt ? "마지막 전송 " + when(state.lastAt) : "";
+  }
+  function loadServer() {
+    var box = $("#serverList");
+    if (!S.connected()) { box.innerHTML = ""; return; }
+    box.innerHTML = empty("서버 기록을 불러오는 중입니다.");
+    S.list(100).then(function (rows) {
+      box.innerHTML = rows && rows.length ? '<p class="sub">서버에 저장된 최근 기록 ' + rows.length + "건</p>" + table(["작업 시각", "구분", "번호·구역", "내용", "처리자·작업자", "비고"], rows.map(function (r) {
+        return "<tr><td>" + when(Date.parse(r.occurred_at)) + "</td><td>" + esc(KIND[r.kind] || r.kind) + "</td><td>" + esc(r.ref) + "</td><td>" + esc(r.action) + "</td><td>" + esc(r.actor) + "</td><td>" + esc(r.note) + "</td></tr>";
+      })) : empty("서버에 저장된 기록이 없습니다.");
+    }, function (e) { box.innerHTML = '<div class="result bad">' + esc(e.message) + "</div>"; });
+  }
+  S.onChange(renderServer);
+  $("#serverConnect").addEventListener("click", function () {
+    var input = $("#serverCode"), button = this;
+    button.disabled = true; $("#serverError").textContent = "";
+    S.connect(input.value).then(function () { input.value = ""; button.disabled = false; renderServer(); loadServer(); toast("서버에 연결했습니다."); },
+      function (e) { button.disabled = false; $("#serverError").textContent = e.message; });
+  });
+  $("#serverRefresh").addEventListener("click", function () { S.flush().then(loadServer); });
+  $("#serverLeave").addEventListener("click", function () { S.disconnect(); $("#serverError").textContent = ""; $("#serverList").innerHTML = ""; renderServer(); });
+
   /* ── counts, banner, CAD ───────────────────────────────── */
   function renderChrome() {
     var alarms = liveEvents();
@@ -940,7 +976,7 @@
     workers: renderWorkers,
     process: function () { workerChecks($("#processWorkers")); renderProcesses(); renderHints(); },
     client: renderRequirements,
-    tbm: renderTbm, change: renderChange, alerts: renderAlerts, trail: renderTrail,
+    tbm: renderTbm, change: renderChange, alerts: renderAlerts, trail: function () { renderTrail(); renderServer(); },
     monitor: renderMonitor,
     record: renderRecordSide,
     judge: function () { renderJudge(); },
@@ -978,6 +1014,7 @@
     cadView("visible");
     if (step === "monitor") C.overview();
     if (location.hash !== "#" + step) history.replaceState(null, "", "#" + step);
+    if (step === "trail") loadServer();
     refresh();
     if (step === "camera") renderCamera(true);
     window.scrollTo(0, 0);
@@ -1558,7 +1595,7 @@
 
   window.addEventListener("storage", function (e) {
     if (e.key !== F.KEY) return;
-    db = F.load(); refresh();
+    db = F.load(); refresh(); S.queue(db);
     var fresh = notifyNew();
     if (fresh.length) toast("새 알림: " + fresh[fresh.length - 1].text);
   });
@@ -1570,6 +1607,8 @@
   runScan(false);
   applyRole();
   go(location.hash.slice(1));
+  S.queue(db);
+  renderServer();
   /* time-based conditions (permit overrun) need a periodic check; only redraw read-only views */
   setInterval(function () {
     var r = runScan(true);
