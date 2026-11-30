@@ -5,7 +5,7 @@
   var KEY = "ks.field.v1";
 
   function emptyDB() {
-    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [], tbms: [], changes: [], reviews: [] };
+    return { seq: 0, workers: [], requirements: [], processes: [], tags: [], readings: [], logs: [], events: [], permits: [], history: [], shots: [], docs: [], tbms: [], changes: [], reviews: [], captures: [] };
   }
 
   /* plant3d CAD equipment that can be assigned as a work zone */

@@ -2,6 +2,26 @@
 (function () {
   "use strict";
   var F = window.KSField, C = window.KSCad, S = window.KSSync;
+  /* Demo behaviour: reloading or reopening starts over. A window opened while another KEYSTONE window is
+     still open (the alert window, a second screen) joins it instead, so nothing is wiped mid-demo.
+     localStorage "ks.field.keep" = "1" keeps data across reloads. */
+  function startsFresh() {
+    try {
+      var KEY = "ks.field.tabs", me = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var read = function () { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
+      var beat = function () { var all = read(); all[me] = Date.now(); localStorage.setItem(KEY, JSON.stringify(all)); };
+      var open = read(), others = false;
+      /* hidden tabs may only tick once a minute, so an entry counts for a little longer than that */
+      Object.keys(open).forEach(function (id) { if (Date.now() - open[id] > 75000) delete open[id]; else others = true; });
+      localStorage.setItem(KEY, JSON.stringify(open));
+      beat();
+      setInterval(beat, 15000);
+      window.addEventListener("pagehide", function () { var all = read(); delete all[me]; localStorage.setItem(KEY, JSON.stringify(all)); });
+      window.addEventListener("pageshow", beat);
+      return !others && localStorage.getItem("ks.field.keep") !== "1";
+    } catch (e) { return false; }
+  }
+  if (startsFresh()) { try { localStorage.removeItem(F.KEY); } catch (e) {} }
   var db = F.load();
   if (F.seedRoster(db)) { try { F.save(db); } catch (e) {} }
   /* three separate screens over the same saved data */
@@ -552,7 +572,10 @@
         var c = fresh && fresh["l:" + l.key];
         return '<div class="doc-line' + (l.alarm ? " alarm" : "") + (c ? " writing" : "") + '"' + "><time>" + hm(l.at) + "</time><span>" + esc(l.text) + "<small>" + esc(l.source) + "</small></span></div>";
       }).join("") : '<p style="color:#71838F">사원증 태그, 작업 내역, 측정값이 입력되면 여기에 시간순으로 작성됩니다.</p>') +
-      "<h4>카메라 화면</h4>" + (shots.length ? '<div class="doc-shots">' + shots.map(function (s) {
+      ((meta.tagShots || []).length ? '<h4>태그 순간 웹캠 화면</h4><div class="doc-shots">' + meta.tagShots.map(function (s) {
+        return '<figure' + cls("w:" + s.id) + '><img alt="태그 순간 웹캠 화면" src="' + safeImage(s.img) + '"><figcaption>' + esc(captionOf(s)) + "</figcaption></figure>";
+      }).join("") + "</div>" : "") +
+      "<h4>가상 카메라 화면 (CAD)</h4>" + (shots.length ? '<div class="doc-shots">' + shots.map(function (s) {
         return "<figure" + cls("s:" + s.id) + '><img alt="CAD 가상 카메라 화면" src="' + safeImage(s.img) + '"><figcaption>' + esc(s.caption) + "</figcaption></figure>";
       }).join("") + "</div>" : '<p style="color:#71838F">새 기록이 생기면 그 시점의 카메라 화면이 첨부됩니다.</p>') +
       '<div class="doc-sign"><div>작업자 확인</div><div>책임자 확인' + (meta.by ? "<br><b>" + esc(meta.by) + "</b> · " + when(meta.at) : "") + "</div></div>" +
@@ -573,7 +596,8 @@
     var key = saved ? saved.id : d.workerId;
     if (docKey !== key) { docKey = key; docSeen = {}; }
     var shots = saved ? saved.shots : db.shots.filter(function (s) { return s.workerId === d.workerId; }).slice(-4);
-    var keys = docRows(d).map(function (r) { return "f:" + r[0] + "=" + r[1]; }).concat(d.lines.map(function (l) { return "l:" + l.key; }), shots.map(function (s) { return "s:" + s.id; }));
+    var tagShots = saved ? saved.tagShots || [] : tagShotsOf(d.workerId);
+    var keys = docRows(d).map(function (r) { return "f:" + r[0] + "=" + r[1]; }).concat(d.lines.map(function (l) { return "l:" + l.key; }), shots.map(function (s) { return "s:" + s.id; }), tagShots.map(function (s) { return "w:" + s.id; }));
     var fresh = {};
     keys.forEach(function (k) { if (!docSeen[k]) { fresh[k] = true; docSeen[k] = true; } });
     var scroller = $(".doc-body", box), top = scroller ? scroller.scrollTop : 0;
@@ -583,7 +607,7 @@
       ? '<b>저장본</b><button type="button" data-act="doc-live">실시간 보기</button>'
       : '<b>● 자동 작성 중</b><input name="docBy" placeholder="확인자 이름" aria-label="확인자 이름" style="width:110px;min-height:30px;background:#fff;color:#17232D;border-color:#B8C6D2;font-size:12px"><button type="button" class="primary" data-act="doc-save">확인 후 저장</button>') +
       '<button type="button" data-act="doc-print">인쇄·PDF</button></div><div class="doc-body">' +
-      docHtml(d, shots, saved ? { no: saved.no, by: saved.by, at: saved.at } : { no: "WR-" + stamp + "-" + d.workerId }, fresh) + "</div>";
+      docHtml(d, shots, saved ? { no: saved.no, by: saved.by, at: saved.at, tagShots: tagShots } : { no: "WR-" + stamp + "-" + d.workerId, tagShots: tagShots }, fresh) + "</div>";
     if (!saved && typed) box.querySelector("[name=docBy]").value = typed;
     if (!saved) example(box.querySelector("[name=docBy]"), typed || "예시 확인자");
     var body = $(".doc-body", box);
@@ -615,7 +639,7 @@
   function autoRecord(workerId) {
     var data = F.workDoc(db, workerId, Date.now()); if (!data) return null;
     var d = new Date(), no = "WR-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + workerId + "-" + (db.docs.filter(function (x) { return x.data.workerId === workerId; }).length + 1);
-    db.docs.push({ id: F.uid(db, "D"), no: no, by: "", at: Date.now(), auto: true, data: data, shots: db.shots.filter(function (s) { return s.workerId === workerId; }).slice(-4) });
+    db.docs.push({ id: F.uid(db, "D"), no: no, by: "", at: Date.now(), auto: true, data: data, tagShots: tagShotsOf(workerId), shots: db.shots.filter(function (s) { return s.workerId === workerId; }).slice(-4) });
     while (db.docs.length > 10) db.docs.shift();
     trail(data.info.permit || no, "작업 기록서 자동 작성", "시스템", no + " · " + data.info.name);
     return no;
@@ -626,7 +650,7 @@
     $("#docList").innerHTML = db.docs.length ? db.docs.slice().reverse().map(function (x) {
       return '<article class="card"><header class="permit-meta"><h2>' + esc(x.no) + " · " + esc(x.data.info.name) + '</h2><span class="pill ' + (x.by ? "ok" : "warn") + '">' + (x.by ? "확인 " + esc(x.by) : "확인 대기") + "</span></header>" +
         '<p class="sub">' + when(x.at) + (x.auto ? " · 작업 종료 시 자동 작성" : " · 현장에서 저장") + "</p>" +
-        '<details><summary>기록서 내용 보기</summary><div class="live-doc doc-static"><div class="doc-body">' + docHtml(x.data, x.shots || [], { no: x.no, by: x.by, at: x.checkedAt || x.at }) + "</div></div></details>" +
+        '<details><summary>기록서 내용 보기</summary><div class="live-doc doc-static"><div class="doc-body">' + docHtml(x.data, x.shots || [], { no: x.no, by: x.by, at: x.checkedAt || x.at, tagShots: x.tagShots }) + "</div></div></details>" +
         (x.by ? "" : '<div class="grid"><label>확인하는 책임자 이름 *<input data-who="doc-' + x.id + '"></label></div><div class="actions"><button type="button" class="primary" data-act="doc-check" data-id="' + x.id + '">내용 확인</button></div>') + "</article>";
     }).join("") : empty("작업 기록서가 없습니다. 작업 종료 태그가 기록되면 자동으로 작성됩니다.");
     $$("#docList [data-who]").forEach(function (i) { if (typed[i.dataset.who]) i.value = typed[i.dataset.who]; });
@@ -917,11 +941,98 @@
   });
   $("#alertWindow").addEventListener("click", function () { window.open("./field.html?role=manager#alerts", "ks-alerts", "width=460,height=820"); });
 
+  /* ── site camera: a webcam stands in for a site camera ─────
+     One still is kept at the moment a badge is tagged. No video is recorded, nobody is recognised,
+     and the stills stay in this browser. */
+  var siteStream = null, siteStarting = false;
+  var CAPTURE_LIMIT = 12;
+  function siteCamError(e) {
+    var name = e && e.name;
+    if (name === "NotAllowedError" || name === "SecurityError") return "카메라 사용이 허용되지 않았습니다. 주소창의 카메라 설정에서 허용한 뒤 다시 켜세요.";
+    if (name === "NotFoundError" || name === "OverconstrainedError") return "사용할 수 있는 카메라를 찾지 못했습니다.";
+    if (name === "NotReadableError") return "다른 프로그램이 카메라를 사용 중입니다. 닫은 뒤 다시 켜세요.";
+    return "카메라를 켜지 못했습니다.";
+  }
+  function listCameras() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    navigator.mediaDevices.enumerateDevices().then(function (all) {
+      var cams = all.filter(function (d) { return d.kind === "videoinput"; });
+      var active = siteStream && siteStream.getVideoTracks()[0].getSettings().deviceId;
+      $("#siteCamPick").innerHTML = cams.map(function (d, i) { return '<option value="' + esc(d.deviceId) + '">' + esc(d.label || "카메라 " + (i + 1)) + "</option>"; }).join("");
+      if (active) $("#siteCamPick").value = active;
+      $("#siteCamPickBox").hidden = cams.length < 2 || !siteStream;
+    }, function () {});
+  }
+  function stopSiteCam(message) {
+    if (siteStream) siteStream.getTracks().forEach(function (t) { t.stop(); });
+    siteStream = null;
+    $("#siteVideo").srcObject = null;
+    $("#siteCamError").textContent = message || "";
+    renderSiteCam();
+  }
+  function startSiteCam(deviceId) {
+    var error = $("#siteCamError");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { error.textContent = "이 브라우저에서는 카메라를 사용할 수 없습니다."; return; }
+    if (siteStarting) return;
+    siteStarting = true; error.textContent = ""; renderSiteCam();
+    navigator.mediaDevices.getUserMedia({ audio: false, video: deviceId ? { deviceId: { exact: deviceId } } : { width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (stream) {
+      siteStarting = false;
+      if (siteStream) siteStream.getTracks().forEach(function (t) { t.stop(); });
+      siteStream = stream;
+      stream.getVideoTracks()[0].addEventListener("ended", function () { if (siteStream === stream) stopSiteCam("카메라 연결이 끊겼습니다."); });
+      var video = $("#siteVideo");
+      video.srcObject = stream; play(video);
+      renderSiteCam(); listCameras();
+    }, function (e) { siteStarting = false; stopSiteCam(siteCamError(e)); });
+  }
+  /* returns the saved still, or null when the camera is off or not showing a picture yet */
+  function captureTag(tag, name) {
+    var video = $("#siteVideo");
+    if (!siteStream || !video.videoWidth) return null;
+    var canvas = document.createElement("canvas");
+    canvas.width = 480; canvas.height = Math.round(480 * video.videoHeight / video.videoWidth);
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    var shot = { id: F.uid(db, "S"), tagId: tag.id, workerId: tag.workerId || "", name: name, zone: tag.zone, action: tag.action, at: tag.at, img: canvas.toDataURL("image/jpeg", 0.6) };
+    db.captures.push(shot);
+    while (db.captures.length > CAPTURE_LIMIT) db.captures.shift();
+    return shot;
+  }
+  function captionOf(s) { return when(s.at) + " · " + s.name + " · " + s.zone + " · " + (s.action === "in" ? "작업 시작" : "작업 종료"); }
+  function tagShotsOf(workerId) { return db.captures.filter(function (s) { return s.workerId === workerId; }).slice(-4); }
+  function renderSiteCam() {
+    var on = !!siteStream;
+    $("#camChip").hidden = !on;
+    $("#siteCamState").textContent = on ? "켜짐 · 실시간" : siteStarting ? "켜는 중" : "꺼짐";
+    $("#siteCamState").className = "pill " + (on ? "bad" : "");
+    $("#siteVideo").hidden = !on;
+    $("#siteCamOff").hidden = on;
+    $("#siteCamStart").hidden = on;
+    $("#siteCamStart").disabled = siteStarting;
+    $("#siteCamStop").hidden = !on;
+    if (!on) $("#siteCamPickBox").hidden = true;
+    var shots = db.captures.slice(-6).reverse();
+    $("#siteShots").innerHTML = shots.length ? shots.map(function (s) {
+      return '<figure><img alt="태그 순간 웹캠 화면" src="' + safeImage(s.img) + '"><figcaption>' + esc(captionOf(s)) + "</figcaption></figure>";
+    }).join("") : empty("카메라를 켠 상태에서 사원증을 태그하면 그 순간의 화면이 여기에 남습니다.");
+    $("#siteShotsClear").hidden = !db.captures.length;
+  }
+  $("#siteCamStart").addEventListener("click", function () { startSiteCam(); });
+  $("#siteCamStop").addEventListener("click", function () { stopSiteCam(); });
+  $("#camChip").addEventListener("click", function () { stopSiteCam(); toast("웹캠을 껐습니다."); });
+  $("#siteCamPick").addEventListener("change", function () { startSiteCam(this.value); });
+  $("#siteShotsClear").addEventListener("click", function () {
+    if (!confirm("태그 순간에 저장한 웹캠 화면을 모두 지울까요? 작업 기록서에 담긴 화면도 함께 지웁니다.")) return;
+    db.captures = [];
+    db.docs.forEach(function (d) { delete d.tagShots; });
+    save(); refresh(); toast("웹캠 화면을 지웠습니다.");
+  });
+  window.addEventListener("pagehide", function () { if (siteStream) siteStream.getTracks().forEach(function (t) { t.stop(); }); });
+
   /* ── backend work records ──────────────────────────────── */
   var KIND = { history: "처리 이력", log: "작업 내역", tag: "태그" };
   function renderServer() {
     var on = S.connected(), state = S.status(), set = S.configured();
-    $(".top-note").textContent = on ? "화면 데이터는 이 브라우저에, 작업 기록은 서버에도 저장됩니다 · 시연용" : "입력한 데이터는 이 브라우저에만 저장됩니다 · 시연용";
+    $(".top-note").textContent = on ? "새로고침하면 화면은 처음 상태로 돌아가며, 작업 기록은 서버에 남습니다 · 시연용" : "새로고침하거나 다시 열면 처음 상태로 돌아갑니다 · 시연용";
     var pill = !set ? ["", "서버 미설정"] : !on ? ["warn", "연결 전"] : state.error ? ["bad", "전송 실패"] : state.busy || state.pending ? ["info", "보내는 중 · 남은 " + state.pending + "건"] : ["ok", "서버에 저장됨"];
     $("#serverState").className = "pill " + pill[0];
     $("#serverState").textContent = pill[1];
@@ -977,7 +1088,7 @@
     process: function () { workerChecks($("#processWorkers")); renderProcesses(); renderHints(); },
     client: renderRequirements,
     tbm: renderTbm, change: renderChange, alerts: renderAlerts, trail: function () { renderTrail(); renderServer(); },
-    monitor: renderMonitor,
+    monitor: function () { renderMonitor(); renderSiteCam(); },
     record: renderRecordSide,
     judge: function () { renderJudge(); },
     deliver: renderDeliver, docs: renderDocs,
@@ -1257,6 +1368,7 @@
     ok(f);
     var tag = { id: F.uid(db, "T"), card: c, workerId: w ? w.id : null, zone: action === "out" ? mine.zone : zone, action: action, at: Date.now(), source: source };
     db.tags.push(tag);
+    var still = captureTag(tag, w ? w.name : "미등록 사원증");
     var fresh = runScan(false).fresh;
     var filed = action === "out" && w ? autoRecord(w.id) : null;
     save();
@@ -1264,7 +1376,8 @@
     f.elements.card.value = "";
     refresh();
     $("#tagResult").innerHTML = '<div class="result' + (fresh.length ? " bad" : "") + '"><b>' + esc(w ? w.name + (w.company ? " · " + w.company : "") : "미등록 사원증 " + c) + "</b><br>" + esc(tag.zone) + " · " + (action === "in" ? "작업 시작" : "작업 종료") + " · " + when(tag.at) +
-      (fresh.length ? "<br>" + fresh.map(function (x) { return esc(x.text); }).join("<br>") : "") + "</div>";
+      (fresh.length ? "<br>" + fresh.map(function (x) { return esc(x.text); }).join("<br>") : "") +
+      "<br>" + (still ? "이 순간의 웹캠 화면을 함께 저장했습니다." : "웹캠이 꺼져 있어 화면 없이 기록했습니다.") + "</div>";
   }
   $("#tagForm").addEventListener("submit", function (e) { e.preventDefault(); doTag(e.target.elements.card.value, "사원증 태그"); });
 
@@ -1440,7 +1553,9 @@
     "cam-worker": function (id) { camWorker = id; viewingDoc = null; renderCamera(true); },
     "cam-tag": function (id) {
       var w = worker(id), at = F.workerZone(db, id); if (!w || !at) return;
-      db.tags.push({ id: F.uid(db, "T"), card: w.card, workerId: id, zone: at.zone, action: at.onSite ? "out" : "in", at: Date.now(), source: "화면 태그(시연)" });
+      var tag = { id: F.uid(db, "T"), card: w.card, workerId: id, zone: at.zone, action: at.onSite ? "out" : "in", at: Date.now(), source: "화면 태그(시연)" };
+      db.tags.push(tag);
+      captureTag(tag, w.name);
       viewingDoc = null;
       var filed = at.onSite ? (runScan(false), autoRecord(id)) : null;
       commit(w.name + (at.onSite ? " 작업 종료" : " 작업 시작") + "을 기록했습니다." + (filed ? " 작업 기록서를 자동으로 작성했습니다." : ""));
@@ -1453,7 +1568,7 @@
       if (!by) { input.focus(); return toast("확인자 이름을 입력해야 저장됩니다."); }
       var data = F.workDoc(db, camWorker, Date.now()); if (!data) return;
       var today = new Date(), no = "WR-" + today.getFullYear() + pad(today.getMonth() + 1) + pad(today.getDate()) + "-" + camWorker + "-" + (db.docs.filter(function (x) { return x.data.workerId === camWorker; }).length + 1);
-      db.docs.push({ id: F.uid(db, "D"), no: no, by: by, at: Date.now(), data: data, shots: db.shots.filter(function (s) { return s.workerId === camWorker; }).slice(-4) });
+      db.docs.push({ id: F.uid(db, "D"), no: no, by: by, at: Date.now(), data: data, tagShots: tagShotsOf(camWorker), shots: db.shots.filter(function (s) { return s.workerId === camWorker; }).slice(-4) });
       while (db.docs.length > 10) db.docs.shift();
       input.value = ""; save(); renderSaved(); toast("작업 기록서 " + no + " 를 저장했습니다.");
     },
@@ -1573,12 +1688,12 @@
     var file = e.target.files[0]; e.target.value = ""; if (!file) return;
     file.text().then(function (t) {
       var d = JSON.parse(t), base = F.emptyDB();
-      d.shots = d.shots || []; d.docs = d.docs || []; d.tbms = d.tbms || []; d.changes = d.changes || []; d.reviews = d.reviews || [];
+      d.shots = d.shots || []; d.docs = d.docs || []; d.tbms = d.tbms || []; d.changes = d.changes || []; d.reviews = d.reviews || []; d.captures = d.captures || [];
       if (!Object.keys(base).every(function (k) { return k === "seq" ? typeof d[k] === "number" : Array.isArray(d[k]); })) throw new Error("shape");
       /* ids are written into attributes, so only accept the shape this app generates */
-      var pictures = d.workers.map(function (w) { return w.avatar; }).concat(d.shots.map(function (x) { return x.img; }), [].concat.apply([], d.docs.map(function (x) { return (x.shots || []).map(function (y) { return y.img; }); })));
+      var pictures = d.workers.map(function (w) { return w.avatar; }).concat(d.captures.map(function (x) { return x.img; }), [].concat.apply([], d.docs.map(function (x) { return (x.tagShots || []).map(function (y) { return y.img; }); })), d.shots.map(function (x) { return x.img; }), [].concat.apply([], d.docs.map(function (x) { return (x.shots || []).map(function (y) { return y.img; }); })));
       if (!pictures.every(function (v) { return !v || safeImage(v); })) throw new Error("image");
-      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs", "tbms", "changes", "reviews"].forEach(function (k) {
+      ["workers", "requirements", "processes", "tags", "readings", "logs", "events", "permits", "shots", "docs", "tbms", "changes", "reviews", "captures"].forEach(function (k) {
         if (!d[k].every(function (x) { return x && /^[A-Z]\d+$/.test(x.id); })) throw new Error("id");
       });
       if (!d.reviews.every(function (x) { return (x.choice === "repermit" || x.choice === "keep") && Array.isArray(x.eventIds) && Array.isArray(x.gapKeys); })) throw new Error("review");

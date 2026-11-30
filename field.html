@@ -8,12 +8,13 @@
   <link rel="icon" type="image/png" href="./keystone-logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="./glass-tokens.css">
-  <link rel="stylesheet" href="./field.css?v=14">
+  <link rel="stylesheet" href="./field.css?v=15">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="./"><img src="./keystone-logo.png" width="30" height="30" alt=""><b>KEYSTONE</b><span id="roleName">현장 업무</span></a>
-  <p class="top-note">입력한 데이터는 이 브라우저에만 저장됩니다 · 시연용</p>
+  <p class="top-note">새로고침하거나 다시 열면 처음 상태로 돌아갑니다 · 시연용</p>
+  <button type="button" class="cam-chip" id="camChip" hidden title="누르면 카메라를 끕니다"><i></i>웹캠 켜짐 · 끄기</button>
   <nav class="roles" aria-label="화면 선택">
     <a href="./field.html?role=site" data-role-link="site">현장</a>
     <a href="./field.html?role=manager" data-role-link="manager">관리자<em data-role-count="manager"></em></a>
@@ -243,6 +244,24 @@
       <div class="chips" id="cadViews"><button type="button" data-cadview="visible" class="on">3D CAD</button><button type="button" data-cadview="plan">2D 평면도</button><button type="button" data-cadview="aerial">항공</button><button type="button" id="cadNames" aria-pressed="false">설비명 표시</button></div>
       <div class="legend"><span><i class="z-idle"></i>등록 구역</span><span><i class="z-work"></i>작업 중</span><span><i class="z-alarm"></i>이상 감지</span></div>
       <div id="zoneBoard" class="zone-board"></div>
+      <div class="card" id="siteCam">
+        <div class="permit-meta"><h2>현장 카메라 연결 (웹캠)</h2><span class="pill" id="siteCamState">꺼짐</span></div>
+        <p class="sub">노트북·USB 웹캠을 현장 카메라로 연결합니다. 켜 둔 상태에서 사원증을 태그하면 그 순간의 화면 한 장이 작업 기록서에 붙습니다. CCTV 장비 연결, 얼굴 인식, 행동 분석은 하지 않습니다. 화면은 이 브라우저에만 저장하고 서버로 보내지 않습니다. 촬영되는 사람의 동의를 받고 사용하세요.</p>
+        <div class="site-cam">
+          <div class="site-view">
+            <video id="siteVideo" autoplay muted playsinline hidden></video>
+            <p id="siteCamOff">카메라가 꺼져 있습니다.</p>
+          </div>
+          <div>
+            <div class="actions"><button type="button" class="primary" id="siteCamStart">카메라 켜기</button><button type="button" id="siteCamStop" hidden>카메라 끄기</button></div>
+            <label id="siteCamPickBox" hidden>사용할 카메라<select id="siteCamPick"></select></label>
+            <p class="errors" id="siteCamError" aria-live="polite"></p>
+          </div>
+        </div>
+        <h3>태그 순간 화면 <small>최근 12장까지 보관</small></h3>
+        <div id="siteShots" class="site-shots"></div>
+        <div class="actions"><button type="button" class="danger" id="siteShotsClear" hidden>웹캠 화면 모두 지우기</button></div>
+      </div>
       <div class="two">
         <form id="tagForm" class="card" novalidate>
           <h2>사원증 태그</h2>
@@ -359,10 +378,10 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=10"></script>
+<script src="./field-core.js?v=11"></script>
 <script src="./field-config.js?v=2"></script>
 <script src="./field-sync.js?v=2"></script>
 <script src="./field-cad.js?v=19"></script>
-<script src="./field-ui.js?v=21"></script>
+<script src="./field-ui.js?v=23"></script>
 </body>
 </html>
