@@ -43,6 +43,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible { outline: 3px sol
 .hero { isolation: isolate; position: relative; min-height: clamp(570px,67vh,745px); display: grid; align-content: center; overflow: hidden; color: #fff; background: #0a1b33; }
 .hero-image,.hero-shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .hero-image { object-fit: cover; object-position: 61% 52%; }
+.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 61% 52%; z-index: -1; }
 .hero-inner { display: grid; grid-template-columns: minmax(0,1fr) minmax(236px,310px); align-items: end; gap: 42px; padding: 85px 0 104px; }
 .eyebrow { display: flex; align-items: center; gap: 11px; color: #ffc185; font-size: 14px; line-height: 1.3; font-weight: 820; letter-spacing: .045em; }
 .eyebrow::before { content: ''; width: 24px; height: 2px; background: currentColor; }
