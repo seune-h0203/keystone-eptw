@@ -64,3 +64,7 @@ footer{background:var(--studio-ink)!important}
   .hero-alert,.hero-event,.hero-event-card{left:20px!important;right:20px!important;top:auto!important;bottom:34px!important;transform:none!important;width:auto!important}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* final cleanup for legacy story chrome */
+.st-rail,.st-next{display:none!important}
+.hero h1{word-spacing:.12em!important}
