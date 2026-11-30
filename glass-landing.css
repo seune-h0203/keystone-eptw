@@ -38,7 +38,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline-color:
 
 /* hero */
 .hero { background: var(--g-bg); }
-.hero-shade { background: linear-gradient(90deg, #070B14 0%, #070B14f2 29%, #070B14a8 48%, #070B1400 74%), linear-gradient(0deg, #070B14db 0%, transparent 34%); }
+.hero-shade { background: linear-gradient(90deg, #070B1455 0%, #070B1444 29%, #070B1422 48%, #070B1400 74%), linear-gradient(0deg, #070B1455 0%, transparent 34%); }
 .hero h1 { color: #F8FAFC; }
 .hero h1 em { color: var(--g-teal-hi); text-shadow: 0 0 24px rgba(0, 191, 165, 0.14); }
 .hero-sub { color: var(--g-teal-hi); }
@@ -70,7 +70,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline-color:
 .eyebrow, .hero .eyebrow, .twin-section .eyebrow, .demo-band .eyebrow, .solutions-section .eyebrow { color: var(--g-teal-hi); }
 .eyebrow::before { background: var(--g-teal); }
 @media (max-width: 780px) {
-  .hero-shade { background: linear-gradient(90deg, #070B14ed, #070B1475), linear-gradient(0deg, #070B14ed, transparent 56%); }
+  .hero-shade { background: linear-gradient(90deg, #070B1455, #070B1433), linear-gradient(0deg, #070B1455, transparent 56%); }
   .hero h1 em { color: var(--g-teal-hi); }
 }
 
@@ -405,8 +405,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline-color:
 }
 .hero-shade {
   background:
-    linear-gradient(90deg, rgba(7, 11, 20, 0.94) 0%, rgba(7, 11, 20, 0.78) 38%, rgba(7, 11, 20, 0.28) 72%, rgba(7, 11, 20, 0) 100%),
-    linear-gradient(180deg, rgba(7, 11, 20, 0.45) 0%, rgba(7, 11, 20, 0.1) 35%, rgba(7, 11, 20, 0.88) 100%) !important;
+    linear-gradient(90deg, rgba(7, 11, 20, 0.33) 0%, rgba(7, 11, 20, 0.27) 38%, rgba(7, 11, 20, 0.11) 72%, rgba(7, 11, 20, 0) 100%),
+    linear-gradient(180deg, rgba(7, 11, 20, 0.2) 0%, rgba(7, 11, 20, 0.05) 35%, rgba(7, 11, 20, 0.45) 100%) !important;
 }
 .hero h1 {
   color: var(--g-text) !important;
