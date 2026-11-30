@@ -407,8 +407,58 @@
   var IMAGE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/;
   function safeImage(v) { return typeof v === "string" && IMAGE.test(v) ? v : ""; }
 
-  var JOBS = [["weld", /용접|화기|절단/], ["gas", /가스|측정/], ["watch", /화재 ?감시|감시|안전|관리/], ["carry", /운반|자재|하역|반입/], ["wrench", /밸브|배관|정비|체결|보수/], ["inspect", /점검|검사|확인|기록/]];
-  var EXAMPLE_JOBS = [["weld", "배관 용접"], ["gas", "가스 측정"], ["wrench", "밸브 정비"], ["watch", "화재 감시"], ["carry", "자재 운반"]];
+  var JOBS = [["weld", /용접|화기|절단/], ["gas", /가스|측정/], ["radio", /무전|연락|교신/], ["watch", /화재 ?감시|감시|안전|관리/], ["carry", /운반|자재|하역|반입/], ["wrench", /밸브|배관|정비|체결|보수/], ["inspect", /점검|검사|확인|기록/]];
+  var EXAMPLE_JOBS = [["wrench", "밸브·압력계 점검"], ["gas", "가스 측정"], ["radio", "무전 연락"], ["weld", "배관 용접"], ["carry", "자재 운반"]];
+  /* made-for-the-demo footage of a kind of job. It is not a recording of the registered worker or the site. */
+  var CLIPS = { wrench: "valve-check", inspect: "valve-check", gas: "gas-measure", radio: "radio-call" };
+  var camMode = "video", wallKey = "";
+  function clipOf(person) { return person && person.task ? CLIPS[person.task.kind] || "" : ""; }
+  function clipSrc(name, ext) { return "./assets/videos/" + name + "." + ext; }
+  function spotOf(crew, person) { return person.zone + " · 지점 " + "ABCDEF".charAt(crew.filter(function (x) { return x.zone === person.zone; }).indexOf(person) % 6); }
+  function statusOf(person) { return person.preview ? "위치 미리보기" : person.onSite ? "작업 중 (태그 기준)" : "시작 태그 전"; }
+  function videoTag(name) { return '<video muted loop playsinline autoplay preload="metadata" poster="' + clipSrc(name, "jpg") + '" src="' + clipSrc(name, "mp4") + '"></video>'; }
+  function play(video) { var wait = video && video.play(); if (wait && wait.catch) wait.catch(function () {}); }
+
+  function renderWall(crew, me) {
+    var on = current === "camera" && camMode === "video" && !!me;
+    $("#camWall").hidden = !on;
+    $("#stage").classList.toggle("video", on);
+    $("#camAngles").hidden = camMode === "video" && !!me;
+    $$("#camMode [data-cammode]").forEach(function (b) { b.classList.toggle("on", b.dataset.cammode === (on ? "video" : "3d")); });
+    if (!on) { $$("#camWall video").forEach(function (v) { v.pause(); }); return; }
+    $("#camHud").hidden = true;
+    /* the players are rebuilt only when the people or their jobs change, so footage does not restart */
+    var key = crew.map(function (x) { return x.id + ":" + clipOf(x); }).join("|");
+    if (key !== wallKey) {
+      wallKey = key;
+      $("#cwStrip").innerHTML = crew.map(function (x) {
+        var clip = clipOf(x);
+        return '<button type="button" class="cw-tile" data-act="cam-worker" data-id="' + esc(x.id) + '">' + (clip ? videoTag(clip) : '<span class="cw-empty">영상 없음</span>') + '<span class="cw-cap"><b></b><small></small></span></button>';
+      }).join("");
+    }
+    $$("#cwStrip .cw-tile").forEach(function (tile) {
+      var x = crew.filter(function (c) { return c.id === tile.dataset.id; })[0]; if (!x) return;
+      tile.classList.toggle("on", x.id === me.id);
+      tile.setAttribute("aria-pressed", x.id === me.id ? "true" : "false");
+      $("b", tile).textContent = x.name + " · " + spotOf(crew, x);
+      $("small", tile).textContent = x.task.label;
+      play($("video", tile));
+    });
+    var clip = clipOf(me), main = $("#cwMain");
+    if (main.dataset.clip !== clip) {
+      main.dataset.clip = clip;
+      main.innerHTML = clip ? videoTag(clip) : '<div class="cw-none"><b>이 작업의 영상은 없습니다</b><span>위의 "3D 위치"에서 작업자의 위치와 동작을 확인하세요.</span></div>';
+    }
+    play($("video", main));
+    $("#cwName").textContent = me.name + " · " + spotOf(crew, me);
+    $("#cwTask").textContent = me.task.label;
+    $("#cwState").textContent = statusOf(me);
+    $("#cwState").className = me.onSite ? "live" : "";
+    $("#cwNote").hidden = !clip;
+    tickClock();
+  }
+  function tickClock() { var d = new Date(); $("#cwClock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+  setInterval(function () { if (current === "camera" && !$("#camWall").hidden) tickClock(); }, 1000);
   function taskOf(w) {
     var log = db.logs.filter(function (l) { return l.workerIds.indexOf(w.id) >= 0; }).sort(function (a, b) { return b.at - a.at; })[0];
     var sources = [log && log.content, w.trade];
@@ -465,6 +515,7 @@
     $("#zoneLogs").innerHTML = logs.length ? table(["시각", "작업자", "내역", "등록 방식"], logs.map(function (l) { return "<tr><td>" + when(l.at) + "</td><td>" + esc(l.who) + "</td><td>" + esc(l.what) + "</td><td>" + esc(l.src) + "</td></tr>"; })) : empty("이 구역의 작업 내역이 없습니다.");
     if (me && lastLogWorker !== me.id) { $("#logForm [name=workerId]").value = me.id; lastLogWorker = me.id; }
     C.setPeople(crew);
+    renderWall(crew, me);
     if (refocus) { if (me) C.focusWorker(me.id); else if (camZone) C.focus(camZone); }
     renderSaved();
     renderDoc();
@@ -846,6 +897,13 @@
     $("#tbmResult").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("#alertWho").addEventListener("change", renderAlerts);
+  $("#camMode").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cammode]"); if (!b) return;
+    camMode = b.dataset.cammode;
+    /* a video belongs to one worker, so leaving a zone view picks a worker again */
+    if (camMode === "video" && !camWorker) camZone = null;
+    renderCamera(true);
+  });
   $("#trailRef").addEventListener("change", renderTrail);
   $("#notifyBtn").addEventListener("click", function () {
     if (window.Notification) Notification.requestPermission().then(renderNotifyButton);
@@ -907,6 +965,7 @@
     if (stage) C.ensure();
     $("#camHud").hidden = true;
     if (step !== "record") stopCamera();
+    if (step !== "camera") { $("#camWall").hidden = true; $("#stage").classList.remove("video"); $$("#camWall video").forEach(function (v) { v.pause(); }); }
     $("main").classList.toggle("cam-layout", step === "camera");
     $$("#camAngles [data-angle]").forEach(function (x) { x.classList.toggle("on", x.dataset.angle === "a"); });
     viewingDoc = null; docKey = null; lastLogWorker = null;

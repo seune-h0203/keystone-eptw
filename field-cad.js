@@ -219,15 +219,12 @@
         m.skin = skin;
       }
       var c = box.getCenter(new P.THREE.Vector3()), s = box.getSize(new P.THREE.Vector3());
-      var yaw = ANGLES.a[0], reach = Math.min(Math.max(s.x, s.z) / 2, 24) + 5;
-      var side = (index % 2 ? -1 : 1) * Math.ceil(index / 2) * 4.2;
-      m.base.set(c.x + Math.sin(yaw) * reach + Math.cos(yaw) * side, box.min.y + 0.1, c.z + Math.cos(yaw) * reach - Math.sin(yaw) * side);
+      /* each person in a zone gets their own side of the equipment */
+      var yaw = ANGLES.a[0] + [0, 2.09, -2.09, 1.05, -1.05, 3.14][index % 6], reach = Math.min(Math.max(s.x, s.z) / 2, 24) + 6;
+      m.base.set(c.x + Math.sin(yaw) * reach, box.min.y + 0.1, c.z + Math.cos(yaw) * reach);
+      m.spot = yaw;
       m.zone = p.zone;
       m.slot = index;
-      /* people in one zone stand apart so each job can be seen */
-      var depth = [0, -3.4, 2.2][index % 3], apart = side * 0.2;
-      m.base.x += Math.sin(yaw) * depth + Math.cos(yaw) * apart;
-      m.base.z += Math.cos(yaw) * depth - Math.sin(yaw) * apart;
       var job = p.task ? p.task.label : p.role;
       m.tag.textContent = p.name + (job ? " · " + job : "") + (p.preview ? " · 미리보기" : p.onSite ? " · 작업 중" : " · 태그 전");
       m.tag.className = "fz-person" + (p.onSite ? " on" : "");
@@ -296,48 +293,60 @@
       return part(new T.CapsuleGeometry(radius, length, 4, 8), material, x, y, z);
     }
 
-    /* boots, legs and a slightly wider hip give each worker a readable game silhouette */
-    part(new T.BoxGeometry(0.62, 0.32, 0.92), M.dark, -0.43, 0.2, 0.12);
-    part(new T.BoxGeometry(0.62, 0.32, 0.92), M.dark, 0.43, 0.2, 0.12);
-    var legL = limb(0.29, 1.48, M.suit, -0.42, 1.22, 0), legR = limb(0.29, 1.48, M.suit, 0.42, 1.22, 0);
-    var hips = part(new T.CapsuleGeometry(0.68, 0.45, 4, 10), M.suit, 0, 2.33, 0);
-    hips.rotation.z = Math.PI / 2;
-    var torso = part(new T.CylinderGeometry(0.66, 0.52, 1.72, 10), M.suit, 0, 3.35, 0);
-    var vest = part(new T.CylinderGeometry(0.7, 0.58, 1.2, 10, 1, true), M.vest, 0, 3.42, 0);
-    var band1 = part(new T.TorusGeometry(0.66, 0.055, 5, 18), M.reflect, 0, 3.2, 0); band1.rotation.x = Math.PI / 2;
-    var band2 = part(new T.TorusGeometry(0.67, 0.055, 5, 18), M.reflect, 0, 3.68, 0); band2.rotation.x = Math.PI / 2;
-    var shoulder = part(new T.SphereGeometry(0.22, 10, 8), M.vest, -0.7, 3.9, 0);
-    var shoulderR = part(new T.SphereGeometry(0.22, 10, 8), M.vest, 0.7, 3.9, 0);
+    /* toy-brick minifigure: flat blocks in glossy plastic, yellow head and claw hands */
+    var plastic = { skin: mat(0xf6c445, 0.34) };
+    M.skin = plastic.skin;
+    [M.suit, M.vest, M.helmet, M.hair, M.dark, M.accent].forEach(function (x) { x.roughness = 0.34; });
+    function block(w, h, d, material, x, y, z, parent) { return part(new T.BoxGeometry(w, h, d), material, x, y, z, parent); }
+    function peg(r, h, material, x, y, z, parent) { return part(new T.CylinderGeometry(r, r, h, 22), material, x, y, z, parent); }
+    function leg(side) {
+      var joint = new T.Group(); joint.position.set(side * 0.39, 2.1, 0); mesh.add(joint);
+      block(0.68, 1.5, 0.74, M.suit, 0, -0.76, 0, joint);
+      block(0.68, 0.46, 1.06, M.dark, 0, -1.77, 0.16, joint);
+      return joint;
+    }
+    var legL = leg(-1), legR = leg(1);
+    block(1.5, 0.3, 0.8, M.dark, 0, 2.2, 0);
+    /* trapezoid chest: a four-sided cylinder turned square and flattened */
+    function chest(top, bottom, height, depth, material, y) {
+      var geometry = new T.CylinderGeometry(top * 1.4142, bottom * 1.4142, height, 4, 1);
+      geometry.rotateY(Math.PI / 4);
+      geometry.scale(1, 1, depth / (bottom * 2));
+      var face = material.clone(); face.flatShading = true;
+      return part(geometry, face, 0, y, 0);
+    }
+    var torso = chest(0.6, 0.76, 1.7, 0.86, M.vest, 3.2);
+    block(0.24, 1.66, 0.04, M.suit, 0, 3.2, 0.41);
+    [2.86, 3.24].forEach(function (y) { block(1.36, 0.13, 0.9, M.reflect, 0, y, 0); });
+    block(0.34, 0.3, 0.06, M.accent, -0.36, 3.64, 0.38);
     /* each arm turns at the shoulder and carries its hand and tool with it */
     function arm(side) {
-      var joint = new T.Group(); joint.position.set(side * 0.83, 3.86, 0); mesh.add(joint);
-      part(new T.CapsuleGeometry(0.2, 1.17, 4, 8), M.suit, 0, -0.73, 0, joint);
-      part(new T.SphereGeometry(0.22, 10, 8), M.skin, 0, -1.46, 0, joint);
+      var joint = new T.Group(); joint.position.set(side * 0.84, 3.82, 0); mesh.add(joint);
+      part(new T.SphereGeometry(0.25, 16, 12), M.suit, 0, 0, 0, joint);
+      block(0.34, 0.76, 0.42, M.suit, side * 0.03, -0.4, 0, joint);
+      var lower = block(0.32, 0.62, 0.38, M.suit, side * 0.03, -0.96, 0.07, joint); lower.rotation.x = -0.22;
+      peg(0.13, 0.16, M.skin, 0, -1.31, 0.14, joint);
+      var claw = part(new T.TorusGeometry(0.19, 0.095, 10, 20, Math.PI * 1.5), M.skin, 0, -1.54, 0.14, joint);
+      claw.rotation.y = Math.PI / 2; claw.rotation.x = Math.PI * 0.75;
       return joint;
     }
     var armL = arm(-1), armR = arm(1);
 
-    /* face, tied-back hair, helmet shell and brim */
-    var neck = part(new T.CylinderGeometry(0.2, 0.22, 0.34, 10), M.skin, 0, 4.44, 0);
-    var head = part(new T.SphereGeometry(0.48, 16, 12), M.skin, 0, 4.91, 0);
-    head.scale.set(0.88, 1.06, 0.92);
-    var hair = part(new T.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), M.hair, 0, 5.02, -0.04);
-    var bun = part(new T.SphereGeometry(0.22, 10, 8), M.hair, 0, 5.05, -0.46);
-    var helmet = part(new T.SphereGeometry(0.57, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), M.helmet, 0, 5.19, 0);
-    var brim = part(new T.CylinderGeometry(0.64, 0.64, 0.1, 24), M.helmet, 0, 5.17, 0.06);
-    var badge = part(new T.BoxGeometry(0.2, 0.23, 0.04), M.accent, 0, 5.27, 0.55);
-    part(new T.SphereGeometry(0.035, 6, 5), M.dark, -0.16, 4.96, 0.43);
-    part(new T.SphereGeometry(0.035, 6, 5), M.dark, 0.16, 4.96, 0.43);
-    var visorMat = new T.MeshPhysicalMaterial({ color: 0xaed8e7, transparent: true, opacity: 0.38, roughness: 0.18, metalness: 0.05 });
-    var visor = part(new T.BoxGeometry(0.58, 0.17, 0.045), visorMat, 0, 5.01, 0.48);
-    if (variant === 1) {
-      bun.position.set(0.38, 5.02, -0.34);
-      part(new T.CapsuleGeometry(0.11, 0.42, 3, 7), M.hair, 0.42, 4.72, -0.36).rotation.z = -0.2;
-    } else if (variant === 2) {
-      bun.scale.set(1.35, 0.85, 0.9);
-      part(new T.CapsuleGeometry(0.12, 0.5, 3, 7), M.hair, -0.4, 4.75, -0.2).rotation.z = 0.1;
-      part(new T.CapsuleGeometry(0.12, 0.5, 3, 7), M.hair, 0.4, 4.75, -0.2).rotation.z = -0.1;
+    peg(0.25, 0.2, M.skin, 0, 4.14, 0);
+    var head = peg(0.5, 0.8, M.skin, 0, 4.63, 0);
+    peg(0.52, 0.06, M.skin, 0, 4.27, 0);
+    part(new T.SphereGeometry(0.065, 10, 8), M.dark, -0.18, 4.7, 0.48);
+    part(new T.SphereGeometry(0.065, 10, 8), M.dark, 0.18, 4.7, 0.48);
+    var smile = part(new T.TorusGeometry(0.19, 0.033, 6, 20, Math.PI * 0.8), M.dark, 0, 4.57, 0.49); smile.rotation.z = Math.PI * 1.1;
+    if (variant > 0) { /* moulded hair piece */
+      block(0.98, 0.7, 0.3, M.hair, 0, 4.68, -0.4);
+      block(0.16, 0.6, 0.5, M.hair, -0.5, 4.66, -0.14); block(0.16, 0.6, 0.5, M.hair, 0.5, 4.66, -0.14);
+      if (variant === 2) peg(0.17, 0.62, M.hair, 0, 4.3, -0.62).rotation.x = 0.35;
     }
+    part(new T.SphereGeometry(0.62, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), M.helmet, 0, 4.97, 0);
+    peg(0.7, 0.09, M.helmet, 0, 4.98, 0.04);
+    block(0.16, 0.1, 1.02, M.helmet, 0, 5.55, 0);
+    block(0.24, 0.2, 0.07, M.accent, 0, 5.2, 0.6);
 
     var kind = p.task ? p.task.kind : role.indexOf("가스") >= 0 ? "gas" : role.indexOf("정비") >= 0 ? "wrench" : "inspect";
     part(new T.BoxGeometry(0.16, 0.42, 0.1), M.dark, 0.58, 3.96, 0.48); /* radio */
@@ -350,8 +359,8 @@
       box(0.8, 0.72, 0.12, M.dark, 0, 4.98, 0.56); /* welding mask */
       box(0.42, 0.13, 0.03, glow(0x7fd4ff), 0, 5.02, 0.64);
       /* crouch: everything above the legs comes down */
-      mesh.children.slice(4).forEach(function (o) { o.position.y -= 0.75; });
-      legL.scale.y = 0.62; legR.scale.y = 0.62; legL.position.y = 0.9; legR.position.y = 0.9;
+      mesh.children.slice(2).forEach(function (o) { o.position.y -= 0.75; });
+      legL.scale.y = 0.69; legR.scale.y = 0.69; legL.position.y = 1.38; legR.position.y = 1.38;
       pose(armL, -0.95, 0.38); pose(armR, -0.95, -0.38);
       tube(0.1, 0.62, M.tool, 0, -1.72, 0, armR);
       tube(0.3, 3.4, M.reflect, 0, 1.55, 1.55).rotation.z = Math.PI / 2;
@@ -389,11 +398,21 @@
         wheel.rotation.z = turn * 0.95;
         pose(armL, -1.2 + turn * 0.24, 0.2); pose(armR, -1.2 - turn * 0.24, -0.2);
       };
+    } else if (kind === "radio") {
+      box(0.32, 0.62, 0.2, M.dark, 0, -1.72, 0.14, armR);
+      tube(0.045, 0.55, M.dark, 0.08, -2.22, 0.14, armR);
+      var talk = part(new T.SphereGeometry(0.06, 8, 6), glow(0x59ff9c), -0.08, -1.62, 0.27, armR);
+      pose(armR, -2.15, -0.34);
+      work = function (t) {
+        pose(armR, -2.15 + Math.sin(t * 1.3) * 0.05, -0.34);
+        pose(armL, -0.75 + Math.sin(t * 1.7) * 0.28, -0.28);
+        talk.visible = Math.sin(t * 2.6) > -0.2;
+      };
     } else if (kind === "carry") {
       box(1.5, 0.95, 0.9, mat(0xb98a52, 0.85), 0, 2.85, 1.12);
       pose(armL, -1.0, 0.1); pose(armR, -1.0, -0.1);
       work = function (t) {
-        var step = Math.sin(t * 0.55), heading = Math.cos(t * 0.55) >= 0 ? 1 : -1, yaw = ANGLES.a[0];
+        var step = Math.sin(t * 0.55), heading = Math.cos(t * 0.55) >= 0 ? 1 : -1, yaw = m0.spot;
         m0.mesh.position.x += Math.cos(yaw) * step * 2.6; m0.mesh.position.z -= Math.sin(yaw) * step * 2.6;
         m0.mesh.rotation.y = yaw + heading * 1.45;
         legL.rotation.x = Math.sin(t * 4) * 0.28; legR.rotation.x = -Math.sin(t * 4) * 0.28;
@@ -431,7 +450,7 @@
     var shot = WORKER_CAMS[camAngle] || WORKER_CAMS.a;
     P.state.mode = "orbit";
     P.state.target.set(m.base.x, m.base.y + 3.4, m.base.z);
-    P.state.yaw = ANGLES.a[0] + shot.turn;
+    P.state.yaw = (m.spot === undefined ? ANGLES.a[0] : m.spot) + shot.turn;
     P.state.pitch = shot.pitch;
     P.state.radius = shot.radius;
     P.updateCamera();
@@ -442,7 +461,7 @@
     /* NPCs keep their volume but turn toward the active camera like game characters. */
     m.mesh.rotation.set(0, Math.atan2(P.camera.position.x - m.base.x, P.camera.position.z - m.base.z), 0);
     /* a worker with a job faces the work, turned part way so it can be seen from the camera */
-    if (m.work) m.mesh.rotation.y = ANGLES.a[0] + [0.95, -0.85, 0.7][(m.slot || 0) % 3];
+    if (m.work) m.mesh.rotation.y = m.spot + [0.75, -0.7, 0.65][(m.slot || 0) % 3];
     var t = (now || performance.now()) * 0.001 + m.phase;
     var idle = Math.sin(t * 1.8) * 0.035;
     m.torso.scale.y = 1 + idle;
