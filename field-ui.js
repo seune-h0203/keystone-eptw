@@ -6,15 +6,15 @@
   if (F.seedRoster(db)) { try { F.save(db); } catch (e) {} }
   /* three separate screens over the same saved data */
   var ROLES = {
-    site: { name: "현장 업무", groups: [["작업 준비", ["workers", "process"]], ["작업 당일", ["tbm", "change"]], ["감시·기록", ["monitor", "record", "camera"]]] },
+    site: { name: "현장 업무", groups: [["작업 준비", ["workers"]], ["작업 당일", ["tbm", "change"]], ["감시·기록", ["monitor", "record", "camera"]]] },
     manager: { name: "현장 관리자", groups: [["처리할 일", ["alerts", "change", "judge"]], ["전달·기록", ["deliver", "docs", "trail"]], ["현장 보기", ["monitor"]]] },
-    client: { name: "원청", groups: [["", ["deliver", "client"]]] }
+    client: { name: "원청", groups: [["허용 조건", ["process", "client"]], ["검토·승인", ["deliver"]]] }
   };
   Object.keys(ROLES).forEach(function (r) { ROLES[r].steps = [].concat.apply([], ROLES[r].groups.map(function (g) { return g[1]; })); });
   var STEP_NAMES = {
     site: { change: "변경 요청 현황" },
     manager: { change: "변경 요청 승인", deliver: "원청 전달" },
-    client: { deliver: "허가서 검토·승인" }
+    client: { process: "계약 작업범위 등록", deliver: "허가서 검토·승인" }
   };
   var HEADINGS = {
     site: { change: ["변경 요청 현황", "TBM에서 범위를 벗어난 작업은 변경 요청이 관리자에게 자동으로 전달됩니다. 승인과 작업 재개는 관리자 화면에서 처리합니다."] },
@@ -54,6 +54,7 @@
     history.replaceState(null, "", "?role=" + role + location.hash);
     go(step || ROLES[role].steps[0]);
   }
+  function clientLink(text) { return '<a class="screen-link" href="./field.html?role=client#process" target="ks-client">' + text + "</a>"; }
   function managerLink(step, text) { return '<a class="screen-link" href="./field.html?role=manager#' + step + '" target="ks-manager">' + text + "</a>"; }
 
   var current = "workers", camZone = null, camWorker = null, editingPermit = null, stream = null, recordSource = "직접 입력", autoReading = false;
@@ -218,7 +219,7 @@
     var models = zoneModels();
     $("#zoneBoard").innerHTML = models.length ? models.map(function (z) {
       return '<button class="zone-card ' + z.state + '" data-act="pick-zone" data-zone="' + esc(z.zone) + '"><b>' + esc(z.title) + "</b><small>" + esc(z.sub) + "</small><small>현재 태그 인원: " + esc(z.workers.join(", ") || "없음") + "</small></button>";
-    }).join("") : empty("공정을 등록하면 구역이 여기와 CAD에 표시됩니다.");
+    }).join("") : empty("원청 화면에서 공정을 등록하면 구역이 여기와 CAD에 표시됩니다.");
     $("#virtualTags").innerHTML = db.workers.map(function (w) { return '<button type="button" data-act="vtag" data-card="' + esc(w.card) + '">' + esc(w.name) + " 사원증</button>"; }).join("") +
       '<button type="button" data-act="vtag" data-card="UNKNOWN-0000">미등록 카드</button>';
     var latest = F.latestReadings(db).sort(function (a, b) { return b.at - a.at; });
@@ -544,7 +545,7 @@
   function docHtml(d, shots, meta, fresh) {
     function cls(key) { return fresh && fresh[key] ? ' class="writing"' : ""; }
     var html = "<h2>작업기록서</h2><p class=\"doc-no\">" + esc(meta.no) + "</p><table><tbody>" + docRows(d).map(function (r) {
-      return "<tr" + cls("f:" + r[0] + "=" + r[1]) + "><th>" + r[0] + "</th><td>" + (r[1] ? esc(r[1]) : '<span style="color:#9AABB7">기록 대기</span>') + "</td></tr>";
+      return "<tr" + cls("f:" + r[0] + "=" + r[1]) + "><th>" + r[0] + "</th><td>" + (r[1] ? esc(r[1]) : '<span style="color:#667885">기록 대기</span>') + "</td></tr>";
     }).join("") + "</tbody></table><h4>작업 경과 " + d.lines.length + "건 · 이상 감지 " + d.alarms + "건</h4>" +
       (d.lines.length ? d.lines.map(function (l) {
         var c = fresh && fresh["l:" + l.key];
@@ -707,7 +708,7 @@
     sel.value = before; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
     if (!sel.value && list.length) sel.value = list[0].id;
     var p = sel.value ? proc(sel.value) : null;
-    $("#tbmScope").innerHTML = p ? scopeSummary(p) : empty(list.length ? "대조할 작업범위를 선택하세요." : "공정·작업범위 등록에서 먼저 등록하세요.");
+    $("#tbmScope").innerHTML = p ? scopeSummary(p) : (list.length ? empty("대조할 작업범위를 선택하세요.") : empty("원청이 작업범위를 먼저 등록해야 합니다.") + '<p class="sub">' + clientLink("원청 화면에서 등록하기") + "</p>");
     workerChecks($("#tbmWorkers"));
     dropTbmExample(p);
     var t = p && F.latestTbm(db, p.id);
@@ -1171,7 +1172,7 @@
       var old = Object.assign({}, saved);
       Object.assign(saved, d);
       var edits = F.scopeDiff(db, old, saved);
-      if (edits.length) trail(ref(saved), "작업범위·공정 수정", "현장 화면 입력", F.diffText(edits));
+      if (edits.length) trail(ref(saved), "작업범위·공정 수정", "원청 화면 입력", F.diffText(edits));
       var draft = permitsOf(saved.id).filter(function (k) { return k.kind === "work" && (k.status === "작성" || k.status === "반려"); })[0];
       if (draft) { var nk = buildPermit(saved, "work"); draft.fields = nk.fields; draft.reviewed = false; }
     } else {
@@ -1180,7 +1181,7 @@
       db.processes.push(d); saved = d;
       var k = buildPermit(d, "work"); db.permits.push(k);
       F.addHistory(db, k.no, "작업허가서 초안 작성", d.manager, d.name, Date.now());
-      trail(ref(d), "작업범위 등록", "현장 화면 입력", [d.zone, d.workType, d.includes && "허용: " + d.includes, d.excludes && "제외: " + d.excludes].filter(Boolean).join(" / "));
+      trail(ref(d), "작업범위 등록", "원청 화면 입력", [d.zone, d.workType, d.includes && "허용: " + d.includes, d.excludes && "제외: " + d.excludes].filter(Boolean).join(" / "));
     }
     resetForm(f); $$("#processWorkers input").forEach(function (i) { i.checked = false; });
     commit("공정을 저장했습니다. 작업허가서는 관리자 화면에서 검토 후 원청에 전달합니다.");
@@ -1202,7 +1203,7 @@
     if (c && c.kind !== "flag" && !d.value) errs.push("기준값을 입력하세요.");
     if (errs.length) return fail(f, errs);
     if (c.kind === "flag") d.value = "";
-    trail("원청 요건", d.id ? "원청 요건 수정" : "원청 요건 등록", "현장 화면 입력", d.client + " [" + d.category + "] " + c.name + (d.value ? " " + d.value : "") + " — " + d.note);
+    trail("원청 요건", d.id ? "원청 요건 수정" : "원청 요건 등록", "원청 화면 입력", d.client + " [" + d.category + "] " + c.name + (d.value ? " " + d.value : "") + " — " + d.note);
     if (d.id) Object.assign(F.byId(db.requirements, d.id), d); else { d.id = F.uid(db, "R"); db.requirements.push(d); }
     var client = d.client; resetForm(f); f.elements.client.value = client; reqValueMode();
     commit("원청 요건을 저장했습니다.");
@@ -1428,10 +1429,10 @@
       fillForm($("#processForm"), Object.assign({}, p, p.limits));
       workerChecks($("#processWorkers"), p.workerIds); renderHints();
     },
-    "close-process": function (id) { if (confirm("공정을 종료할까요? 감시 대상에서 제외됩니다.")) { proc(id).closed = true; trail(ref(proc(id)), "공정 종료", "현장 화면 입력", proc(id).name); commit("공정을 종료했습니다."); } },
+    "close-process": function (id) { if (confirm("공정을 종료할까요? 감시 대상에서 제외됩니다.")) { proc(id).closed = true; trail(ref(proc(id)), "공정 종료", "원청 화면 입력", proc(id).name); commit("공정을 종료했습니다."); } },
     "del-process": function (id) {
       if (!confirm("공정과 연결된 허가서·감지 기록·TBM·변경 요청을 삭제할까요? 변경 이력은 남습니다.")) return;
-      trail(ref(proc(id)), "공정 삭제", "현장 화면 입력", proc(id).name);
+      trail(ref(proc(id)), "공정 삭제", "원청 화면 입력", proc(id).name);
       db.tbms = db.tbms.filter(function (x) { return x.processId !== id; });
       db.changes = db.changes.filter(function (x) { return x.processId !== id; });
       db.reviews = db.reviews.filter(function (x) { return x.processId !== id; });
@@ -1441,7 +1442,7 @@
       commit("삭제했습니다.");
     },
     "edit-req": function (id) { var f = $("#reqForm"), r = F.byId(db.requirements, id); f.elements.criterion.value = r.criterion; reqValueMode(); fillForm(f, r); },
-    "del-req": function (id) { if (confirm("이 요건을 삭제할까요?")) { var gone = F.byId(db.requirements, id); trail("원청 요건", "원청 요건 삭제", "현장 화면 입력", gone.client + " — " + gone.note); db.requirements = db.requirements.filter(function (r) { return r.id !== id; }); commit("삭제했습니다."); } },
+    "del-req": function (id) { if (confirm("이 요건을 삭제할까요?")) { var gone = F.byId(db.requirements, id); trail("원청 요건", "원청 요건 삭제", "원청 화면 입력", gone.client + " — " + gone.note); db.requirements = db.requirements.filter(function (r) { return r.id !== id; }); commit("삭제했습니다."); } },
     "vtag": function (id, el) { doTag(el.dataset.card, "화면 태그(시연)"); },
     "pick-zone": function (id, el) { pickZone(el.dataset.zone); },
     "cam-zone": function (id, el) { camWorker = null; viewingDoc = null; camZone = el.dataset.zone; renderCamera(true); },

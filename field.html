@@ -2,12 +2,13 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <meta name="theme-color" content="#ffffff">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KEYSTONE — 현장 업무</title>
   <link rel="icon" type="image/png" href="./keystone-logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="./glass-tokens.css">
-  <link rel="stylesheet" href="./field.css?v=13">
+  <link rel="stylesheet" href="./field.css?v=14">
 </head>
 <body>
 <header class="top">
@@ -23,7 +24,7 @@
 <div class="layout">
   <nav class="steps" aria-label="업무 단계">
     <button data-step="workers" class="on"><i>1</i><span>작업자 등록</span><em data-count="workers"></em></button>
-    <button data-step="process"><i>2</i><span>공정·작업범위 등록</span><em data-count="processes"></em></button>
+    <button data-step="process"><i>2</i><span>계약 작업범위 등록</span><em data-count="processes"></em></button>
     <button data-step="client"><i>2-1</i><span>원청 요건</span><em data-count="requirements"></em></button>
     <button data-step="tbm"><i>TBM</i><span>TBM 자동 대조</span></button>
     <button data-step="alerts"><i>알림</i><span>관리감독자 알림</span><em data-count="unread" class="hot"></em></button>
@@ -74,8 +75,8 @@
 
     <!-- 2 -->
     <section data-view="process" hidden>
-      <h1>공정·작업범위 등록</h1>
-      <p class="lead">모든 필수 항목과 원청의 허가 요건을 채워야 저장됩니다. 저장하면 작업허가서 초안이 함께 만들어집니다.</p>
+      <h1>계약 작업범위 등록</h1>
+      <p class="lead">원청 관리감독자가 계약에서 정한 허용 조건을 등록합니다. 필수 항목과 허가 요건을 채워야 저장되며, 저장하면 작업허가서 초안이 함께 만들어집니다.</p>
       <form id="processForm" class="card" novalidate>
         <input type="hidden" name="id">
         <h3>기본 정보</h3>
@@ -345,6 +346,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="./field-core.js?v=10"></script>
 <script src="./field-cad.js?v=19"></script>
-<script src="./field-ui.js?v=19"></script>
+<script src="./field-ui.js?v=20"></script>
 </body>
 </html>
