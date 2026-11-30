@@ -7,7 +7,7 @@
   /* zone cameras: [yaw, pitch, minimum distance, distance per equipment size] */
   var ANGLES = { a: [-2.3, 0.5, 105, 2.4], b: [-0.75, 0.22, 66, 1.5], c: [1.0, 0.7, 250, 4.6], top: [-1.57, 1.45, 150, 3] };
   /* worker cameras differ in distance, height and side: close-up, side mount, wide CCTV, overhead */
-  var WORKER_CAMS = { a: { turn: 0, pitch: 0.14, radius: 19 }, b: { turn: -1.15, pitch: 0.6, radius: 40 }, c: { turn: -0.8, pitch: 0.66, radius: 125 }, top: { turn: 0, pitch: 1.45, radius: 46 } };
+  var WORKER_CAMS = { a: { turn: 0, pitch: 0.2, radius: 25 }, b: { turn: -1.15, pitch: 0.6, radius: 40 }, c: { turn: -0.8, pitch: 0.66, radius: 125 }, top: { turn: 0, pitch: 1.45, radius: 46 } };
   var COLORS = { idle: 0x38d9b0, work: 0x4fb3ff, alarm: 0xff4d55 };
   var viewMode = "visible", showNames = false, nameStyle = null;
 
@@ -212,7 +212,7 @@
       perZone[p.zone] = index + 1;
       keep[p.id] = true;
       var m = people[p.id];
-      var skin = (p.avatar || "") + "|" + p.name + "|" + p.onSite;
+      var skin = (p.avatar || "") + "|" + p.name + "|" + p.onSite + "|" + (p.task ? p.task.kind : "");
       if (!m || m.skin !== skin) {
         if (m) drop(p.id);
         m = people[p.id] = p.avatar ? makePicture(p) : makeFigure(p);
@@ -224,7 +224,12 @@
       m.base.set(c.x + Math.sin(yaw) * reach + Math.cos(yaw) * side, box.min.y + 0.1, c.z + Math.cos(yaw) * reach - Math.sin(yaw) * side);
       m.zone = p.zone;
       m.slot = index;
-      m.tag.textContent = p.name + (p.role ? " · " + p.role : "") + (p.preview ? " · 미리보기" : p.onSite ? " · 작업 중" : " · 태그 전");
+      /* people in one zone stand apart so each job can be seen */
+      var depth = [0, -3.4, 2.2][index % 3], apart = side * 0.2;
+      m.base.x += Math.sin(yaw) * depth + Math.cos(yaw) * apart;
+      m.base.z += Math.cos(yaw) * depth - Math.sin(yaw) * apart;
+      var job = p.task ? p.task.label : p.role;
+      m.tag.textContent = p.name + (job ? " · " + job : "") + (p.preview ? " · 미리보기" : p.onSite ? " · 작업 중" : " · 태그 전");
       m.tag.className = "fz-person" + (p.onSite ? " on" : "");
     });
     Object.keys(people).forEach(function (id) { if (!keep[id]) drop(id); });
@@ -303,8 +308,14 @@
     var band2 = part(new T.TorusGeometry(0.67, 0.055, 5, 18), M.reflect, 0, 3.68, 0); band2.rotation.x = Math.PI / 2;
     var shoulder = part(new T.SphereGeometry(0.22, 10, 8), M.vest, -0.7, 3.9, 0);
     var shoulderR = part(new T.SphereGeometry(0.22, 10, 8), M.vest, 0.7, 3.9, 0);
-    var armL = limb(0.2, 1.17, M.suit, -0.83, 3.13, 0), armR = limb(0.2, 1.17, M.suit, 0.83, 3.13, 0);
-    var handL = part(new T.SphereGeometry(0.22, 10, 8), M.skin, -0.83, 2.4, 0), handR = part(new T.SphereGeometry(0.22, 10, 8), M.skin, 0.83, 2.4, 0);
+    /* each arm turns at the shoulder and carries its hand and tool with it */
+    function arm(side) {
+      var joint = new T.Group(); joint.position.set(side * 0.83, 3.86, 0); mesh.add(joint);
+      part(new T.CapsuleGeometry(0.2, 1.17, 4, 8), M.suit, 0, -0.73, 0, joint);
+      part(new T.SphereGeometry(0.22, 10, 8), M.skin, 0, -1.46, 0, joint);
+      return joint;
+    }
+    var armL = arm(-1), armR = arm(1);
 
     /* face, tied-back hair, helmet shell and brim */
     var neck = part(new T.CylinderGeometry(0.2, 0.22, 0.34, 10), M.skin, 0, 4.44, 0);
@@ -328,21 +339,78 @@
       part(new T.CapsuleGeometry(0.12, 0.5, 3, 7), M.hair, 0.4, 4.75, -0.2).rotation.z = -0.1;
     }
 
-    /* role gear: tablet / gas detector / maintenance pouch */
-    if (role.indexOf("가스") >= 0) {
-      var detector = part(new T.BoxGeometry(0.34, 0.58, 0.18), M.accent, -0.55, 2.75, 0.52);
-      part(new T.SphereGeometry(0.055, 6, 5), M.dark, -0.55, 3.04, 0.58);
-      armL.rotation.z = -0.42; armR.rotation.z = 0.18;
-    } else if (role.indexOf("정비") >= 0) {
-      var pouch = part(new T.BoxGeometry(0.68, 0.48, 0.28), M.tool, 0.58, 2.22, 0.25);
-      part(new T.CylinderGeometry(0.08, 0.08, 0.72, 8), M.reflect, 0.77, 2.38, 0.4).rotation.z = 0.45;
-      armL.rotation.z = -0.18; armR.rotation.z = 0.28;
-    } else {
-      var tablet = part(new T.BoxGeometry(0.92, 0.68, 0.12), M.tool, 0, 2.72, 0.58);
-      part(new T.BoxGeometry(0.78, 0.54, 0.02), M.accent, 0, 2.72, 0.65);
-      armL.rotation.z = -0.38; armR.rotation.z = 0.38;
-    }
+    var kind = p.task ? p.task.kind : role.indexOf("가스") >= 0 ? "gas" : role.indexOf("정비") >= 0 ? "wrench" : "inspect";
     part(new T.BoxGeometry(0.16, 0.42, 0.1), M.dark, 0.58, 3.96, 0.48); /* radio */
+    function glow(color) { return new T.MeshBasicMaterial({ color: color, toneMapped: false }); }
+    function pose(joint, x, z) { joint.rotation.x = x; joint.rotation.z = z || 0; }
+    function box(w, h, d, material, x, y, z, parent) { return part(new T.BoxGeometry(w, h, d), material, x, y, z, parent); }
+    function tube(r, length, material, x, y, z, parent) { return part(new T.CylinderGeometry(r, r, length, 14), material, x, y, z, parent); }
+    var work;
+    if (kind === "weld") {
+      box(0.8, 0.72, 0.12, M.dark, 0, 4.98, 0.56); /* welding mask */
+      box(0.42, 0.13, 0.03, glow(0x7fd4ff), 0, 5.02, 0.64);
+      /* crouch: everything above the legs comes down */
+      mesh.children.slice(4).forEach(function (o) { o.position.y -= 0.75; });
+      legL.scale.y = 0.62; legR.scale.y = 0.62; legL.position.y = 0.9; legR.position.y = 0.9;
+      pose(armL, -0.95, 0.38); pose(armR, -0.95, -0.38);
+      tube(0.1, 0.62, M.tool, 0, -1.72, 0, armR);
+      tube(0.3, 3.4, M.reflect, 0, 1.55, 1.55).rotation.z = Math.PI / 2;
+      box(0.22, 1.3, 0.5, M.tool, -1.35, 0.65, 1.55); box(0.22, 1.3, 0.5, M.tool, 1.35, 0.65, 1.55);
+      var flare = part(new T.SphereGeometry(0.17, 10, 8), glow(0xfff2b0), 0.08, 1.9, 1.38);
+      var sparks = [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return part(new T.SphereGeometry(0.065, 6, 5), glow(0xffa62b), 0.08, 1.9, 1.38); });
+      work = function (t) {
+        pose(armL, -0.95, 0.38); pose(armR, -0.95 + Math.sin(t * 2.1) * 0.06, -0.38);
+        flare.scale.setScalar(0.85 + 0.25 * Math.abs(Math.sin(t * 6)));
+        sparks.forEach(function (s, i) {
+          var f = (t * 1.1 + i / sparks.length) % 1;
+          s.position.set(0.08 + Math.cos(i * 1.7) * f * 1.1, 1.9 + f * 0.9 - f * f * 1.9, 1.38 + Math.sin(i * 2.3) * f * 0.8);
+          s.scale.setScalar(1.1 - f);
+        });
+      };
+    } else if (kind === "gas") {
+      box(0.46, 0.72, 0.24, mat(0xf4d35e, 0.5), 0, -1.78, 0.05, armR);
+      tube(0.05, 0.9, M.tool, 0, -2.4, 0.05, armR);
+      var lamp = part(new T.SphereGeometry(0.09, 8, 6), glow(0x59ff9c), 0, -1.58, 0.22, armR);
+      tube(0.34, 2.3, mat(0xb9c4cc, 0.35, 0.6), 1.9, 1.15, 1.9);
+      work = function (t) {
+        pose(armL, -0.15, -0.12); pose(armR, -1.3 + Math.sin(t * 0.7) * 0.3, -0.12 + Math.sin(t * 0.9) * 0.42);
+        lamp.scale.setScalar(0.8 + 0.35 * (0.5 + 0.5 * Math.sin(t * 2.4)));
+      };
+    } else if (kind === "wrench") {
+      tube(0.17, 3.2, M.tool, 0, 1.6, 1.72);
+      tube(0.34, 3.2, M.reflect, 0, 0.95, 1.72).rotation.z = Math.PI / 2;
+      var wheel = new T.Group(); wheel.position.set(0, 3.2, 1.55); mesh.add(wheel);
+      var red = mat(0xd9453d, 0.45, 0.2);
+      part(new T.TorusGeometry(0.72, 0.09, 8, 28), red, 0, 0, 0, wheel);
+      box(1.4, 0.11, 0.1, red, 0, 0, 0, wheel); box(0.11, 1.4, 0.1, red, 0, 0, 0, wheel);
+      box(0.68, 0.48, 0.28, M.tool, 0.58, 2.22, 0.25); /* tool pouch */
+      work = function (t) {
+        var turn = Math.sin(t * 1.1);
+        wheel.rotation.z = turn * 0.95;
+        pose(armL, -1.2 + turn * 0.24, 0.2); pose(armR, -1.2 - turn * 0.24, -0.2);
+      };
+    } else if (kind === "carry") {
+      box(1.5, 0.95, 0.9, mat(0xb98a52, 0.85), 0, 2.85, 1.12);
+      pose(armL, -1.0, 0.1); pose(armR, -1.0, -0.1);
+      work = function (t) {
+        var step = Math.sin(t * 0.55), heading = Math.cos(t * 0.55) >= 0 ? 1 : -1, yaw = ANGLES.a[0];
+        m0.mesh.position.x += Math.cos(yaw) * step * 2.6; m0.mesh.position.z -= Math.sin(yaw) * step * 2.6;
+        m0.mesh.rotation.y = yaw + heading * 1.45;
+        legL.rotation.x = Math.sin(t * 4) * 0.28; legR.rotation.x = -Math.sin(t * 4) * 0.28;
+      };
+    } else {
+      /* tablet: checking records, or keeping watch beside an extinguisher */
+      box(0.92, 0.68, 0.12, M.tool, 0, 2.95, 1.02); box(0.78, 0.54, 0.02, glow(0x9fe6ff), 0, 2.95, 1.09);
+      pose(armL, -0.78, 0.3); pose(armR, -0.78, -0.3);
+      if (kind === "watch") {
+        var extinguisher = mat(0xd9453d, 0.4, 0.25);
+        tube(0.34, 1.35, extinguisher, 1.75, 0.72, 0.35); tube(0.1, 0.3, M.dark, 1.75, 1.53, 0.35);
+      }
+      work = function (t) {
+        if (kind === "watch") m0.mesh.rotation.y += Math.sin(t * 0.5) * 0.7;
+        pose(armL, -0.78, 0.3); pose(armR, -0.78 + Math.max(0, Math.sin(t * 1.4)) * 0.16, -0.3);
+      };
+    }
 
     var ringMat = new T.MeshBasicMaterial({ color: p.onSite ? look.accent : 0x7d8b95, transparent: true, opacity: 0.72, depthWrite: false });
     var ring = part(new T.RingGeometry(0.95, 1.12, 32), ringMat, 0, 0.035, 0); ring.rotation.x = -Math.PI / 2; ring.castShadow = false;
@@ -350,7 +418,8 @@
     P.scene.add(mesh);
     var tag = win.document.createElement("div");
     layer.appendChild(tag);
-    return { mesh: mesh, tag: tag, base: new T.Vector3(), v: new T.Vector3(), phase: (n % 10) * 0.43, armL: armL, armR: armR, legL: legL, legR: legR, torso: torso, role: role };
+    var m0 = { mesh: mesh, tag: tag, base: new T.Vector3(), v: new T.Vector3(), phase: (n % 10) * 0.43, armL: armL, armR: armR, legL: legL, legR: legR, torso: torso, role: role, work: work };
+    return m0;
   }
 
   function focusWorker(id, angle) {
@@ -372,14 +441,19 @@
     m.mesh.position.copy(m.base);
     /* NPCs keep their volume but turn toward the active camera like game characters. */
     m.mesh.rotation.set(0, Math.atan2(P.camera.position.x - m.base.x, P.camera.position.z - m.base.z), 0);
+    /* a worker with a job faces the work, turned part way so it can be seen from the camera */
+    if (m.work) m.mesh.rotation.y = ANGLES.a[0] + [0.95, -0.85, 0.7][(m.slot || 0) % 3];
     var t = (now || performance.now()) * 0.001 + m.phase;
     var idle = Math.sin(t * 1.8) * 0.035;
     m.torso.scale.y = 1 + idle;
-    m.armL.rotation.x = Math.sin(t * 1.15) * 0.035;
-    m.armR.rotation.x = -Math.sin(t * 1.15) * 0.035;
+    if (!m.work) {
+      m.armL.rotation.x = Math.sin(t * 1.15) * 0.035;
+      m.armR.rotation.x = -Math.sin(t * 1.15) * 0.035;
+    }
     m.mesh.position.y += Math.max(0, Math.sin(t * 1.8)) * 0.025;
     /* keep the crew identifiable in CCTV-wide shots without turning them into giants */
     m.mesh.scale.setScalar(Math.min(1.75, Math.max(1.08, P.state.radius / 85)));
+    if (m.work) m.work(t);
     m.mesh.renderOrder = 5;
     m.mesh.visible = viewMode === "visible" || viewMode === "aerial";
   }

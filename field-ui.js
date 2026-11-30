@@ -407,14 +407,28 @@
   var IMAGE = /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/;
   function safeImage(v) { return typeof v === "string" && IMAGE.test(v) ? v : ""; }
 
+  var JOBS = [["weld", /용접|화기|절단/], ["gas", /가스|측정/], ["watch", /화재 ?감시|감시|안전|관리/], ["carry", /운반|자재|하역|반입/], ["wrench", /밸브|배관|정비|체결|보수/], ["inspect", /점검|검사|확인|기록/]];
+  var EXAMPLE_JOBS = [["weld", "배관 용접"], ["gas", "가스 측정"], ["wrench", "밸브 정비"], ["watch", "화재 감시"], ["carry", "자재 운반"]];
+  function taskOf(w) {
+    var log = db.logs.filter(function (l) { return l.workerIds.indexOf(w.id) >= 0; }).sort(function (a, b) { return b.at - a.at; })[0];
+    var sources = [log && log.content, w.trade];
+    for (var i = 0; i < sources.length; i++) {
+      var text = String(sources[i] || "").replace(/\s*\(예시\)/g, "").trim();
+      var hit = text && JOBS.filter(function (j) { return j[1].test(text); })[0];
+      if (hit) return { kind: hit[0], label: text.length > 14 ? text.slice(0, 13) + "…" : text };
+    }
+    var pick = EXAMPLE_JOBS[Math.max(0, db.workers.indexOf(w)) % EXAMPLE_JOBS.length];
+    return { kind: pick[0], label: pick[1] + "(예시)" };
+  }
+
   function people(onlyOnSite) {
     var crew = db.workers.map(function (w) {
       var at = F.workerZone(db, w.id);
-      return at && (!onlyOnSite || at.onSite) ? { id: w.id, name: w.name, zone: at.zone, onSite: at.onSite, avatar: safeImage(w.avatar), role: w.trade || "" } : null;
+      return at && (!onlyOnSite || at.onSite) ? { id: w.id, name: w.name, zone: at.zone, onSite: at.onSite, avatar: safeImage(w.avatar), role: w.trade || "", task: taskOf(w) } : null;
     }).filter(Boolean);
     /* before anyone is assigned to work, the camera previews the registered team and says so */
     if (!crew.length && !onlyOnSite) crew = db.workers.slice(0, 3).map(function (w) {
-      return { id: w.id, name: w.name, zone: "V-203", onSite: false, preview: true, avatar: safeImage(w.avatar), role: w.trade || "" };
+      return { id: w.id, name: w.name, zone: "V-203", onSite: false, preview: true, avatar: safeImage(w.avatar), role: w.trade || "", task: taskOf(w) };
     });
     return crew;
   }
