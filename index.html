@@ -22,8 +22,7 @@
   <link rel="stylesheet" href="./story.css?v=4">
   <script src="./story.js?v=1" defer></script>
   <script src="./site.js?v=f3" defer></script>
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-  <script type="module" src="./hero-twin.js"></script>
+
 </head>
 <body>
   <!-- splash intro -->
@@ -109,7 +108,7 @@
         <source src="./videos/bg-hero.mp4" type="video/mp4">
       </video>
 
-      <canvas class="hero-twin" id="heroTwin" aria-label="회전하고 확대할 수 있는 가상 플랜트 3D 모델"></canvas>
+
       <div class="hero-shade"></div>
       <div class="wrap hero-inner">
         <div class="hero-content">
@@ -131,16 +130,6 @@
           <a href="#workflow">판단 근거와 재허가 흐름 보기</a>
         </aside>
       </div>
-      <div class="hero-spatial-ui" aria-label="3D 표시 방식">
-        <div class="hero-asset-hud"><span>설비 선택 · 모델 클릭</span><b id="hero-asset-label">정유 설비 디지털 트윈</b><small id="hero-asset-state">설비를 클릭해 상태 확인</small></div>
-        <div class="hero-view-controls">
-          <button type="button" class="selected" data-hero-mode="solid" aria-pressed="true">공간</button>
-          <button type="button" data-hero-mode="wire" aria-pressed="false">도면</button>
-          <button type="button" data-hero-mode="sensors" aria-pressed="false">센서</button>
-        </div>
-      </div>
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="wrap hero-caption"><span>가상 정유 플랜트 데모</span><span>드래그 회전 / 스크롤 확대</span></div>
     </section>
 
     <div class="overview-bar">
