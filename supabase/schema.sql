@@ -93,7 +93,11 @@ $$;
 revoke all on function public.ks_append(text, jsonb), public.ks_list(text, integer) from public;
 grant execute on function public.ks_append(text, jsonb), public.ks_list(text, integer) to anon;
 
--- Create the team space. Replace the code with your own long random text (16 characters or more)
--- before running. Do not put the real code in the repository.
--- insert into public.work_spaces (name, code_hash)
--- values ('keystone-demo', encode(extensions.digest('REPLACE-WITH-YOUR-LONG-TEAM-CODE', 'sha256'), 'hex'));
+-- Create the team space: select only the statement below (without the leading "--") and run it once.
+-- It makes a random team code, stores only its hash, and shows the code one time. Copy it somewhere safe;
+-- do not put it in the repository or a chat.
+--
+-- with fresh as (select encode(extensions.gen_random_bytes(16), 'hex') as code),
+--      saved as (insert into public.work_spaces (name, code_hash)
+--                select 'keystone-demo', encode(extensions.digest(code, 'sha256'), 'hex') from fresh)
+-- select code as team_code from fresh;

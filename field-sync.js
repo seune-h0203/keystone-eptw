@@ -54,6 +54,7 @@
         try { data = text ? JSON.parse(text) : null; } catch (e) { /* not json */ }
         if (!res.ok) {
           var wrong = data && (data.code === "28000" || /invalid team code/.test(data.message || ""));
+          if (data && data.code === "PGRST202") throw new Error("서버의 DB 설정이 아직 없습니다. supabase/schema.sql 을 먼저 실행하세요.");
           throw new Error(wrong ? "팀 접속 코드가 맞지 않습니다." : "서버 오류 " + res.status + (data && data.message ? " · " + data.message : ""));
         }
         return data;
