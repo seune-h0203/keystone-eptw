@@ -183,12 +183,12 @@ main.cam-layout .cam-saved{order:6}
 .doc-bar button{min-height:30px;padding:4px 10px;background:#fff;color:#17232D;border-color:#B8C6D2;font-size:12px}
 .doc-bar button.primary{background:#1D6B5A;border-color:#1D6B5A;color:#fff}
 .doc-body{flex:1;min-height:0;overflow-y:auto;padding:16px 18px}
-.doc-body h2{margin:0 0 2px;text-align:center;font-size:18px;letter-spacing:.3em}
+.doc-body h2{margin:0 0 2px;text-align:center;font-size:18px;letter-spacing:.3em;color:#17232D}
 .doc-body .doc-no{margin:0 0 12px;text-align:center;font-size:11px;color:#5C6E7C}
 .doc-body table{width:100%;font-size:12px;border-top:2px solid #17232D}
 .doc-body th,.doc-body td{padding:6px 7px;border-bottom:1px solid #D5DEE5;color:#17232D;font-size:12px}
 .doc-body th{width:86px;background:#EDF2F6;color:#42545F;white-space:nowrap}
-.doc-body h4{margin:14px 0 6px;font-size:12.5px;border-bottom:1px solid #17232D;padding-bottom:3px}
+.doc-body h4{margin:14px 0 6px;color:#17232D;font-size:12.5px;border-bottom:1px solid #17232D;padding-bottom:3px}
 .doc-line{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:5px 4px;border-bottom:1px dotted #CBD6DF}
 .doc-line time{color:#5C6E7C;font-variant-numeric:tabular-nums}
 .doc-line small{display:block;color:#71838F;font-size:11px}
