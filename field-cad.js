@@ -143,15 +143,17 @@
       P.updateCamera();
     }
     rotateT = now;
+    showRooms();
     var vp = layer.parentNode, w = vp.clientWidth, h = vp.clientHeight;
     P.camera.updateMatrixWorld();
     Object.keys(people).forEach(function (id) {
       var m = people[id];
       placeFigure(m, now);
-      m.v.set(m.base.x, m.base.y + 6.6, m.base.z).project(P.camera);
+      var spot = homeOf(m);
+      m.v.set(spot.x, spot.y + 6.6, spot.z).project(P.camera);
       var seen = m.mesh.visible && !!camZone && m.zone === camZone && m.v.z < 1;
       m.tag.style.display = seen ? "block" : "none";
-      if (seen) m.tag.style.transform = "translate(" + ((m.v.x * 0.5 + 0.5) * w) + "px," + (((-m.v.y * 0.5 + 0.5) * h) - (m.slot || 0) * 27) + "px) translate(-50%,-100%)";
+      if (seen) m.tag.style.transform = "translate(" + ((m.v.x * 0.5 + 0.5) * w) + "px," + (((-m.v.y * 0.5 + 0.5) * h) - (solo ? 0 : m.slot || 0) * 27) + "px) translate(-50%,-100%)";
     });
     var placed = [];
     Object.keys(marks).sort().forEach(function (k) {
@@ -181,6 +183,7 @@
 
   function focus(zone, angle) {
     camWorker = null;
+    solo = null;
     camZone = zone;
     camAngle = angle || camAngle;
     if (!P) return;
@@ -195,6 +198,91 @@
     P.state.pitch = a[1];
     P.state.radius = Math.max(a[2], Math.max(size.x, size.y, size.z) * a[3]);
     P.updateCamera();
+  }
+
+  /* ── separate work spaces for the camera ────────────────── */
+  /* The camera shows one worker at a time. Indoor spaces are stage sets built away from the plant model;
+     outdoor work is shown on the plant model itself. */
+  var solo = null, rooms = {};
+  var ROOM_AT = { basement: [0, -3000, 0], indoor: [0, -3800, 0] };
+  var ROOM_CAMS = { a: { turn: 0, pitch: 0.2, radius: 24 }, b: { turn: -0.7, pitch: 0.4, radius: 28 }, c: { turn: 0.45, pitch: 0.5, radius: 37 }, top: { turn: 0, pitch: 1.1, radius: 30 } };
+
+  function inRoom(m) { return !!solo && m.id === solo && !!ROOM_AT[m.space]; }
+  function homeOf(m) {
+    if (!inRoom(m)) return m.base;
+    var at = ROOM_AT[m.space];
+    return new P.THREE.Vector3(at[0], at[1] + 0.1, at[2]);
+  }
+  function showRooms() {
+    var current = solo && people[solo] && ROOM_AT[people[solo].space] ? people[solo].space : "";
+    if (current && !rooms[current]) rooms[current] = buildRoom(current);
+    Object.keys(rooms).forEach(function (k) { rooms[k].visible = k === current; });
+  }
+
+  function buildRoom(kind) {
+    var T = P.THREE, room = new T.Group(), low = kind === "basement";
+    function mat(color, rough, metal) { return new T.MeshStandardMaterial({ color: color, roughness: rough === undefined ? 0.8 : rough, metalness: metal || 0 }); }
+    function glow(color) { return new T.MeshBasicMaterial({ color: color, toneMapped: false }); }
+    function add(geometry, material, x, y, z) { var o = new T.Mesh(geometry, material); o.position.set(x, y, z); o.receiveShadow = true; room.add(o); return o; }
+    function box(w, h, d, material, x, y, z) { return add(new T.BoxGeometry(w, h, d), material, x, y, z); }
+    function pipe(r, length, material, x, y, z, axis) {
+      var o = add(new T.CylinderGeometry(r, r, length, 20), material, x, y, z);
+      if (axis === "x") o.rotation.z = Math.PI / 2; else if (axis === "z") o.rotation.x = Math.PI / 2;
+      return o;
+    }
+    /* walls face inward only, so a camera moved outside still sees into the room */
+    function wall(w, h, material, x, y, z, turn) { var o = add(new T.PlaneGeometry(w, h), material, x, y, z); o.rotation.y = turn || 0; return o; }
+    var floor = add(new T.PlaneGeometry(52, 60), mat(low ? 0x3b3f40 : 0x9aa6ad, low ? 0.95 : 0.55), 0, 0, 14); floor.rotation.x = -Math.PI / 2;
+    var shell = mat(low ? 0x4d4a43 : 0xd7dee3, 0.95);
+    wall(52, 30, shell, 0, 15, -12);
+    wall(60, 30, shell, -23, 15, 14, Math.PI / 2);
+    wall(60, 30, shell, 23, 15, 14, -Math.PI / 2);
+
+    if (low) {
+      var rust = mat(0x8a4b2a, 0.65, 0.35), steel = mat(0x7d878c, 0.4, 0.65), teal = mat(0x2f6d6a, 0.5, 0.4), dark = mat(0x23272a, 0.6, 0.4), yellow = mat(0xd9a520, 0.5, 0.2);
+      [[3.1, 0.55, rust], [8.6, 0.4, steel], [10.1, 0.4, teal], [14.5, 0.75, steel]].forEach(function (row) {
+        pipe(row[1], 46, row[2], 0, row[0], -11, "x");
+        [-16, -6, 6, 16].forEach(function (x) { pipe(row[1] * 1.35, 0.32, dark, x, row[0], -11, "x"); });
+      });
+      [-19, -12.5, 12.5, 19].forEach(function (x, i) { pipe(0.42, 18, i % 2 ? rust : steel, x, 9, -10.2); });
+      [-9.5, 10].forEach(function (x) {
+        box(5.4, 0.5, 3, dark, x, 0.25, -7);
+        pipe(1.25, 2.6, teal, x - 0.9, 1.9, -7, "x"); pipe(0.9, 1.8, yellow, x + 1.5, 1.9, -7, "x");
+        pipe(0.42, 4.2, steel, x - 1.2, 4.6, -7);
+        add(new T.TorusGeometry(0.85, 0.11, 8, 24), mat(0xc23b30, 0.45, 0.25), x - 1.2, 5.2, -6.45);
+      });
+      [-15, 0, 15].forEach(function (x) { box(1.1, 1.2, 24, dark, x, 18, 1); });
+      [-13, 13].forEach(function (x) { box(1.8, 0.7, 0.4, glow(0xffc978), x, 12.2, -11.5); });
+      [[-14, 11, -6], [12, 11, -4]].forEach(function (at) { var lamp = new T.PointLight(0xffb45e, 260, 60, 2); lamp.position.set(at[0], at[1], at[2]); room.add(lamp); });
+      [-5.6, 5.6].forEach(function (x) { box(0.28, 0.04, 16, yellow, x, 0.03, 2); });
+    } else {
+      var cabinet = mat(0x8d9aa4, 0.5, 0.35), trim = mat(0x5d6a74, 0.5, 0.4), tray = mat(0xaab4bb, 0.45, 0.6);
+      for (var i = 0; i < 9; i++) {
+        var x = -17.6 + i * 4.4;
+        box(4.1, 10.5, 2.2, cabinet, x, 5.25, -10.7);
+        box(0.12, 9.6, 0.08, trim, x, 5.25, -9.55);
+        box(2.3, 1.3, 0.1, trim, x - 0.2, 8.4, -9.55);
+        [0, 1, 2].forEach(function (k) { add(new T.SphereGeometry(0.17, 10, 8), glow([0x4ee08a, 0x4ee08a, i % 4 === 1 ? 0xffb02e : 0x4ee08a][k]), x - 1 + k * 0.55, 8.4, -9.4); });
+        box(0.18, 1.1, 0.16, mat(0x1d2429, 0.4, 0.5), x + 0.6, 5.2, -9.5);
+      }
+      [13.2, 15.4].forEach(function (y) { box(46, 0.22, 1.5, tray, 0, y, -11); for (var j = -22; j <= 22; j += 2.4) box(0.14, 0.7, 1.5, tray, j, y + 0.35, -11); });
+      for (var gx = -20; gx <= 20; gx += 5) box(0.06, 0.02, 34, trim, gx, 0.02, 4);
+      for (var gz = -10; gz <= 20; gz += 5) box(46, 0.02, 0.06, trim, 0, 0.02, gz);
+      [-13, 0, 13].forEach(function (lx) { box(8, 0.5, 0.3, glow(0xf4fbff), lx, 18.4, -11.7); });
+      [[-10, 14, 2], [10, 14, 2]].forEach(function (at) { var lamp = new T.PointLight(0xe8f4ff, 240, 70, 2); lamp.position.set(at[0], at[1], at[2]); room.add(lamp); });
+    }
+    var sheet = win.document.createElement("canvas"); sheet.width = 512; sheet.height = 128;
+    var ctx = sheet.getContext("2d");
+    ctx.fillStyle = low ? "#f2c230" : "#17415c"; ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = low ? "#1b1b18" : "#ffffff"; ctx.font = "800 56px Pretendard, 'Malgun Gothic', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(low ? "B1 지하 펌프실" : "1F 실내 설비실", 256, 68);
+    var print = new T.CanvasTexture(sheet); print.colorSpace = T.SRGBColorSpace;
+    add(new T.PlaneGeometry(9, 2.25), new T.MeshBasicMaterial({ map: print, toneMapped: false }), 0, low ? 11.9 : 11.7, low ? -10.35 : -9.4);
+
+    var at = ROOM_AT[kind];
+    room.position.set(at[0], at[1], at[2]);
+    P.scene.add(room);
+    return room;
   }
 
   /* ── workers on the model ───────────────────────────────── */
@@ -225,6 +313,8 @@
       m.spot = yaw;
       m.zone = p.zone;
       m.slot = index;
+      m.id = p.id;
+      m.space = p.space || "outdoor";
       var job = p.task ? p.task.label : p.role;
       m.tag.textContent = p.name + (job ? " · " + job : "") + (p.preview ? " · 미리보기" : p.onSite ? " · 작업 중" : " · 태그 전");
       m.tag.className = "fz-person" + (p.onSite ? " on" : "");
@@ -412,7 +502,7 @@
       box(1.5, 0.95, 0.9, mat(0xb98a52, 0.85), 0, 2.85, 1.12);
       pose(armL, -1.0, 0.1); pose(armR, -1.0, -0.1);
       work = function (t) {
-        var step = Math.sin(t * 0.55), heading = Math.cos(t * 0.55) >= 0 ? 1 : -1, yaw = m0.spot;
+        var step = Math.sin(t * 0.55), heading = Math.cos(t * 0.55) >= 0 ? 1 : -1, yaw = m0.heading;
         m0.mesh.position.x += Math.cos(yaw) * step * 2.6; m0.mesh.position.z -= Math.sin(yaw) * step * 2.6;
         m0.mesh.rotation.y = yaw + heading * 1.45;
         legL.rotation.x = Math.sin(t * 4) * 0.28; legR.rotation.x = -Math.sin(t * 4) * 0.28;
@@ -443,25 +533,29 @@
 
   function focusWorker(id, angle) {
     camWorker = id;
+    solo = id;
     camAngle = angle || camAngle;
     var m = people[id];
     if (!P || !m) return;
     camZone = m.zone;
-    var shot = WORKER_CAMS[camAngle] || WORKER_CAMS.a;
+    var indoors = inRoom(m), cams = indoors ? ROOM_CAMS : WORKER_CAMS, shot = cams[camAngle] || cams.a, here = homeOf(m);
+    showRooms();
     P.state.mode = "orbit";
-    P.state.target.set(m.base.x, m.base.y + 3.4, m.base.z);
-    P.state.yaw = (m.spot === undefined ? ANGLES.a[0] : m.spot) + shot.turn;
+    P.state.target.set(here.x, here.y + 3.4, here.z);
+    P.state.yaw = (indoors ? 0 : m.spot === undefined ? ANGLES.a[0] : m.spot) + shot.turn;
     P.state.pitch = shot.pitch;
     P.state.radius = shot.radius;
     P.updateCamera();
   }
 
   function placeFigure(m, now) {
-    m.mesh.position.copy(m.base);
+    var here = homeOf(m), facing = inRoom(m) ? 0 : m.spot;
+    m.mesh.position.copy(here);
     /* NPCs keep their volume but turn toward the active camera like game characters. */
     m.mesh.rotation.set(0, Math.atan2(P.camera.position.x - m.base.x, P.camera.position.z - m.base.z), 0);
     /* a worker with a job faces the work, turned part way so it can be seen from the camera */
-    if (m.work) m.mesh.rotation.y = m.spot + [0.75, -0.7, 0.65][(m.slot || 0) % 3];
+    if (m.work) m.mesh.rotation.y = facing + [0.75, -0.7, 0.65][(m.slot || 0) % 3];
+    m.heading = facing;
     var t = (now || performance.now()) * 0.001 + m.phase;
     var idle = Math.sin(t * 1.8) * 0.035;
     m.torso.scale.y = 1 + idle;
@@ -474,7 +568,7 @@
     m.mesh.scale.setScalar(Math.min(1.75, Math.max(1.08, P.state.radius / 85)));
     if (m.work) m.work(t);
     m.mesh.renderOrder = 5;
-    m.mesh.visible = viewMode === "visible" || viewMode === "aerial";
+    m.mesh.visible = (viewMode === "visible" || viewMode === "aerial") && (!solo || m.id === solo);
   }
 
   /* still image of the current camera view */
@@ -494,6 +588,7 @@
   function overview() {
     camZone = null;
     camWorker = null;
+    solo = null;
     rotating = false;
     if (!P) return;
     P.state.mode = "orbit";

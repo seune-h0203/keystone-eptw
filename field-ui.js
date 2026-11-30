@@ -411,11 +411,15 @@
   var EXAMPLE_JOBS = [["wrench", "밸브·압력계 점검"], ["gas", "가스 측정"], ["radio", "무전 연락"], ["weld", "배관 용접"], ["carry", "자재 운반"]];
   /* made-for-the-demo footage of a kind of job. It is not a recording of the registered worker or the site. */
   var CLIPS = { wrench: "valve-check", inspect: "valve-check", gas: "gas-measure", radio: "radio-call" };
-  var camMode = "video", wallKey = "";
+  var camMode = "video", wallKey = "", focused = "";
+  /* the space each kind of job is staged in; the permit zone stays whatever the process says */
+  var SPACES = { basement: "지하 펌프실", indoor: "실내 설비실", outdoor: "옥외 배관 구역" };
+  var SPACE_OF = { wrench: "basement", inspect: "basement", gas: "indoor", carry: "indoor", radio: "outdoor", watch: "outdoor", weld: "outdoor" };
+  function staged(person) { person.space = SPACE_OF[person.task.kind] || "outdoor"; return person; }
+  function placeOf(person) { return SPACES[person.space]; }
   function clipOf(person) { return person && person.task ? CLIPS[person.task.kind] || "" : ""; }
   function clipSrc(name, ext) { return "./assets/videos/" + name + "." + ext; }
-  function spotOf(crew, person) { return person.zone + " · 지점 " + "ABCDEF".charAt(crew.filter(function (x) { return x.zone === person.zone; }).indexOf(person) % 6); }
-  function statusOf(person) { return person.preview ? "위치 미리보기" : person.onSite ? "작업 중 (태그 기준)" : "시작 태그 전"; }
+  function statusOf(person) { return person.preview ? "공정 미배정 · 미리보기" : (person.onSite ? "작업 중 (태그 기준)" : "시작 태그 전") + " · 허가 구역 " + person.zone; }
   function videoTag(name) { return '<video muted loop playsinline autoplay preload="metadata" poster="' + clipSrc(name, "jpg") + '" src="' + clipSrc(name, "mp4") + '"></video>'; }
   function play(video) { var wait = video && video.play(); if (wait && wait.catch) wait.catch(function () {}); }
 
@@ -440,7 +444,7 @@
       var x = crew.filter(function (c) { return c.id === tile.dataset.id; })[0]; if (!x) return;
       tile.classList.toggle("on", x.id === me.id);
       tile.setAttribute("aria-pressed", x.id === me.id ? "true" : "false");
-      $("b", tile).textContent = x.name + " · " + spotOf(crew, x);
+      $("b", tile).textContent = x.name + " · " + placeOf(x);
       $("small", tile).textContent = x.task.label;
       play($("video", tile));
     });
@@ -450,7 +454,7 @@
       main.innerHTML = clip ? videoTag(clip) : '<div class="cw-none"><b>이 작업의 영상은 없습니다</b><span>위의 "3D 위치"에서 작업자의 위치와 동작을 확인하세요.</span></div>';
     }
     play($("video", main));
-    $("#cwName").textContent = me.name + " · " + spotOf(crew, me);
+    $("#cwName").textContent = me.name + " · " + placeOf(me);
     $("#cwTask").textContent = me.task.label;
     $("#cwState").textContent = statusOf(me);
     $("#cwState").className = me.onSite ? "live" : "";
@@ -475,11 +479,11 @@
     var crew = db.workers.map(function (w) {
       var at = F.workerZone(db, w.id);
       return at && (!onlyOnSite || at.onSite) ? { id: w.id, name: w.name, zone: at.zone, onSite: at.onSite, avatar: safeImage(w.avatar), role: w.trade || "", task: taskOf(w) } : null;
-    }).filter(Boolean);
+    }).filter(Boolean).map(staged);
     /* before anyone is assigned to work, the camera previews the registered team and says so */
     if (!crew.length && !onlyOnSite) crew = db.workers.slice(0, 3).map(function (w) {
       return { id: w.id, name: w.name, zone: "V-203", onSite: false, preview: true, avatar: safeImage(w.avatar), role: w.trade || "", task: taskOf(w) };
-    });
+    }).map(staged);
     return crew;
   }
 
@@ -487,21 +491,19 @@
   function renderCamera(refocus) {
     var models = zoneModels(), crew = people(false);
     if (camWorker && !crew.some(function (p) { return p.id === camWorker; })) camWorker = null;
-    if (!camWorker && !camZone && crew.length) camWorker = (crew.filter(function (p) { return p.onSite; })[0] || crew[0]).id;
+    if (!camWorker && crew.length) camWorker = (crew.filter(function (p) { return p.onSite; })[0] || crew[0]).id;
     var me = crew.filter(function (p) { return p.id === camWorker; })[0];
     if (me) camZone = me.zone;
     else if (!models.some(function (z) { return z.zone === camZone; })) camZone = models[0] ? models[0].zone : null;
     $("#camWorkers").innerHTML = crew.length ? '<span class="row-label">작업자 캠</span>' + crew.map(function (p) {
-      return '<button type="button" class="' + (p.id === camWorker ? "on" : "") + '" data-act="cam-worker" data-id="' + esc(p.id) + '">' + esc(p.name) + " · " + (p.preview ? "공정 미배정" : esc(p.zone)) + (p.onSite ? " · 작업 중" : "") + "</button>";
+      return '<button type="button" class="' + (p.id === camWorker ? "on" : "") + '" data-act="cam-worker" data-id="' + esc(p.id) + '">' + esc(p.name) + " · " + placeOf(p) + (p.onSite ? " · 작업 중" : "") + "</button>";
     }).join("") : "";
-    $("#camZones").innerHTML = models.length ? '<span class="row-label">구역 캠</span>' + models.map(function (z) {
-      return '<button type="button" class="' + (!camWorker && z.zone === camZone ? "on " : "") + (z.state === "alarm" ? "alarm" : "") + '" data-act="cam-zone" data-zone="' + esc(z.zone) + '">' + esc(z.zone) + " · " + z.workers.length + "명</button>";
-    }).join("") : empty("공정에 작업자를 투입해 등록하면 카메라가 생깁니다.");
+    $("#camZones").innerHTML = crew.length ? "" : empty("작업자를 등록하면 카메라가 생깁니다.");
     var open = F.openSessions(db).filter(function (t) { return t.zone === camZone; });
     var m = models.filter(function (z) { return z.zone === camZone; })[0];
     $("#camHud").hidden = current !== "camera" || !camZone;
-    $("#camHud b").textContent = "CAM · " + (me ? me.name + " · " + me.zone : camZone || "");
-    $("#camHud span").textContent = me ? (me.preview ? "공정 미배정 · 위치 미리보기" : me.onSite ? "작업 중 (태그 기준)" : "시작 태그 전") : "태그 인원: " + ((m && m.workers.join(", ")) || "없음");
+    $("#camHud b").textContent = "CAM · " + (me ? me.name + " · " + placeOf(me) : camZone || "");
+    $("#camHud span").textContent = me ? statusOf(me) : "태그 인원: " + ((m && m.workers.join(", ")) || "없음");
     $("#camTags").innerHTML = me && !me.preview ?'<button type="button" class="' + (me.onSite ? "" : "primary") + '" data-act="cam-tag" data-id="' + esc(me.id) + '">' + esc(me.name) + (me.onSite ? " 작업 종료 태그" : " 작업 시작 태그") + " (화면·시연)</button>" : "";
     var allowed = db.workers.slice().sort(function (a, b) {
       var on = function (w) { return open.some(function (t) { return t.workerId === w.id; }) ? 0 : 1; };
@@ -516,7 +518,10 @@
     if (me && lastLogWorker !== me.id) { $("#logForm [name=workerId]").value = me.id; lastLogWorker = me.id; }
     C.setPeople(crew);
     renderWall(crew, me);
-    if (refocus) { if (me) C.focusWorker(me.id); else if (camZone) C.focus(camZone); }
+    /* also move the camera when a new job puts the selected worker in another space */
+    var seat = me ? me.id + ":" + me.space : "";
+    if (refocus || seat !== focused) { if (me) C.focusWorker(me.id); else if (camZone) C.focus(camZone); }
+    focused = seat;
     renderSaved();
     renderDoc();
   }
@@ -1484,7 +1489,7 @@
   });
 
   function pickZone(zone) {
-    if (current === "camera") { camWorker = null; camZone = zone; return renderCamera(true); }
+    if (current === "camera") return; /* each camera follows one worker */
     $("#readerZone").value = zone; $("#readingForm [name=zone]").value = zone; C.focus(zone, "a");
     toast(zone + " 구역을 선택했습니다.");
   }

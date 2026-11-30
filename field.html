@@ -317,8 +317,8 @@
 
     <!-- 8 -->
     <section data-view="camera" hidden>
-      <h1>작업자·구역 카메라와 작업 기록서</h1>
-      <p class="lead">작업자를 고르면 CAD 카메라가 그 위치로 이동하고, 옆의 작업 기록서가 등록 정보·사원증 태그·작업 내역·측정값·감지 기록으로 자동 작성됩니다. 작업 영상은 작업 종류에 맞춰 보여주는 시연 영상이고, 3D 위치는 가상 애니메이션입니다. 실제 CCTV 영상이나 영상 분석은 아닙니다.</p>
+      <h1>작업자 카메라와 작업 기록서</h1>
+      <p class="lead">카메라마다 작업자 한 명만 보여줍니다. 작업 공간(지하·실내·옥외)은 작업 종류에 맞춘 시연용 연출이며 허가 구역은 따로 표시합니다. 작업자를 고르면 화면이 바뀌고, 옆의 작업 기록서가 등록 정보·사원증 태그·작업 내역·측정값·감지 기록으로 자동 작성됩니다. 작업 영상은 작업 종류에 맞춰 보여주는 시연 영상이고, 3D 위치는 가상 애니메이션입니다. 실제 CCTV 영상이나 영상 분석은 아닙니다.</p>
       <div class="chips cam-row" id="camWorkers" aria-label="작업자별 카메라"></div>
       <div class="chips cam-row" id="camZones" aria-label="구역별 카메라"></div>
       <div class="chips cam-row" id="camMode" aria-label="보기 방식"><button type="button" data-cammode="video" class="on">작업 영상</button><button type="button" data-cammode="3d">3D 위치</button></div>
@@ -344,7 +344,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="./field-core.js?v=10"></script>
-<script src="./field-cad.js?v=18"></script>
-<script src="./field-ui.js?v=18"></script>
+<script src="./field-cad.js?v=19"></script>
+<script src="./field-ui.js?v=19"></script>
 </body>
 </html>
