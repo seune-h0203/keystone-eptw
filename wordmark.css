@@ -1,11 +1,11 @@
-/* KEYSTONE wordmark (1501 x 333). Light letters for dark surfaces, the -dark file for light ones. */
-img.wordmark{display:block;width:auto!important;height:32px!important;max-width:100%;border-radius:0!important;background:none!important;box-shadow:none!important;opacity:1}
-.header img.wordmark{height:34px!important}
-.footer img.wordmark{height:28px!important}
-.rail-brand img.wordmark{height:20px!important}
+/* KEYSTONE wordmark (370.55 x 54.22). Light letters for dark surfaces, the -dark file for light ones. */
+img.wordmark{display:block;width:auto!important;height:21px!important;max-width:100%;border-radius:0!important;background:none!important;box-shadow:none!important;opacity:1}
+.header img.wordmark{height:22px!important}
+.footer img.wordmark{height:18px!important}
+.rail-brand img.wordmark{height:15px!important}
 .ab-brand-left img.wordmark{width:100%!important;height:auto!important;margin-bottom:18px}
 .hero h1 img.wordmark{width:min(560px,100%)!important;height:auto!important}
 .brand h1.wm-title{margin:0;line-height:0}
-.brand h1.wm-title img.wordmark{height:26px!important}
-.top .brand img.wordmark{height:30px!important}
-@media (max-width:760px){.header img.wordmark{height:28px!important}.top .brand img.wordmark{height:22px!important}}
+.brand h1.wm-title img.wordmark{height:19px!important}
+.top .brand img.wordmark{height:20px!important}
+@media (max-width:760px){.header img.wordmark{height:19px!important}.top .brand img.wordmark{height:15px!important}}
