@@ -336,8 +336,9 @@
     return j.pending.length + j.pendingGaps.length > 0;
   }
   /* records the choice a named person made about everything that is waiting */
-  function addReview(db, processId, choice, by, reason, now) {
+  function addReview(db, processId, choice, by, reason, now, only) {
     var j = judge(db, processId);
+    if (j && only) { j.pending = j.pending.filter(only); j.pendingGaps = []; }
     if (!j || !by || !reason || (choice !== "repermit" && choice !== "keep") || !(j.pending.length + j.pendingGaps.length)) return null;
     var review = {
       id: uid(db, "V"), processId: processId, choice: choice, by: by, reason: reason, at: now,
