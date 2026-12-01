@@ -691,7 +691,7 @@
   var tbmSampleFor = null;
   /* switching to another process drops the example made for the previous one */
   function dropTbmExample(p) {
-    if (!tbmSampleFor || (p && p.id === tbmSampleFor)) return;
+    if (!tbmSampleFor || (p ? p.id === tbmSampleFor : tbmSampleFor === "preview")) return;
     $$("#tbmForm .eg").forEach(function (el) { el.value = ""; });
     unmark($("#tbmForm"));
     $$("#tbmWorkers input").forEach(function (i) { i.checked = false; });
@@ -712,7 +712,7 @@
     var f = $("#tbmForm"), box = $("#tbmPreview"), d = read0(f), p = d.processId && proc(d.processId);
     d.workerIds = checked($("#tbmWorkers"));
     var ready = p && d.workerIds.length && ["date", "start", "end", "zone", "workType", "items"].every(function (k) { return d[k]; }) && d.end > d.start;
-    if (!ready) { box.className = "result"; box.textContent = "오늘 작업을 입력하면 작업범위와 자동으로 대조합니다."; return; }
+    if (!ready) { box.className = "result"; box.textContent = activeProcesses().length ? "오늘 작업을 입력하면 작업범위와 자동으로 대조합니다." : "원청이 작업범위를 저장하면 아래 입력 내용을 자동으로 대조합니다."; return; }
     var cmp = F.compareScope(db, p, d), n = cmp.deviations.length;
     box.className = "result" + (n ? " bad" : "");
     box.textContent = n
@@ -730,7 +730,7 @@
   function renderTbm() {
     var list = activeProcesses(), sel = $("#tbmForm [name=processId]");
     var before = sel.value;
-    sel.innerHTML = options(list.map(function (p) { return [p.id, p.name + " · " + ref(p)]; }), "작업범위(공정) 선택");
+    sel.innerHTML = options(list.map(function (p) { return [p.id, p.name + " · " + ref(p)]; }), list.length ? "작업범위(공정) 선택" : "원청이 공정을 저장하면 선택됩니다");
     sel.value = before; if (sel.selectedIndex < 0) sel.selectedIndex = 0;
     if (!sel.value && list.length) sel.value = list[0].id;
     var p = sel.value ? proc(sel.value) : null;
@@ -1220,13 +1220,16 @@
       example(e.note, next[4] + " (가상 예시)");
     },
     tbm: function () {
-      var f = $("#tbmForm"), id = f.elements.processId.value, sample = id && F.sampleTbm(db, proc(id));
+      var f = $("#tbmForm"), id = f.elements.processId.value, scope = id && proc(id);
+      /* before any scope is registered the inputs still show the example, based on the one the client screen offers */
+      if (!scope && !activeProcesses().length) { var draft = F.sampleDraft(db, Date.now()); scope = Object.assign({ workerIds: draft.workerIds }, draft.fields); }
+      var sample = scope && F.sampleTbm(db, scope);
       if (!sample) return;
       var rest = Object.assign({}, sample.fields); delete rest.by;
       if (!exampleForm(f, rest)) return;
       example(f.elements.by, sample.fields.by);
       if (!checked($("#tbmWorkers")).length) $$("#tbmWorkers input").forEach(function (i) { i.checked = sample.workerIds.indexOf(i.value) >= 0; });
-      tbmSampleFor = id;
+      tbmSampleFor = id || "preview";
     },
     monitor: function () {
       var p = activeProcesses()[0], zone = p ? p.zone : "V-203", open = F.openSessions(db);
