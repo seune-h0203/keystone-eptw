@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="./keystone-logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
   <link rel="stylesheet" href="./glass-tokens.css">
-  <link rel="stylesheet" href="./field.css?v=15">
+  <link rel="stylesheet" href="./field.css?v=16">
   <link rel="stylesheet" href="./wordmark.css?v=2">
 </head>
 <body>
@@ -109,6 +109,9 @@
         <div class="grid">
           <label class="wide">위험요인 *<textarea name="hazards" rows="2" data-required></textarea></label>
           <label class="wide">안전조치 *<textarea name="measures" rows="3" data-required placeholder="원청 필수 조치는 요건에 적힌 표현 그대로 포함해야 합니다"></textarea></label>
+          <label class="wide">보호구 *<input name="ppe" data-required autocomplete="off" placeholder="쉼표로 구분 · 예: 안전모, 방염복, 보안면"></label>
+          <label>격리·차단 (LOTO) *<select name="isolation" data-required><option value="">선택</option><option>격리 필요</option><option>격리 해당 없음</option></select></label>
+          <label class="wide">격리 방법·위치<input name="isolationNote" autocomplete="off" placeholder="격리가 필요하면 필수 · 예: 유입 밸브 잠금, 맹판 설치"></label>
         </div>
         <h3>감시 기준값 <small>하나 이상 입력 *</small></h3>
         <div class="grid six">
@@ -279,6 +282,8 @@
           <label>측정 구역 *<select name="zone" data-required></select></label>
           <label>측정 항목 *<select name="metric" data-required></select></label>
           <label>측정값 *<input type="number" step="any" name="value" data-required></label>
+          <label>측정자 *<input name="by" data-required autocomplete="off"></label>
+          <label>측정기 번호 *<input name="device" data-required autocomplete="off"></label>
           <p class="errors" aria-live="polite"></p>
           <div class="actions"><button class="primary">측정값 등록</button></div>
           <div id="readingList"></div>
@@ -379,10 +384,10 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=12"></script>
+<script src="./field-core.js?v=13"></script>
 <script src="./field-config.js?v=2"></script>
 <script src="./field-sync.js?v=2"></script>
 <script src="./field-cad.js?v=19"></script>
-<script src="./field-ui.js?v=26"></script>
+<script src="./field-ui.js?v=27"></script>
 </body>
 </html>

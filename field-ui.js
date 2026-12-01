@@ -161,7 +161,7 @@
   function permitsOf(pid) { return db.permits.filter(function (x) { return x.processId === pid; }); }
   function stopped(p) { return F.stopped(db, p); }
   function processState(p) {
-    if (p.closed) return ["", "종료"];
+    if (p.closed) return ["", p.closeStatus ? "종료 · " + p.closeStatus : "종료"];
     if (p.changeHold) return ["warn", "변경 승인됨 · 작업 재개 대기"];
     if (scopeDeviation(p.id).length) return ["bad", "범위 이탈 · 착수 보류 권고"];
     if (stopped(p)) {
@@ -187,13 +187,26 @@
     })) : empty("등록된 작업자가 없습니다. 위 양식에 입력해 저장하세요.");
   }
 
+  var closingId = null;
+  function closeForm() {
+    var p = closingId && proc(closingId);
+    if (!p || p.closed) return "";
+    return '<div class="close-box"><h3>' + esc(p.name) + ' · 공정 종료</h3><p class="sub">종료하면 감시 대상에서 제외됩니다.</p><div class="grid">' +
+      '<label>작업 완료 여부 *<select data-close="status"><option value="">선택</option><option>작업 완료</option><option>일부 완료</option><option>작업 중지</option></select></label>' +
+      '<label>종료 확인자 이름 *<input data-close="by"></label><label class="wide">종료 사유·남은 조치 *<input data-close="reason"></label></div>' +
+      '<div class="actions"><button type="button" class="primary" data-act="close-confirm" data-id="' + p.id + '">종료 확정</button><button type="button" data-act="close-cancel">취소</button></div></div>';
+  }
   function renderProcesses() {
+    var typed = {};
+    $$("#processList [data-close]").forEach(function (el) { if (!el.classList.contains("eg")) typed[el.dataset.close] = el.value; });
     $("#processList").innerHTML = db.processes.length ? table(["공정", "구역", "작업 시간", "투입", "상태", ""], db.processes.map(function (p) {
       var s = processState(p);
       return "<tr><td><b>" + esc(p.name) + "</b><br>" + esc(p.workType) + " · " + esc(p.client) + "</td><td>" + esc(p.zone) + "</td><td>" + when(F.ms(p.start)) + "<br>~ " + when(F.ms(p.end)) + "</td><td>" + esc(names(p.workerIds)) +
-        '</td><td><span class="pill ' + s[0] + '">' + s[1] + '</span></td><td><div class="row"><button data-act="edit-process" data-id="' + p.id + '">수정</button>' +
+        '</td><td><span class="pill ' + s[0] + '">' + s[1] + '</span>' + (p.closedBy ? "<br><small>" + esc(p.closeReason + " · " + p.closedBy + " · " + when(p.closedAt)) + "</small>" : "") + '</td><td><div class="row"><button data-act="edit-process" data-id="' + p.id + '">수정</button>' +
         (p.closed ? "" : '<button data-act="close-process" data-id="' + p.id + '">종료</button>') + '<button class="danger" data-act="del-process" data-id="' + p.id + '">삭제</button></div></td></tr>';
     })) : empty("등록된 공정이 없습니다.");
+    $("#processList").insertAdjacentHTML("beforeend", closeForm());
+    $$("#processList [data-close]").forEach(function (el) { if (typed[el.dataset.close]) el.value = typed[el.dataset.close]; });
   }
 
   function processDraft() {
@@ -245,8 +258,8 @@
     $("#virtualTags").innerHTML = db.workers.map(function (w) { return '<button type="button" data-act="vtag" data-card="' + esc(w.card) + '">' + esc(w.name) + " 사원증</button>"; }).join("") +
       '<button type="button" data-act="vtag" data-card="UNKNOWN-0000">미등록 카드</button>';
     var latest = F.latestReadings(db).sort(function (a, b) { return b.at - a.at; });
-    $("#readingList").innerHTML = latest.length ? '<p class="sub">구역별 최근 측정값</p>' + table(["구역", "항목", "값", "시각"], latest.map(function (r) {
-      return "<tr><td>" + esc(r.zone) + "</td><td>" + F.METRICS[r.metric].name + "</td><td><b>" + r.value + F.METRICS[r.metric].unit + "</b></td><td>" + when(r.at) + "</td></tr>";
+    $("#readingList").innerHTML = latest.length ? '<p class="sub">구역별 최근 측정값</p>' + table(["구역", "항목", "값", "측정자·측정기", "시각"], latest.map(function (r) {
+      return "<tr><td>" + esc(r.zone) + "</td><td>" + F.METRICS[r.metric].name + "</td><td><b>" + r.value + F.METRICS[r.metric].unit + "</b></td><td>" + esc((r.by || "미입력") + " · " + (r.device || "미입력")) + "</td><td>" + when(r.at) + "</td></tr>";
     })) : "";
     var evs = db.events.slice().reverse();
     $("#eventList").innerHTML = evs.length ? table(["감지 시각", "구역", "내용", "근거 기준", "상태"], evs.map(function (e) {
@@ -374,8 +387,8 @@
     ["title", "허가서 제목", "공정 등록"], ["client", "원청사", "공정 등록"], ["zone", "작업 구역", "공정 등록"], ["workType", "작업 종류", "공정 등록"],
     ["start", "작업 시작", "공정 등록", "datetime-local"], ["end", "작업 종료", "공정 등록", "datetime-local"], ["manager", "작업 책임자", "공정 등록"],
     ["workers", "투입 작업자 (자격·연락처)", "작업자 등록", "area"], ["content", "작업 내용", "공정 등록", "area"], ["hazards", "위험요인", "공정 등록", "area"],
-    ["measures", "안전조치", "공정 등록", "area"], ["limits", "감시 기준", "공정 기준값과 원청 요건", "area"],
-    ["reason", "재허가 사유", "감지 기록", "area"], ["basis", "관련 원청 요건", "원청 요건", "area"], ["records", "현장 작업 기록", "카메라·문서·작업 내역", "area"],
+    ["measures", "안전조치", "공정 등록", "area"], ["ppe", "보호구", "공정 등록", "area"], ["isolation", "격리·차단 (LOTO)", "공정 등록", "area"], ["limits", "감시 기준", "공정 기준값과 원청 요건", "area"],
+    ["reason", "재허가 사유", "감지 기록", "area"], ["basis", "관련 원청 요건", "원청 요건", "area"], ["records", "현장 작업 기록", "카메라·문서·작업 내역·가스 측정", "area"],
     ["actions", "재개 전 조치 사항 (담당자 작성)", "담당자 직접 입력", "area"]
   ];
 
@@ -395,11 +408,14 @@
     j.matched.filter(function (m) { return evs.indexOf(m.event) >= 0; }).forEach(function (m) { m.requirements.forEach(function (r) { var t = r.client + " [재작업] " + F.CRITERIA[r.criterion].name + " " + r.value + " — " + r.note; if (basis.indexOf(t) < 0) basis.push(t); }); });
     gaps.forEach(function (g) { var r = F.byId(db.requirements, g.reqId); basis.push(r.client + " [" + r.category + "] " + r.note + " — " + g.text); });
     var records = db.logs.filter(function (l) { return l.zone === p.zone; }).map(function (l) { return when(l.at) + " " + names(l.workerIds) + " · " + l.content + " (" + l.source + ")"; }).join("\n");
+    records = [records].concat(db.readings.filter(function (m) { return m.zone === p.zone; }).slice(-5).map(function (m) {
+      return when(m.at) + " 측정 " + F.METRICS[m.metric].name + " " + m.value + F.METRICS[m.metric].unit + " (측정자 " + (m.by || "미입력") + " · 측정기 " + (m.device || "미입력") + ")";
+    })).filter(Boolean).join("\n");
     var fields = {
       title: p.name + (kind === "rework" ? " 재작업 허가서" : " 작업허가서"), client: p.client, zone: p.zone, workType: p.workType,
       start: kind === "rework" ? "" : p.start, end: kind === "rework" ? "" : p.end, manager: p.manager,
       workers: p.workerIds.map(function (i) { var w = worker(i); return w ? [w.name, w.company || "소속 미입력", w.trade || "직종 미입력", w.quals || "자격 미입력", w.phone || "연락처 미입력"].join(" / ") : ""; }).filter(Boolean).join("\n"),
-      content: p.content, hazards: p.hazards, measures: p.measures, limits: limits,
+      content: p.content, hazards: p.hazards, measures: p.measures, ppe: p.ppe || "", isolation: [p.isolation, p.isolationNote].filter(Boolean).join(" · "), limits: limits,
       reason: kind === "rework" ? evs.map(function (e) { return when(e.at) + " " + e.text; }).concat(gaps.map(function (g) { return g.text; })).join("\n") : "",
       basis: kind === "rework" ? basis.join("\n") : "", records: kind === "rework" ? records : "", actions: ""
     };
@@ -719,7 +735,7 @@
     return '<div class="scope-box"><b>허용 작업범위 · ' + esc(ref(p)) + "</b>" + dl([
       ["계약", [p.contractNo, p.contractor].filter(Boolean).join(" · ")], ["구역 · 종류", p.zone + " · " + p.workType],
       ["시간", when(F.ms(p.start)) + " ~ " + when(F.ms(p.end))], ["투입", names(p.workerIds) + (p.maxPeople ? " (최대 " + p.maxPeople + "명)" : "")],
-      ["허용 작업 항목", p.includes], ["계약 제외 작업", p.excludes], ["계약 근거", p.clause], ["관리감독자", p.supervisor || p.manager]
+      ["허용 작업 항목", p.includes], ["계약 제외 작업", p.excludes], ["보호구", p.ppe], ["격리·차단", [p.isolation, p.isolationNote].filter(Boolean).join(" · ")], ["계약 근거", p.clause], ["관리감독자", p.supervisor || p.manager]
     ]) + "</div>";
   }
 
@@ -1246,6 +1262,7 @@
       exampleForm(f, { name: "예시 작업자 " + n, company: "예시 협력업체", trade: "용접", phone: "010-0000-0000", quals: "화기작업교육, 특별안전교육", card: "KS-" + card });
     },
     process: function () {
+      exampleEach('#processList [data-close="status"]', "작업 완료"); exampleEach('#processList [data-close="by"]', "예시 원청담당자"); exampleEach('#processList [data-close="reason"]', "예시: 계획한 작업 완료, 현장 정리 확인");
       var f = $("#processForm"), draft = F.sampleDraft(db, Date.now());
       if (f.elements.id.value || !exampleForm(f, draft.fields)) return;
       if (!checked($("#processWorkers")).length) $$("#processWorkers input").forEach(function (i) { i.checked = draft.workerIds.indexOf(i.value) >= 0; });
@@ -1284,6 +1301,7 @@
       var f = $("#readingForm");
       if (!f.elements.value.value) {
         example(f.elements.zone, zone); example(f.elements.metric, "h2s"); example(f.elements.value, "17");
+        example(f.elements.by, "예시 가스측정 담당자"); example(f.elements.device, "GD-0001 (가상)");
       }
     },
     record: function () {
@@ -1383,6 +1401,7 @@
     $("#processWorkers").classList.toggle("invalid", !d.workerIds.length);
     if (!d.workerIds.length) errs.push("투입 작업자를 한 명 이상 선택하세요.");
     if (d.start && d.end && F.ms(d.end) <= F.ms(d.start)) errs.push("작업 종료는 시작보다 뒤여야 합니다.");
+    if (d.isolation === "격리 필요" && !d.isolationNote) errs.push("격리가 필요하면 격리 방법·위치를 입력하세요.");
     if (!Object.keys(d.limits).some(function (k) { return d.limits[k] !== ""; })) errs.push("감시 기준값을 하나 이상 입력하세요.");
     if (d.workType) F.permitGaps(db, d).forEach(function (g) { errs.push("원청 허가 요건 미충족: " + g.text); });
     if (errs.length) return fail(f, errs);
@@ -1458,7 +1477,8 @@
     var f = e.target, r = read(f), d = r.data;
     if (r.missing.length) return fail(f, ["필수 항목을 입력하세요: " + r.missing.join(", ")]);
     ok(f);
-    db.readings.push({ id: F.uid(db, "M"), zone: d.zone, metric: d.metric, value: Number(d.value), at: Date.now() });
+    db.readings.push({ id: F.uid(db, "M"), zone: d.zone, metric: d.metric, value: Number(d.value), by: d.by, device: d.device, at: Date.now() });
+    trail(ref(activeProcesses().filter(function (p) { return p.zone === d.zone; })[0]), "측정값 입력", d.by, d.zone + " " + F.METRICS[d.metric].name + " " + d.value + F.METRICS[d.metric].unit + " · 측정기 " + d.device);
     f.elements.value.value = "";
     commit("측정값을 등록했습니다." + (db.processes.some(function (p) { return p.zone === d.zone && !p.closed; }) ? "" : " 이 구역에는 등록 공정이 없어 비교할 기준이 없습니다."));
   });
@@ -1653,7 +1673,20 @@
       fillForm($("#processForm"), Object.assign({}, p, p.limits));
       workerChecks($("#processWorkers"), p.workerIds); renderHints();
     },
-    "close-process": function (id) { if (confirm("공정을 종료할까요? 감시 대상에서 제외됩니다.")) { proc(id).closed = true; trail(ref(proc(id)), "공정 종료", "원청 화면 입력", proc(id).name); commit("공정을 종료했습니다."); } },
+    "close-process": function (id) { closingId = id; refresh(); var box = $("#processList .close-box"); if (box) box.scrollIntoView({ behavior: "smooth", block: "center" }); },
+    "close-cancel": function () { closingId = null; refresh(); },
+    "close-confirm": function (id) {
+      var p = proc(id); if (!p || p.closed) return;
+      var v = {}, empty1 = null;
+      $$("#processList [data-close]").forEach(function (el) { v[el.dataset.close] = el.value.trim(); el.classList.toggle("invalid", !el.value.trim()); if (!el.value.trim() && !empty1) empty1 = el; });
+      if (empty1) { empty1.focus(); return toast("작업 완료 여부, 확인자, 종료 사유를 입력하세요."); }
+      var draft = openRework(id);
+      if (unconfirmed(draft)) discardDraft(draft, "자동", "공정 종료");
+      p.closed = true; p.closeStatus = v.status; p.closeReason = v.reason; p.closedBy = v.by; p.closedAt = Date.now();
+      closingId = null;
+      trail(ref(p), "공정 종료: " + v.status, v.by, p.name + " / " + v.reason);
+      commit("공정을 종료했습니다.");
+    },
     "del-process": function (id) {
       if (!confirm("공정과 연결된 허가서·감지 기록·TBM·변경 요청을 삭제할까요? 변경 이력은 남습니다.")) return;
       trail(ref(proc(id)), "공정 삭제", "원청 화면 입력", proc(id).name);

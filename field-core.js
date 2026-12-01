@@ -162,7 +162,7 @@
     ["name", "공정명"], ["client", "원청사"], ["contractNo", "계약명·번호"], ["contractor", "협력업체"], ["supervisor", "관리감독자"],
     ["workType", "작업 종류"], ["zone", "작업 구역"], ["start", "작업 시작"], ["end", "작업 종료"], ["workerIds", "투입 작업자"], ["maxPeople", "최대 인원"],
     ["includes", "허용 작업 항목"], ["excludes", "계약 제외 작업"], ["clause", "계약 근거 문구"], ["manager", "작업 책임자"], ["content", "작업 내용"],
-    ["hazards", "위험요인"], ["measures", "안전조치"], ["limits", "감시 기준값"]
+    ["hazards", "위험요인"], ["measures", "안전조치"], ["ppe", "보호구"], ["isolation", "격리·차단"], ["isolationNote", "격리 방법·위치"], ["limits", "감시 기준값"]
   ];
   function showField(db, key, v) {
     if (key === "workerIds") return workerNames(db, v);
@@ -424,7 +424,7 @@
       lines.push({ key: l.id, at: l.at, text: l.zone + " " + l.content, source: l.source });
     });
     db.readings.filter(function (r) { return zonesSeen[r.zone] && today(r.at); }).forEach(function (r) {
-      lines.push({ key: r.id, at: r.at, text: r.zone + " 측정 " + METRICS[r.metric].name + " " + r.value + METRICS[r.metric].unit, source: "측정값 입력" });
+      lines.push({ key: r.id, at: r.at, text: r.zone + " 측정 " + METRICS[r.metric].name + " " + r.value + METRICS[r.metric].unit + (r.by ? " · 측정자 " + r.by + " · 측정기 " + (r.device || "미입력") : ""), source: "측정값 입력" });
     });
     var alarms = db.events.filter(function (e) { return today(e.at) && (e.workerId === workerId || (!e.workerId && zonesSeen[e.zone])); });
     alarms.forEach(function (e) { lines.push({ key: e.id, at: e.at, text: e.text, source: "자동 감지", alarm: true }); });
@@ -508,6 +508,7 @@
         includes: "배관 용접, 비파괴검사", excludes: "밸브 교체, 배관 절단",
         clause: "작업범위는 " + zone + " 하부 배관 플랜지 용접과 용접부 검사로 한정한다. (가상 문구)",
         hazards: "잔류 가연성 가스, H2S, 화재", measures: "가스 측정 후 착수, 화재감시인 배치, 불티 비산 방지포",
+        ppe: "안전모, 안전화, 방염복, 보안면, 가스감지기", isolation: "격리 필요", isolationNote: zone + " 유입 배관 밸브 잠금·표지 부착 (가상)",
         h2s: "10", lel: "10", co: "25", o2min: "18", o2max: "23.5", temp: "60"
       },
       workerIds: crew.map(function (w) { return w.id; })
