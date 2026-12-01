@@ -387,7 +387,7 @@
     ["title", "허가서 제목", "공정 등록"], ["client", "원청사", "공정 등록"], ["zone", "작업 구역", "공정 등록"], ["workType", "작업 종류", "공정 등록"],
     ["start", "작업 시작", "공정 등록", "datetime-local"], ["end", "작업 종료", "공정 등록", "datetime-local"], ["manager", "작업 책임자", "공정 등록"],
     ["workers", "투입 작업자 (자격·연락처)", "작업자 등록", "area"], ["content", "작업 내용", "공정 등록", "area"], ["hazards", "위험요인", "공정 등록", "area"],
-    ["measures", "안전조치", "공정 등록", "area"], ["ppe", "보호구", "공정 등록", "area"], ["isolation", "격리·차단 (LOTO)", "공정 등록", "area"], ["limits", "감시 기준", "공정 기준값과 원청 요건", "area"],
+    ["measures", "안전조치", "공정 등록", "area"], ["ppe", "보호구", "공정 등록", "area"], ["isolation", "격리·차단 (LOTO)", "공정 등록", "area"], ["workOrder", "작업지시 번호", "공정 등록"], ["equipment", "설비·장치 번호", "공정 등록"], ["tools", "사용 공구·장비", "공정 등록", "area"], ["affected", "영향받는 구역·작업", "공정 등록", "area"], ["watcher", "감시인·입회자", "공정 등록"], ["emergency", "비상연락처", "공정 등록"], ["limits", "감시 기준", "공정 기준값과 원청 요건", "area"],
     ["reason", "재허가 사유", "감지 기록", "area"], ["basis", "관련 원청 요건", "원청 요건", "area"], ["records", "현장 작업 기록", "카메라·문서·작업 내역·가스 측정", "area"],
     ["actions", "재개 전 조치 사항 (담당자 작성)", "담당자 직접 입력", "area"]
   ];
@@ -415,7 +415,7 @@
       title: p.name + (kind === "rework" ? " 재작업 허가서" : " 작업허가서"), client: p.client, zone: p.zone, workType: p.workType,
       start: kind === "rework" ? "" : p.start, end: kind === "rework" ? "" : p.end, manager: p.manager,
       workers: p.workerIds.map(function (i) { var w = worker(i); return w ? [w.name, w.company || "소속 미입력", w.trade || "직종 미입력", w.quals || "자격 미입력", w.phone || "연락처 미입력"].join(" / ") : ""; }).filter(Boolean).join("\n"),
-      content: p.content, hazards: p.hazards, measures: p.measures, ppe: p.ppe || "", isolation: [p.isolation, p.isolationNote].filter(Boolean).join(" · "), limits: limits,
+      content: p.content, hazards: p.hazards, measures: p.measures, ppe: p.ppe || "", isolation: [p.isolation, p.isolationNote].filter(Boolean).join(" · "), workOrder: p.workOrder || "", equipment: p.equipment || "", tools: p.tools || "", affected: p.affected || "", watcher: p.watcher || "", emergency: p.emergency || "", limits: limits,
       reason: kind === "rework" ? evs.map(function (e) { return when(e.at) + " " + e.text; }).concat(gaps.map(function (g) { return g.text; })).join("\n") : "",
       basis: kind === "rework" ? basis.join("\n") : "", records: kind === "rework" ? records : "", actions: ""
     };
@@ -735,7 +735,8 @@
     return '<div class="scope-box"><b>허용 작업범위 · ' + esc(ref(p)) + "</b>" + dl([
       ["계약", [p.contractNo, p.contractor].filter(Boolean).join(" · ")], ["구역 · 종류", p.zone + " · " + p.workType],
       ["시간", when(F.ms(p.start)) + " ~ " + when(F.ms(p.end))], ["투입", names(p.workerIds) + (p.maxPeople ? " (최대 " + p.maxPeople + "명)" : "")],
-      ["허용 작업 항목", p.includes], ["계약 제외 작업", p.excludes], ["보호구", p.ppe], ["격리·차단", [p.isolation, p.isolationNote].filter(Boolean).join(" · ")], ["계약 근거", p.clause], ["관리감독자", p.supervisor || p.manager]
+      ["허용 작업 항목", p.includes], ["계약 제외 작업", p.excludes], ["보호구", p.ppe], ["격리·차단", [p.isolation, p.isolationNote].filter(Boolean).join(" · ")],
+      ["작업지시·설비", [p.workOrder, p.equipment].filter(Boolean).join(" · ")], ["공구·장비", p.tools], ["영향받는 구역·작업", p.affected], ["감시인·입회자", p.watcher], ["비상연락처", p.emergency], ["계약 근거", p.clause], ["관리감독자", p.supervisor || p.manager]
     ]) + "</div>";
   }
 

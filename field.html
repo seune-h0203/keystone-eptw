@@ -90,6 +90,8 @@
           <label>작업 시작 *<input type="datetime-local" name="start" data-required></label>
           <label>작업 종료 *<input type="datetime-local" name="end" data-required></label>
           <label>작업 책임자 *<input name="manager" data-required></label>
+          <label>작업지시 번호<input name="workOrder" autocomplete="off" placeholder="없으면 비워 둡니다"></label>
+          <label>설비·장치 번호<input name="equipment" autocomplete="off" placeholder="구역 안의 대상 설비"></label>
           <label class="wide">작업 내용 *<textarea name="content" rows="3" data-required></textarea></label>
         </div>
         <h3>투입 작업자 *</h3>
@@ -112,6 +114,10 @@
           <label class="wide">보호구 *<input name="ppe" data-required autocomplete="off" placeholder="쉼표로 구분 · 예: 안전모, 방염복, 보안면"></label>
           <label>격리·차단 (LOTO) *<select name="isolation" data-required><option value="">선택</option><option>격리 필요</option><option>격리 해당 없음</option></select></label>
           <label class="wide">격리 방법·위치<input name="isolationNote" autocomplete="off" placeholder="격리가 필요하면 필수 · 예: 유입 밸브 잠금, 맹판 설치"></label>
+          <label class="wide">사용 공구·장비 *<input name="tools" data-required autocomplete="off" placeholder="쉼표로 구분 · 예: 용접기, 그라인더, 이동식 가스감지기"></label>
+          <label class="wide">영향받는 구역·작업<input name="affected" autocomplete="off" placeholder="인접 구역이나 동시에 진행하는 작업"></label>
+          <label>감시인·입회자 *<input name="watcher" data-required autocomplete="off" placeholder="없으면 '해당 없음'"></label>
+          <label>비상연락처 *<input name="emergency" data-required autocomplete="off" placeholder="담당자와 연락처"></label>
         </div>
         <h3>감시 기준값 <small>하나 이상 입력 *</small></h3>
         <div class="grid six">
@@ -384,10 +390,10 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="./field-core.js?v=13"></script>
+<script src="./field-core.js?v=14"></script>
 <script src="./field-config.js?v=2"></script>
 <script src="./field-sync.js?v=2"></script>
 <script src="./field-cad.js?v=19"></script>
-<script src="./field-ui.js?v=27"></script>
+<script src="./field-ui.js?v=28"></script>
 </body>
 </html>
