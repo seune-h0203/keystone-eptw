@@ -323,7 +323,7 @@
     var seenGaps = [], drafted = [];
     reviews.forEach(function (v) { seenGaps = seenGaps.concat(v.gapKeys || []); });
     /* data from earlier releases has no review records: an event already on a rework permit counts as handled */
-    db.permits.forEach(function (k) { if (k.processId === processId && k.kind === "rework") drafted = drafted.concat(k.eventIds || []); });
+    db.permits.forEach(function (k) { if (k.processId === processId && k.kind === "rework" && !k.auto) drafted = drafted.concat(k.eventIds || []); });
     return {
       matched: matched, unmatched: unmatched, gaps: gaps, reviews: reviews,
       pending: events.filter(function (e) { return !e.reviewId && drafted.indexOf(e.id) < 0; }),

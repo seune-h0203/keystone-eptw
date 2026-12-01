@@ -125,20 +125,20 @@ const steps = {
     label: '가스 상승 시나리오 실행'
   },
   action: {
-    title: '이벤트를 확인하고 조치 기록',
+    title: '이탈 항목을 확인하고 조치 기록',
     description: '담당자가 증거를 검토한 뒤 확인, 정상으로 확인, 작업 중지 기록, 재허가 요청 중 적절한 조치를 선택합니다.',
-    headers: ['이벤트','근거','예시 상태'],
+    headers: ['이탈 항목','근거','예시 상태'],
     rows: [['시간 초과','허가 종료 후 70분 작업','확인 대기'],['구역 이탈','작업자가 V-202로 이동','위치 확인'],['H2S 기준 초과','기준보다 7 ppm 높음','현장 조치 검토']],
     link: './console.html?scenario=complex',
     label: '복합 상황에서 조치 체험'
   },
   draft: {
     title: '변경 근거가 담긴 재허가 초안',
-    description: '이벤트 상세에서 재허가 요청을 선택하면 허가 조건, 현장 기록, 판단 근거를 모아 인쇄 가능한 초안을 생성합니다.',
+    description: '허가 조건 이탈이 감지되면 이탈 내용, 현장 기록, 관련 원청 요건을 모은 재허가 초안이 자동으로 작성됩니다. 재허가 여부는 책임자가 결정합니다.',
     headers: ['초안 항목','기존 허가','검토할 변경 사항'],
     rows: [['작업 구역','CDU-2 V-203','CDU-2 V-202 확인'],['근거','허가된 작업 구역','작업자 위치 기록'],['문서 상태','기존 허가 유지','담당자 검토용 초안']],
-    link: './console.html?scenario=area',
-    label: '구역 이탈로 재허가 작성하기'
+    link: './field.html?role=client#process',
+    label: '현장 업무에서 직접 해 보기'
   }
 };
 const stepButtons = [...document.querySelectorAll('.flow-steps button')];

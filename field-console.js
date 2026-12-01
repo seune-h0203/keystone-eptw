@@ -14,6 +14,7 @@
 
   function render() {
     var db = F.load();
+    db.permits = db.permits.filter(function (k) { return k.status !== "폐기"; });
     var head = '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b style="font-size:15px">현장 업무에서 등록한 허가서 ' + db.permits.length + '건</b><a href="./field.html#deliver" style="color:#4DBFA6;font-weight:700">현장 업무에서 검토·전달 →</a></div>';
     if (!db.permits.length) { box.innerHTML = head + '<div style="font-size:13px;color:#8FA8BA">아직 없습니다. 현장 업무에서 공정을 등록하면 여기에 표시됩니다.</div>'; return; }
     var color = { "작성": "#FFC57A", "원청 전달": "#9AD3F0", "승인": "#7FE0C8", "반려": "#FFB0AC" };

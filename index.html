@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="./glass-interactions.css?v=3">
   <link rel="stylesheet" href="./story.css?v=4">
   <link rel="stylesheet" href="./calm.css?v=1">
-  <script src="./site.js?v=f3" defer></script>
+  <script src="./site.js?v=f4" defer></script>
 
   <link rel="stylesheet" href="./wordmark.css?v=1">
 </head>
@@ -121,7 +121,7 @@
       <div class="wrap overview-inner">
         <span><b data-count="3">3</b> 활성 허가 — CDU·RFCC·NCC 공정</span>
         <span><b data-count="12">12</b> 현장 인원 — 2교대 14:00–22:00</span>
-        <span class="overview-crit"><b data-count="3">3</b> 조건 불일치 — PTW-2026-0001</span>
+        <span class="overview-crit"><b data-count="3">3</b> 조건 이탈 — PTW-2026-0001</span>
         <span class="overview-live"><i></i> e-PTW 시뮬레이션 가동 중</span>
       </div>
     </div>
@@ -148,7 +148,7 @@
             <div class="field-card-body">
               <span class="field-tag">공정 · 야간작업</span>
               <h3>현장 작업자 조건 확인</h3>
-              <p>야간·고소·화기 등 복합 조건 작업의 위치와 허가 상태를 10초 주기로 대조하고 불일치를 알립니다.</p>
+              <p>야간·고소·화기 등 복합 조건 작업의 위치와 허가 상태를 10초 주기로 대조하고 조건 이탈을 알립니다.</p>
               <span class="field-link">관제 시나리오 →</span>
             </div>
           </a>
@@ -194,9 +194,9 @@
           <div class="command-map">
             <div class="map-toolbar"><span>COASTAL TERMINAL / V-203 구역</span><div><button type="button" class="map-chip selected" data-map-mode="visible" aria-pressed="true">3D</button><button type="button" class="map-chip" data-map-mode="plan" aria-pressed="false">2D 도면</button><button type="button" class="map-chip" data-map-mode="aerial" aria-pressed="false">항공</button><button type="button" class="map-chip" data-map-mode="thermal" aria-pressed="false">열화상</button></div></div>
             <iframe class="command-3d" id="opsFrame" src="./plant3d/index.html?v=f3&amp;embed=1&amp;ui=0" title="해안 플랜트 CAD — 3D·평면도·항공·열화상"></iframe>          </div>
-          <aside class="incident-panel" aria-label="복합 불일치 이벤트">
-            <div class="incident-heading"><span>복합 불일치</span><b>검토 필요</b></div>
-            <h3>허가 조건 3개 항목 불일치</h3>
+          <aside class="incident-panel" aria-label="복합 조건 이탈">
+            <div class="incident-heading"><span>복합 조건 이탈</span><b>검토 필요</b></div>
+            <h3>허가 조건 3개 항목 이탈</h3>
             <div class="incident-list">
               <div><i></i><span><b>시간 초과</b><small>17:00 → 18:10</small></span><em>+70분</em></div>
               <div><i></i><span><b>구역 이탈</b><small>V-203 → V-202</small></span><em>14m</em></div>
@@ -213,22 +213,22 @@
       <div class="feature-split workflow-split">
         <div class="feature-copy">
           <p class="eyebrow">02 — 재허가 워크플로우</p>
-          <h2 id="flow-title">불일치가 뜨면 재허가 초안이<br>자동으로 준비됩니다.</h2>
-          <p class="feature-desc">조건이 어긋난 순간부터 재허가 승인까지 화면 하나에서 끝납니다. 어떤 값이 어떻게 벗어났는지, 현장이 어떤 조치를 취했는지, 변경된 허가 조건이 무엇인지 — 모든 단계가 PDF로 남습니다.</p>
+          <h2 id="flow-title">허가 조건과 현장이 다르면<br>재허가 초안이 자동으로 작성됩니다.</h2>
+          <p class="feature-desc">원청이 등록한 허가 조건(작업 구역·작업 항목·시간·투입 인원·가스 기준)과 현장의 TBM·사원증 태그·측정값이 다르면 <b>조건 이탈</b>로 표시합니다. 재허가 초안은 자동으로 작성하고, 재허가 여부와 승인은 사람이 결정합니다.</p>
           <ul class="feature-points">
             <li><b>대조</b><span>어떤 조건이 얼마나 벗어났는지 수치로 표시</span></li>
             <li><b>판단</b><span>심각도 분류와 KOSHA SOP 권고를 함께 표시</span></li>
             <li><b>조치</b><span>작업 중지·환기·재측정 등 현장 조치 로그 수집</span></li>
-            <li><b>재허가 초안</b><span>허가 조건 변경분을 반영한 새 PTW 초안을 생성합니다</span></li>
+            <li><b>재허가 초안</b><span>이탈 내용과 근거를 담은 초안을 자동으로 작성합니다</span></li>
           </ul>
         </div>
       </div>
       <div class="flow">
         <div class="flow-steps" role="tablist" aria-label="작업 변경 대응 단계" aria-orientation="vertical">
           <button role="tab" id="flow-tab-compare" data-step="compare" aria-selected="true" aria-controls="flow-panel"><span class="step-icon" aria-hidden="true">≡</span><span><strong>허가 조건 대조</strong><small>시간 · 구역 · 인원 · 안전조건</small></span></button>
-          <button role="tab" id="flow-tab-detect" data-step="detect" aria-selected="false" aria-controls="flow-panel" tabindex="-1"><span class="step-icon" aria-hidden="true">⌁</span><span><strong>불일치 판단</strong><small>심각도 · 판단 근거 · SOP</small></span></button>
+          <button role="tab" id="flow-tab-detect" data-step="detect" aria-selected="false" aria-controls="flow-panel" tabindex="-1"><span class="step-icon" aria-hidden="true">⌁</span><span><strong>조건 이탈 확인</strong><small>심각도 · 판단 근거 · SOP</small></span></button>
           <button role="tab" id="flow-tab-action" data-step="action" aria-selected="false" aria-controls="flow-panel" tabindex="-1"><span class="step-icon" aria-hidden="true">✓</span><span><strong>현장 조치 기록</strong><small>확인 · 정상으로 확인 · 작업 중지 기록</small></span></button>
-          <button role="tab" id="flow-tab-draft" data-step="draft" aria-selected="false" aria-controls="flow-panel" tabindex="-1"><span class="step-icon" aria-hidden="true">▤</span><span><strong>재허가 초안</strong><small>변경 전후 비교 · PDF 저장</small></span></button>
+          <button role="tab" id="flow-tab-draft" data-step="draft" aria-selected="false" aria-controls="flow-panel" tabindex="-1"><span class="step-icon" aria-hidden="true">▤</span><span><strong>재허가 초안</strong><small>자동 작성 · 책임자 결정</small></span></button>
         </div>
         <div class="flow-panel" id="flow-panel" role="tabpanel" aria-labelledby="flow-tab-compare" tabindex="0">
           <div class="flow-panel-top"><span>PTW-2026-0001 <span class="flow-dot">·</span> CDU-2 감압증류 V-203</span><span class="flow-sample">가상 데모 시나리오</span></div>
@@ -315,7 +315,7 @@
       <div class="section-intro solutions-intro"><div><p class="eyebrow">솔루션</p><h2 id="solution-title">센서·영상·위치 데이터를<br>작업허가와 연결합니다.</h2></div><p>각 모듈을 가상 데이터로 직접 돌려볼 수 있습니다.</p></div>
       <div class="solution-grid">
         <a class="solution-card twin-card" href="./console.html?view=twin"><span class="solution-kicker">디지털 트윈</span><h3>CAD 도면 · 작업 구역</h3><p>건물·층별 모델과 작업허가를 같은 좌표에서 확인합니다.</p><div class="mini-blueprint" aria-hidden="true"><span></span><span></span><span></span><i></i><b>R203</b></div><span class="solution-open">3D 모델 열기</span></a>
-        <a class="solution-card video-card" href="./console.html?view=solutions&amp;module=video"><span class="solution-kicker">영상 분석</span><h3>CCTV 보호구·쓰러짐 감지</h3><p>보호구 미착용, 쓰러짐, 움직임 없음 이벤트를 검토합니다.</p><div class="camera-feed" aria-hidden="true"><span class="camera-tag">CAM 04 · LIVE</span><i class="person p1"></i><i class="person p2"></i><b class="vision-box">보호구 확인</b></div><span class="solution-open">영상 분석 열기</span></a>
+        <a class="solution-card video-card" href="./console.html?view=solutions&amp;module=video"><span class="solution-kicker">영상 분석</span><h3>CCTV 보호구·쓰러짐 감지</h3><p>보호구 미착용, 쓰러짐, 움직임 없음 상황을 검토합니다.</p><div class="camera-feed" aria-hidden="true"><span class="camera-tag">CAM 04 · LIVE</span><i class="person p1"></i><i class="person p2"></i><b class="vision-box">보호구 확인</b></div><span class="solution-open">영상 분석 열기</span></a>
         <a class="solution-card worker-card" href="./console.html?view=solutions&amp;module=workers"><span class="solution-kicker">작업자 위치</span><h3>비콘 위치 · 구역 이탈</h3><p>비콘 기반 위치 추적과 허가 구역 이탈을 감지합니다.</p><div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div><span class="solution-open">위치 데모</span></a>
         <a class="solution-card xray-card" href="./console.html?view=solutions&amp;module=xray"><span class="solution-kicker">X-ray 판독</span><h3>반입물 검사</h3><p>공구·전자기기 탐지 결과를 검토합니다.</p><div class="xray-visual" aria-hidden="true"><i></i><b></b><span>검출 02</span></div><span class="solution-open">판독 데모</span></a>
         <a class="solution-card compact-card" href="./console.html?view=solutions&amp;module=imp"><span class="solution-icon" aria-hidden="true">⌁</span><span><span class="solution-kicker">통합 방재</span><h3>화재·연기 감지</h3><p>LiDAR·열화상·화재/연기</p></span></a>
@@ -330,7 +330,7 @@
       <div>
         <p class="eyebrow">04 — 시나리오 데모</p>
         <h2>세 조건이 한 번에 어긋나면<br>관제 화면은 이렇게 반응합니다.</h2>
-        <p>허가 조건의 시간·위치·가스 농도가 동시에 벗어난 상황을 그대로 재생합니다. KEYSTONE이 각 불일치를 어떻게 감지하고, 재허가 초안을 어떻게 준비하는지 단계별로 확인할 수 있습니다.</p>
+        <p>허가 조건의 시간·위치·가스 농도가 동시에 벗어난 상황을 그대로 재생합니다. KEYSTONE이 각 조건 이탈을 어떻게 감지하고, 재허가 초안을 어떻게 준비하는지 단계별로 확인할 수 있습니다.</p>
         <ul class="keyword-chips">
           <li>+70분 시간 초과</li>
           <li>V-203→V-202 구역 이탈</li>
@@ -386,7 +386,7 @@
             <div class="ab-value-card">
               <span class="ab-vn" aria-hidden="true">03</span>
               <h3>주요 이력을 감사 로그로 기록합니다</h3>
-              <p>허가 발급, 조건 불일치, 현장 조치, 재허가 초안의 주요 승인·변경 이력을 감사 로그로 기록합니다.</p>
+              <p>허가 발급, 조건 이탈, 현장 조치, 재허가 초안의 주요 승인·변경 이력을 감사 로그로 기록합니다.</p>
             </div>
             <div class="ab-value-card">
               <span class="ab-vn" aria-hidden="true">04</span>

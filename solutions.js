@@ -63,7 +63,7 @@
         return board(
           viewCanvas('LiDAR 탐지 및 열화상 시뮬레이션')+
           actions(button('lidar','외곽 침입'),button('heat','온도 상승'),button('smoke','연기 감지')),
-          '<h4>방재 이벤트</h4>'+briefStatus(alarm ? alarm.label+' · '+(alarm.ack?'확인 완료':'확인 대기') : '현재 경보 없음')+
+          '<h4>방재 경보</h4>'+briefStatus(alarm ? alarm.label+' · '+(alarm.ack?'확인 완료':'확인 대기') : '현재 경보 없음')+
           (alarm ? '<p>'+alarm.location+' · '+alarm.value+'</p>'+actions(button('confirmAlarm','경보 확인'),button('clearAlarm','초기화')) : '')+
           '<p>LiDAR-G01 · BMS-A02 · FIRE-A203</p>'
         );
@@ -103,7 +103,7 @@
         return '<div class="sol-summary">'+
             '<div class="sol-sum"><b class="mono">'+online+' / '+sources.length+'</b><span>연결 소스</span></div>'+
             '<div class="sol-sum"><b class="ok">LIVE</b><span>수신 상태</span></div>'+
-            '<div class="sol-sum"><b class="mono">'+events.length+'</b><span>수신 이벤트</span></div>'+
+            '<div class="sol-sum"><b class="mono">'+events.length+'</b><span>수신 알림</span></div>'+
             '<div class="sol-sum"><b class="mono">'+(lastSync?hhmmss(lastSync):'—')+'</b><span>마지막 동기화</span></div>'+
           '</div>'+
           '<div class="sol-src-grid">'+sources.map(s=>
@@ -144,8 +144,8 @@
           actions(button('videoNormal','정상'),button('videoPpe','보호구'),button('videoFall','쓰러짐'),button('videoStill','움직임 없음')),
           '<h4>분석 결과</h4>'+briefStatus(descriptions[model.videoMode])+
           '<p>시연용 분석 박스와 자세선을 표시합니다.</p>'+
-          (model.videoMode==='ppe' ? actions(button('ppe','PTW 이벤트 체험')) : '')+
-          (model.videoMode==='fall' ? actions(button('fall','PTW 이벤트 체험')) : '')
+          (model.videoMode==='ppe' ? actions(button('ppe','PTW 이탈 상황 체험')) : '')+
+          (model.videoMode==='fall' ? actions(button('fall','PTW 이탈 상황 체험')) : '')
         );
       }
     }
@@ -326,7 +326,7 @@
       if(model.videoMode!=='ppe')dot(...joints[0],7,'#efbb66');
       const marked=model.videoMode!=='normal';
       rect(fallen?165:174,fallen?141:72,fallen?128:79,fallen?50:111,null,marked?'#ff9c86':'#78d6b9');
-      label(marked?'감지 이벤트':'작업자',fallen?168:174,fallen?135:67,marked?'#ffb3a1':'#87dfc4');
+      label(marked?'감지 항목':'작업자',fallen?168:174,fallen?135:67,marked?'#ffb3a1':'#87dfc4');
     } else if (model.page==='xray') {
       rect(68,48,300,155,'#122b44','#65a0c5');
       rect(145,35,115,16,'#1b425a','#65a0c5');

@@ -360,7 +360,7 @@ tr.row-new td{background:rgba(120,169,255,.08)}
         <div class="safety-index" id="safetyIndex"></div>
 
         <!-- 이벤트 요약 카드 -->
-        <div class="summary" id="summary" aria-label="작업과 이벤트 현황"></div>
+        <div class="summary" id="summary" aria-label="작업과 이상 감지 현황"></div>
 
         <!-- 위젯: 위험도 분포 · 점검 캘린더 · 작업허가 파이프라인 · 교육 이수 · 실시간 알림 -->
         <div class="dash-widgets" id="dashWidgets"></div>
@@ -382,7 +382,7 @@ tr.row-new td{background:rgba(120,169,255,.08)}
         <div class="workspace">
           <section class="panel" aria-labelledby="mapHeading">
             <div class="map-title">
-              <div><h3 id="mapHeading"><svg class="map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg>현장 E-Map</h3><p>구역을 선택해 작업허가와 이벤트를 확인하세요.</p></div>
+              <div><h3 id="mapHeading"><svg class="map-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/></svg>현장 E-Map</h3><p>구역을 선택해 작업허가와 감지 항목를 확인하세요.</p></div>
               <span class="map-status" id="floorCode"></span>
             </div>
             <div class="map-toolbar">
@@ -404,7 +404,7 @@ tr.row-new td{background:rgba(120,169,255,.08)}
           </section>
           <section class="feed-panel" aria-labelledby="eventHeading">
             <div class="feed-head">
-              <div><h3 id="eventHeading">이벤트 피드</h3><p>시뮬레이션 중 감지한 변경</p></div>
+              <div><h3 id="eventHeading">이상 감지 목록</h3><p>시뮬레이션 중 감지한 변경</p></div>
               <span class="chip" id="feedFilter">전체</span>
             </div>
             <div class="feed-list" id="feedList"></div>
@@ -466,13 +466,13 @@ tr.row-new td{background:rgba(120,169,255,.08)}
         <div class="panel">
           <div class="ph"><h3>작업허가 목록</h3><span class="chip" id="permitCount"></span></div>
           <table class="tbl"><thead><tr>
-            <th>PTW 번호</th><th>작업유형</th><th>구역</th><th>협력업체</th><th>허가시간</th><th>상태</th><th>이벤트</th><th>이력</th>
+            <th>PTW 번호</th><th>작업유형</th><th>구역</th><th>협력업체</th><th>허가시간</th><th>상태</th><th>이상 감지</th><th>이력</th>
           </tr></thead><tbody id="permitRows"></tbody></table>
         </div>
       </div>
 
       <!-- HISTORY -->
-      <div class="view" id="view-history"><div class="page-heading"><div><h2>변경 이력</h2><p>허가서 생성·승인, 불일치 감지, 조치, 재허가 요청이 시각·주체와 함께 기록됩니다. 기록은 삭제되지 않습니다.</p></div></div>
+      <div class="view" id="view-history"><div class="page-heading"><div><h2>변경 이력</h2><p>허가서 생성·승인, 조건 이탈 감지, 조치, 재허가 요청이 시각·주체와 함께 기록됩니다. 기록은 삭제되지 않습니다.</p></div></div>
         <div class="panel">
           <div class="ph"><h3>e-PTW 감사 로그</h3><span class="chip" id="historyCount"></span></div>
           <div class="hist-filter" id="historyFilter"></div>
@@ -509,7 +509,7 @@ tr.row-new td{background:rgba(120,169,255,.08)}
     <span>무재해 <b id="sbAccFree" class="mono">0</b>일</span><span class="sep"></span>
     <span>안전지수 <b id="sbScore" class="mono">0</b></span><span class="sep"></span>
     <span>활성 PTW <b id="sbPtw">0</b></span><span class="sep"></span>
-    <span>감지 이벤트 <b id="sbEv">0</b></span><span class="sep"></span>
+    <span>감지 항목 <b id="sbEv">0</b></span><span class="sep"></span>
     <span>이력 <b id="sbHist">0</b></span><span class="sep"></span>
     <span>가상 센서 <b>18</b></span><span class="sep"></span>
     <span>가상 CCTV <b>9</b></span><span class="sep"></span>
@@ -746,7 +746,7 @@ function addMismatch(m){
     if(i>=0){m.id=state.mismatches[i].id;state.mismatches[i]=m;}
     else state.mismatches.unshift(m);
   } else state.mismatches.unshift(m);
-  logHistory(m.severity==='CRITICAL'?'불일치 감지 · CRITICAL':`불일치 감지 · ${m.severity}`,m.permitNo,
+  logHistory(m.severity==='CRITICAL'?'조건 이탈 감지 · CRITICAL':`조건 이탈 감지 · ${m.severity}`,m.permitNo,
     `${TYPE_KO[m.type]} — ${m.description} / SOP: ${m.sop}`,'룰 엔진',m.severity==='CRITICAL'?'critical':'detect');
   // 구역 상태 반영
   if(m.severity==='CRITICAL') zoneStatus[m.zone]='crit';
@@ -942,9 +942,9 @@ function renderSummary(){
   const un=state.mismatches.filter(m=>m.status==='DETECTED').length;
   const cards = [
     ['all', 's-active', '진행 중인 허가', active],
-    ['CRITICAL', 's-crit', '위험 이벤트', crit],
-    ['WARNING', 's-warn', '주의 이벤트', warn],
-    ['DETECTED', 's-ack', '미확인 이벤트', un],
+    ['CRITICAL', 's-crit', '위험 항목', crit],
+    ['WARNING', 's-warn', '주의 항목', warn],
+    ['DETECTED', 's-ack', '미확인 항목', un],
   ];
   $('#summary').innerHTML = cards.map(([filter, style, label, count]) =>
     `<button class="sc ${style} ${state.filter===filter?'active':''}" aria-pressed="${state.filter===filter}" onclick="setFilter('${filter}')">
@@ -1033,8 +1033,8 @@ function renderFeed(){
   $('#feedFilter').textContent={all:'전체',CRITICAL:'CRITICAL',WARNING:'WARNING',DETECTED:'미확인'}[state.filter];
   if (!list.length) {
     const message = state.filter === 'all'
-      ? `<strong>아직 감지된 이벤트가 없습니다</strong>복합 상황을 실행해 이벤트를 확인하세요.<br><button class="sub-action" onclick="runScenario('complex')">복합 상황 실행</button>`
-      : `<strong>이 조건에 맞는 이벤트가 없습니다</strong><button class="sub-action" onclick="setFilter('all')">전체 이벤트 보기</button>`;
+      ? `<strong>아직 감지된 이상이 없습니다</strong>복합 상황을 실행해 감지 결과를 확인하세요.<br><button class="sub-action" onclick="runScenario('complex')">복합 상황 실행</button>`
+      : `<strong>이 조건에 맞는 항목이 없습니다</strong><button class="sub-action" onclick="setFilter('all')">전체 항목 보기</button>`;
     $('#feedList').innerHTML = `<div class="feed-empty"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/><circle cx="12" cy="12" r="10"/></svg>${message}</div>`;
     return;
   }
@@ -1065,7 +1065,7 @@ function renderPermits(){
 
 function renderReauth(){
   $('#reauthCount').textContent=`총 ${state.reauths.length}건`;
-  if(!state.reauths.length){$('#reauthList').innerHTML='<div class="empty-hint">재허가 요청이 없습니다.<br>불일치 상세에서 「재허가 요청」을 실행하면 요청서가 생성됩니다.</div>';return;}
+  if(!state.reauths.length){$('#reauthList').innerHTML='<div class="empty-hint">재허가 요청이 없습니다.<br>조건 이탈 상세에서 「재허가 요청」을 실행하면 요청서가 생성됩니다.</div>';return;}
   $('#reauthList').innerHTML='<table class="tbl"><thead><tr><th>PTW</th><th>사유</th><th>생성</th><th>상태</th><th></th></tr></thead><tbody>'+
     state.reauths.map(r=>`<tr onclick="openReauthDoc('${r.id}')">
       <td class="mono" style="font-weight:700">${r.permitNo}</td><td>${r.reason}</td>
@@ -1096,14 +1096,14 @@ function activateZone(event, code) {
 function zoneClick(code){
   const p=PERMITS.find(x=>x.zone===code);
   const ms=state.mismatches.filter(m=>m.zone===code&&m.status!=='DISMISSED');
-  if(!p&&!ms.length){showModal(`<div class="mh"><h3>${code}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">이 구역에 등록된 작업허가와 이벤트가 없습니다.</div>`);return;}
+  if(!p&&!ms.length){showModal(`<div class="mh"><h3>${code}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">이 구역에 등록된 작업허가와 감지 항목가 없습니다.</div>`);return;}
   let html=`<div class="mh"><h3>📍 ${code}</h3><button class="x" onclick="closeModal()">✕</button></div><div class="mb">`;
   if(p){html+=`<div class="sec-sub">작업허가</div>
     <table class="cmp"><tr><td style="width:40%">PTW</td><td class="mono">${p.no} <span class="pill ${p.status}">${p.status}</span></td></tr>
     <tr><td>작업유형</td><td>${p.work}</td></tr><tr><td>협력업체</td><td>${p.contractor}</td></tr>
     <tr><td>허가시간</td><td class="mono">${hhmm(p.start)}~${hhmm(p.end)}</td></tr>
     <tr><td>작업인원</td><td>${p.count}명 (${p.workers.map(w=>w.name).join(', ')})</td></tr></table>`;}
-  if(ms.length){html+=`<div class="sec-sub">감지 이벤트 ${ms.length}건</div>`+
+  if(ms.length){html+=`<div class="sec-sub">감지 항목 ${ms.length}건</div>`+
     ms.map(m=>`<div class="ev sev-${m.severity}" style="margin-bottom:8px" onclick="openMismatch('${m.id}')">
       <div class="r1"><span class="sev-badge ${m.severity}">${m.severity}</span><span class="tm mono">${hhmmss(m.detectedAt)}</span></div>
       <div class="ti">${TYPE_KO[m.type]}</div></div>`).join('');}
@@ -1143,7 +1143,7 @@ function openPermit(id){
         <button class="act danger" onclick="decidePermit('${p.id}','reject')">반려 · 보완 요청</button></div>`;
     }
   }
-  if(ms.length){html+=`<div class="sec-sub">감지 이벤트 타임라인 (${ms.length})</div>`+
+  if(ms.length){html+=`<div class="sec-sub">감지 항목 타임라인 (${ms.length})</div>`+
     ms.slice().reverse().map(m=>`<div class="ev sev-${m.severity}" style="margin-bottom:8px" onclick="openMismatch('${m.id}')">
       <div class="r1"><span class="sev-badge ${m.severity}">${m.severity}</span><span class="tm mono">${hhmmss(m.detectedAt)}</span></div>
       <div class="ti">${TYPE_KO[m.type]} · ${m.description}</div></div>`).join('');}
@@ -1193,7 +1193,7 @@ function actMismatch(id,act){
   const m=state.mismatches.find(x=>x.id===id);
   if (!m) return;
   const who='정관리(안전팀)', what=`${TYPE_KO[m.type]} — ${m.description}`;
-  if(act==='ack'){m.status='ACKNOWLEDGED';m.ackBy='정관리';logHistory('이벤트 확인',m.permitNo,what,who,'resolve');}
+  if(act==='ack'){m.status='ACKNOWLEDGED';m.ackBy='정관리';logHistory('감지 항목 확인',m.permitNo,what,who,'resolve');}
   else if(act==='dismiss'){const r=prompt('정상으로 확인 사유를 입력하세요:','오탐 — 허용 범위 내');if(r===null)return;m.status='DISMISSED';m.resolution='정상으로 확인: '+r;logHistory('정상으로 확인',m.permitNo,`${what} / 사유: ${r}`,who,'resolve');}
   else if(act==='stop'){const r=prompt('작업 중지 지시 사유:','안전 미확보로 작업 중단 지시');if(r===null)return;m.status='RESOLVED';m.resolution='작업 중지 지시: '+r;logHistory('작업 중지 지시',m.permitNo,`${what} / 사유: ${r}`,who,'resolve');}
   else if(act==='reauth'){createReauth(m);return;}
@@ -1232,7 +1232,7 @@ function openReauthDoc(id){
       <span class="k">요청자</span><span>${r.by}</span>
       <span class="k">작업구역</span><span>${p.zname}</span></div></div>
     <div class="sec"><div class="h">■ 변경 사유</div><div class="kv">
-      <span class="k">감지 불일치</span><span>${TYPE_KO[m.type]}<span class="badge-i" style="background:rgba(239,68,68,.15);color:#dc2626">${m.severity}</span></span>
+      <span class="k">감지한 조건 이탈</span><span>${TYPE_KO[m.type]}<span class="badge-i" style="background:rgba(239,68,68,.15);color:#dc2626">${m.severity}</span></span>
       <span class="k">감지 시각</span><span class="mono">${hhmmss(m.detectedAt)}</span>
       <span class="k">판단 근거</span><span>${m.description}</span>
       <span class="k">SOP 권고</span><span>${m.sop}</span></div></div>
@@ -1283,7 +1283,7 @@ $$('.nav-item[data-view]').forEach(button => button.addEventListener('click', ()
    ============================================================ */
 const P1=()=>PERMITS.find(p=>p.id==='p1');
 const SCENARIOS=[
- {id:'normal',ic:'',t:'정상 작업',d:'CDU-2 감압증류 V-203 배관용접 — 모든 조건 충족.',ex:'발생 이벤트: <b>없음</b>',
+ {id:'normal',ic:'',t:'정상 작업',d:'CDU-2 감압증류 V-203 배관용접 — 모든 조건 충족.',ex:'감지 항목: <b>없음</b>',
   steps:[
    {n:'09:05 출입: 작업자 3명 V-203 진입',run(){goFloor('A-2F');}},
    {n:'09:15 가스 측정 3.2ppm (정상)',run(){state.gasPpm['A-2F-R203']=3.2;}},
@@ -1310,9 +1310,9 @@ const SCENARIOS=[
  {id:'count',ic:'',t:'인원 초과',d:'허가 인원 3명인데 5명이 V-203 구역에 출입합니다.',ex:'<b>WARNING</b> — 2명 초과',
   steps:[{n:'출입기록: 5명 V-203 진입 (허가 3명)',run(){goFloor('A-2F');addMismatch(RULES.workerCount(P1(),5));}}]},
  {id:'ppe',ic:'',t:'보호구 미착용',d:'CCTV AI 영상분석에서 방독마스크 미착용 감지.',ex:'<b>CRITICAL</b> — 즉시 작업 중지',
-  steps:[{n:'CCTV 이벤트: 안전모 미착용',run(){goFloor('A-2F');addMismatch(RULES.ppe(P1(),'안전모'));}}]},
+  steps:[{n:'CCTV 감지: 안전모 미착용',run(){goFloor('A-2F');addMismatch(RULES.ppe(P1(),'안전모'));}}]},
  {id:'fall',ic:'',t:'작업자 쓰러짐',d:'CCTV Skeleton AI가 증류탑 플랫폼에서 넘어짐 감지.',ex:'<b>CRITICAL</b> — 응급 대응',
-  steps:[{n:'CCTV 이벤트: 넘어짐 감지 (박용접)',run(){goFloor('A-2F');addMismatch(RULES.workerSafety(P1(),'FALL','박용접'));}}]},
+  steps:[{n:'CCTV 감지: 넘어짐 감지 (박용접)',run(){goFloor('A-2F');addMismatch(RULES.workerSafety(P1(),'FALL','박용접'));}}]},
  {id:'complex',ic:'',t:'복합 시나리오',d:'감압증류 구역 시간초과 + 구역이탈 + H2S 가스상승 복합.',ex:'<b>다중 CRITICAL</b>',
   steps:[
    {n:'17:30 시간 초과 감지',run(){goFloor('A-2F');addMismatch(RULES.timeOverrun(P1(),atToday(17,30)));}},
@@ -1351,7 +1351,7 @@ function runScenario(id){
       $('#view-dash .primary-action').disabled = false;
       $$('.run-btn').forEach(b => b.disabled = false);
       $('#runNote').style.display = 'none';
-      $('#simProgress').textContent = s.t + ' 완료 · 이벤트 피드에서 결과를 확인하세요.';
+      $('#simProgress').textContent = s.t + ' 완료 · 이상 감지 목록에서 결과를 확인하세요.';
       return;
     }
     const st=s.steps[i];$('#simProgress').textContent = `${s.t} · ${i + 1}/${s.steps.length} · ${st.n}`;$('#runText').textContent=`[${s.t}] ${st.n}`;st.run();$('#sbLast').textContent=hhmmss(new Date());i++;
@@ -1385,10 +1385,10 @@ plantImage.onload = () => {
 plantImage.src = './plant.webp';
 </script>
 <script src="./twin.js"></script>
-<script src="./solutions.js?v=4"></script>
+<script src="./solutions.js?v=w2"></script>
 <script src="./console-entry.js"></script>
-<script src="./field-core.js?v=11"></script>
-<script src="./field-console.js?v=2"></script>
+<script src="./field-core.js?v=12"></script>
+<script src="./field-console.js?v=12"></script>
 <script src="./field-cad.js?v=19"></script>
 <script src="./field-emap.js?v=3"></script>
 </body>

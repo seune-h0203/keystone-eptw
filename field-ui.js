@@ -165,12 +165,12 @@
     if (p.changeHold) return ["warn", "변경 승인됨 · 작업 재개 대기"];
     if (scopeDeviation(p.id).length) return ["bad", "범위 이탈 · 착수 보류 권고"];
     if (stopped(p)) {
-      var rw = permitsOf(p.id).filter(function (x) { return x.kind === "rework"; }).slice(-1)[0];
+      var rw = permitsOf(p.id).filter(function (x) { return x.kind === "rework" && x.status !== "폐기"; }).slice(-1)[0];
       if (rw && rw.status === "승인" && !rw.resumedAt) return ["warn", "승인됨 · 작업 재개 대기"];
       return ["bad", "재허가 진행 · 작업 재개 전"];
     }
     if (F.needsReview(db, p)) return ["bad", "이탈 감지 · 책임자 검토 대기"];
-    var last = permitsOf(p.id).slice(-1)[0];
+    var last = permitsOf(p.id).filter(function (x) { return x.status !== "폐기"; }).slice(-1)[0];
     if (!last) return ["", "허가서 없음"];
     if (last.status === "승인") return ["ok", "허가 승인"];
     if (last.status === "반려") return ["bad", "허가 반려"];
@@ -261,7 +261,36 @@
 
   /* ── judge + permit ────────────────────────────────────── */
   var CHOICE = { repermit: "재허가 필요", keep: "재허가 불필요" };
-  function openRework(pid) { return permitsOf(pid).filter(function (x) { return x.kind === "rework" && x.status !== "승인"; })[0]; }
+  function openRework(pid) { return permitsOf(pid).filter(function (x) { return x.kind === "rework" && x.status !== "승인" && x.status !== "폐기"; })[0]; }
+  /* written automatically, and nobody has decided yet whether a re-permit is needed */
+  function unconfirmed(k) { return !!k && !!k.auto && !k.confirmed && k.status === "작성"; }
+  function discardDraft(k, by, why) {
+    k.status = "폐기"; k.discardReason = why;
+    F.addHistory(db, k.no, "재허가 초안 폐기", by, why, Date.now());
+    if (editingPermit === k.id) editingPermit = null;
+  }
+  /* Writes the re-permit draft as soon as something differs from the permitted conditions and keeps it
+     current. It never decides, stops work or sends anything. */
+  function syncDrafts() {
+    var changed = false;
+    db.processes.forEach(function (p) {
+      if (p.closed) return;
+      var j = F.judge(db, p.id), open = openRework(p.id);
+      if (open && !unconfirmed(open)) return; /* a person has taken it over */
+      if (!(j.pending.length + j.pendingGaps.length)) {
+        if (open) { discardDraft(open, "자동", "확인할 이탈이 남아 있지 않음"); changed = true; }
+        return;
+      }
+      var next = buildPermit(p, "rework");
+      if (!open) {
+        next.auto = true; db.permits.push(next);
+        F.addHistory(db, next.no, "재허가 초안 자동 작성", "자동", p.name, Date.now()); changed = true;
+      } else if (JSON.stringify([open.fields, open.eventIds]) !== JSON.stringify([next.fields, next.eventIds])) {
+        open.fields = next.fields; open.eventIds = next.eventIds; changed = true;
+      }
+    });
+    return changed;
+  }
   function requirementLine(r) { return esc(r.client) + " [" + esc(r.category) + "] " + esc(F.CRITERIA[r.criterion].name) + " " + esc(r.value) + " — " + esc(r.note); }
   function typedKey(el) { return el.dataset.who ? "who " + el.dataset.who : "why " + el.dataset.why; }
   function renderJudge() {
@@ -296,11 +325,13 @@
       }).join("");
       if (waiting) {
         var rv = "rv-" + p.id;
-        html += '<h3>재허가 여부를 선택하세요</h3><p class="sub">시스템은 이탈 항목만 보여줍니다. 재허가가 필요한지는 책임자가 현장과 원청 절차를 확인해 정합니다.</p>' +
+        var auto = unconfirmed(open);
+        html += (auto ? '<div class="result">재허가 초안 <b>' + esc(open.no) + "</b> 이(가) 자동으로 작성되었습니다.</div>" : "") +
+          '<h3>재허가 여부를 선택하세요</h3><p class="sub">이탈이 감지되면 재허가 초안은 자동으로 작성합니다. 재허가가 필요한지는 책임자가 현장과 원청 절차를 확인해 정합니다.</p>' +
           '<div class="grid"><label>결정하는 책임자 이름 *<input data-who="' + rv + '"></label><label>판단 사유 *<input data-why="' + rv + '"></label></div>' +
-          '<div class="actions"><button data-act="review-repermit" data-id="' + p.id + '">재허가 필요 · ' + (open ? esc(open.no) + "에 반영" : "허가서 작성") + '</button><button data-act="review-keep" data-id="' + p.id + '">재허가 불필요</button></div>';
+          '<div class="actions"><button data-act="review-repermit" data-id="' + p.id + '">재허가 필요 · ' + (auto ? "초안 검토하기" : open ? esc(open.no) + "에 반영" : "허가서 작성") + '</button><button data-act="review-keep" data-id="' + p.id + '">재허가 불필요' + (auto ? " · 초안 폐기" : "") + "</button></div>";
       }
-      if (open) html += '<div class="actions"><button class="primary" data-act="open-permit" data-id="' + open.id + '">' + esc(open.no) + " 열기</button></div>";
+      if (open) html += '<div class="actions"><button class="primary" data-act="open-permit" data-id="' + open.id + '">' + esc(open.no) + (unconfirmed(open) ? " 초안 보기" : " 열기") + "</button></div>";
       return html + "</article>";
     }).join("") : empty("검토할 공정이 없습니다.");
     $$(inputs).forEach(function (el) { el.value = typed[typedKey(el)] || ""; });
@@ -314,8 +345,17 @@
     if (!review) return refresh();
     trail(ref(p), "재허가 검토: " + CHOICE[choice], n, why + " (이탈 " + (review.eventIds.length + review.gapKeys.length) + "건)");
     $$('[data-who="' + rv + '"], [data-why="' + rv + '"]').forEach(function (el) { el.value = ""; });
-    if (choice === "keep") return commit("재허가 불필요 결정을 기록했습니다. 감지 기록과 발생 중인 알림은 그대로 남습니다.");
+    if (choice === "keep") {
+      if (unconfirmed(open)) discardDraft(open, n, "재허가 불필요 결정");
+      return commit("재허가 불필요 결정을 기록했습니다. 감지 기록과 발생 중인 알림은 그대로 남습니다.");
+    }
     p.stopped = true;
+    if (unconfirmed(open)) {
+      var latest = buildPermit(p, "rework");
+      open.fields = latest.fields; open.eventIds = latest.eventIds; open.confirmed = true;
+      F.addHistory(db, open.no, "재허가 결정 · 초안 검토 시작", n, p.name, Date.now()); save();
+      editingPermit = open.id; refresh(); return renderEditor(true);
+    }
     if (!open) {
       var k = buildPermit(p, "rework"); db.permits.push(k);
       F.addHistory(db, k.no, "재작업 허가서 초안 작성", n, p.name, Date.now()); save();
@@ -372,9 +412,10 @@
   function renderEditor(animate) {
     var box = $("#permitEditor"), k = editingPermit && F.byId(db.permits, editingPermit);
     if (!k) { box.innerHTML = ""; return; }
-    var locked = k.status === "원청 전달" || k.status === "승인";
+    var locked = k.status === "원청 전달" || k.status === "승인" || k.status === "폐기" || unconfirmed(k);
     var fields = PERMIT_FIELDS.filter(function (f) { return k.kind === "rework" || ["reason", "basis", "records", "actions"].indexOf(f[0]) < 0; });
-    box.innerHTML = '<form id="permitForm" class="card doc" novalidate><div class="permit-meta"><h2>' + esc(k.no) + " " + (k.kind === "rework" ? "재작업 허가서" : "작업허가서") + '</h2><span class="pill info">' + esc(k.status) + "</span></div>" +
+    box.innerHTML = '<form id="permitForm" class="card doc" novalidate><div class="permit-meta"><h2>' + esc(k.no) + " " + (k.kind === "rework" ? "재작업 허가서" : "작업허가서") + '</h2><span class="pill info">' + esc(unconfirmed(k) ? "자동 초안 · 결정 전" : k.status) + "</span></div>" +
+      (unconfirmed(k) ? '<div class="result">자동으로 작성한 초안입니다. 위에서 <b>재허가 필요</b>를 선택하면 고치고 저장할 수 있습니다.</div>' : "") +
       (k.kind === "rework" && !locked ? '<p class="sub">점선으로 표시한 새 작업 시간과 재개 전 조치 사항은 예시입니다. 담당자가 확인해 실제 내용으로 고친 뒤 저장하세요.</p>' : "") +
       (k.rejectReason && k.status === "반려" ? '<div class="result bad">반려 사유: ' + esc(k.rejectReason) + "</div>" : "") +
       '<div class="grid">' + fields.map(function (f) {
@@ -394,13 +435,15 @@
 
   function permitCard(k, side) {
     var p = proc(k.processId);
-    var pill = { "작성": "warn", "원청 전달": "info", "승인": "ok", "반려": "bad" }[k.status];
-    var html = '<div class="permit-item"><b>' + esc(k.no) + "</b> " + esc(k.fields.title) + ' <span class="pill ' + pill + '">' + esc(k.status) + "</span><dl><dt>구역·시간</dt><dd>" + esc(k.fields.zone) + " · " + when(F.ms(k.fields.start)) + " ~ " + when(F.ms(k.fields.end)) + "</dd>" +
+    var pill = { "작성": "warn", "원청 전달": "info", "승인": "ok", "반려": "bad", "폐기": "" }[k.status];
+    var html = '<div class="permit-item"><b>' + esc(k.no) + "</b> " + esc(k.fields.title) + ' <span class="pill ' + pill + '">' + esc(unconfirmed(k) ? "자동 초안 · 결정 전" : k.status) + "</span><dl><dt>구역·시간</dt><dd>" + esc(k.fields.zone) + " · " + when(F.ms(k.fields.start)) + " ~ " + when(F.ms(k.fields.end)) + "</dd>" +
       (k.fields.reason ? "<dt>사유</dt><dd>" + esc(k.fields.reason) + "</dd>" : "") + (k.sentBy ? "<dt>전달</dt><dd>" + esc(k.sentBy) + " · " + when(k.sentAt) + "</dd>" : "") +
       (k.decidedBy ? "<dt>원청 처리</dt><dd>" + esc(k.decidedBy) + " · " + when(k.decidedAt) + (k.rejectReason ? " · " + esc(k.rejectReason) : "") + "</dd>" : "") +
       (k.resumedBy ? "<dt>작업 재개</dt><dd>" + esc(k.resumedBy) + " · " + when(k.resumedAt) + "</dd>" : "") + "</dl>";
     if (side === "out") {
-      if (k.status === "작성" || k.status === "반려") {
+      if (unconfirmed(k)) {
+        html += '<p class="sub">재허가 여부를 결정해야 전달할 수 있습니다.</p><button data-act="open-permit" data-id="' + k.id + '">초안 보기 · 재허가 여부 결정</button>';
+      } else if (k.status === "작성" || k.status === "반려") {
         html += '<button data-act="open-permit" data-id="' + k.id + '">검토·수정</button>';
         if (k.reviewed) html += '<input data-who="' + k.id + '" placeholder="전달하는 책임자 이름"><div class="actions"><button class="primary" data-act="send" data-id="' + k.id + '">원청에 전달</button></div>';
         else html += '<p class="sub">검토 내용을 저장해야 전달할 수 있습니다.</p>';
@@ -744,7 +787,8 @@
       $("#tbmResult").innerHTML = '<article class="card verdict ' + (n ? "required" : "none") + '"><header><h2>' + (n ? "범위 이탈 " + n + "건 · 해당 작업 착수 보류 권고" : "대조한 항목은 모두 범위 안입니다") +
         '</h2><span class="pill ' + (n ? "bad" : "ok") + '">' + esc(t.date + " TBM") + "</span></header>" +
         '<p class="sub">' + esc(t.by) + " 입력 · " + when(t.at) + (cmp.skipped.length ? " · 작업범위에 등록하지 않아 대조하지 않은 항목 " + cmp.skipped.length + "개" : "") + " · 착수 여부는 책임자가 결정합니다.</p>" +
-        compareHtml(cmp) + (n ? tbmNext(p, t) : "") + "</article>";
+        compareHtml(cmp) + (n ? tbmNext(p, t) : "") +
+        (n && unconfirmed(openRework(p.id)) ? '<div class="result">재허가 초안 <b>' + esc(openRework(p.id).no) + "</b> 도 자동으로 작성했습니다. 재허가 여부는 관리자가 결정합니다. " + managerLink("judge", "초안 확인") + "</div>" : "") + "</article>";
     }
     $("#tbmList").innerHTML = db.tbms.length ? table(["입력 시각", "작업범위", "작업 일시", "구역", "작업 항목", "입력자", "제출 당시 결과"], db.tbms.slice().reverse().map(function (x) {
       return "<tr><td>" + when(x.at) + "</td><td>" + esc(ref(proc(x.processId))) + "</td><td>" + esc(x.date + " " + x.start + "~" + x.end) + "</td><td>" + esc(x.zone) + "</td><td>" + esc(x.items) + "</td><td>" + esc(x.by) +
@@ -1122,6 +1166,7 @@
 
   function runScan(announce) {
     var r = F.scan(db, Date.now());
+    if (syncDrafts()) r.changed = true;
     if (r.changed) save();
     if (r.fresh.length && announce !== false) toast("이상 감지: " + r.fresh[r.fresh.length - 1].text);
     if (r.fresh.length) notifyNew();
