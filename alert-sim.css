@@ -1,0 +1,13 @@
+/* alert simulation on the landing dashboard (see alert-sim.js; motion uses element.animate) */
+.operations .sim-wait{visibility:hidden}
+.operations .incident-panel.sim-ok .incident-heading b{color:#7FE0C8!important;border-color:rgba(82,211,178,.5)!important;background:rgba(82,211,178,.14)!important}
+.operations .rail-stat.sim-ok::before{background:#52D3B2!important}
+.sim-replay{display:block;width:100%;margin-top:10px;padding:9px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:transparent;color:#AFC2D1;font:600 12px/1.2 inherit;cursor:pointer}
+.sim-replay:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+.sim-feed{position:absolute;z-index:4;left:14px;top:64px;display:grid;gap:8px;width:min(300px,calc(100% - 28px));pointer-events:none}
+.sim-toast{display:grid;gap:2px;padding:11px 14px 12px;border:1px solid rgba(255,255,255,.12);border-left:4px solid #EF4444;border-radius:10px;background:rgba(10,17,25,.95);box-shadow:0 12px 28px rgba(0,0,0,.45);text-align:left}
+.sim-toast small{font-size:11px;color:#9FB6C8}
+.sim-toast b{font-size:14px;color:#fff}
+.sim-toast span{font-size:12px;line-height:1.45;color:#CBD9E4}
+.sim-toast.draft{border-left-color:#52D3B2}
+@media (max-width:760px){.sim-feed{top:auto;bottom:10px;left:10px;width:min(260px,calc(100% - 20px));gap:6px}.sim-toast{padding:8px 11px}.sim-toast span{display:none}}
